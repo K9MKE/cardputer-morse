@@ -102,33 +102,55 @@ def tidy(samples, rate):
     return out
 
 
-def segments(samples, rate, min_gap_ms=90):
-    """Split speech at pauses: list of (start, end) sample ranges."""
+def middle_of_three(samples, rate):
+    """For a clip of the same word said three times, the middle one.
+
+    Splits at the two longest pauses, which must be clearly longer than
+    any pause inside the word (a stop consonant like the "k" in "Victor").
+    Returns None if that is not clear-cut.
+    """
     peak = max((abs(s) for s in samples), default=1) or 1
-    thresh = peak * 0.02
+    thresh = peak * 0.03
     frame = int(rate * 0.01)
-    loud = []
-    for i in range(0, len(samples), frame):
-        chunk = samples[i:i + frame]
-        loud.append(max((abs(s) for s in chunk), default=0) > thresh)
-    min_gap = max(1, min_gap_ms // 10)
-    segs, start, quiet = [], None, 0
-    for f, is_loud in enumerate(loud):
-        if is_loud:
+    loud = [max((abs(s) for s in samples[i:i + frame]), default=0) > thresh
+            for i in range(0, len(samples), frame)]
+    if True not in loud:
+        return None
+    first = loud.index(True)
+    last = len(loud) - 1 - loud[::-1].index(True)
+    runs, start = [], None  # interior quiet runs: (length, start)
+    for f in range(first, last + 1):
+        if not loud[f]:
             if start is None:
                 start = f
-            quiet = 0
         elif start is not None:
-            quiet += 1
-            if quiet >= min_gap:
-                segs.append((start * frame, (f - quiet + 1) * frame))
-                start, quiet = None, 0
-    if start is not None:
-        segs.append((start * frame, len(samples)))
-    return segs
+            runs.append((f - start, start))
+            start = None
+    if len(runs) < 2:
+        return None
+    runs.sort(reverse=True)
+    (l1, s1), (l2, s2) = runs[0], runs[1]
+    if l2 < 3:  # under 30 ms is not a pause
+        return None
+    if len(runs) > 2 and runs[2][0] > 0.7 * l2:
+        return None
+    (a_len, a_start), (b_len, b_start) = sorted([(l1, s1), (l2, s2)], key=lambda r: r[1])
+    n1 = a_start - first
+    n2 = b_start - (a_start + a_len)
+    n3 = last + 1 - (b_start + b_len)
+    # The three should be about the same length.
+    if min(n1, n2, n3) <= 0 or max(n1, n2, n3) > 2 * min(n1, n2, n3):
+        return None
+    lo = (a_start + a_len) * frame
+    hi = b_start * frame
+    pad = int(rate * 0.03)
+    return array.array("h", samples[max(0, lo - pad):min(len(samples), hi + pad)])
 
 
 FALLBACKS = []
+CARRIER_USED = {}
+# Tried in order until the pauses between the three are clear.
+CARRIER_SEPARATORS = [", ", "... ", "; "]
 
 
 def say(synth, text):
@@ -141,13 +163,13 @@ def say(synth, text):
     """
     single = " " not in text and "," not in text
     if single:
-        samples, rate = synth(f"{text}, {text}, {text}.")
-        segs = segments(samples, rate)
-        if len(segs) == 3:
-            a, b = segs[1]
-            mid = samples[max(0, a - int(rate * 0.06)):min(len(samples), b + int(rate * 0.06))]
-            return array.array("h", mid), rate
-        FALLBACKS.append(f"{text} ({len(segs)} parts)")
+        for sep in CARRIER_SEPARATORS:
+            samples, rate = synth(sep.join([text] * 3) + ".")
+            mid = middle_of_three(samples, rate)
+            if mid is not None:
+                CARRIER_USED[sep] = CARRIER_USED.get(sep, 0) + 1
+                return mid, rate
+        FALLBACKS.append(text)
     end = "" if text[-1:] in ".?!" else "."
     return synth(text + end)
 
@@ -228,6 +250,7 @@ def main():
         write_wav(os.path.join(args.out, name + ".wav"), tidy(samples, rate), rate)
         if i % 25 == 0 or i == len(items):
             print(f"{i}/{len(items)} clips", flush=True)
+    print("carrier phrases used: " + ", ".join(f"{sep.strip()!r} {n}" for sep, n in CARRIER_USED.items()))
     if FALLBACKS:
         print(f"said once, without the carrier phrase: {len(FALLBACKS)}: " + ", ".join(FALLBACKS))
 
