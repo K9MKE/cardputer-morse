@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "audio_engine.h"
+
+#include <algorithm>
+#include <cstring>
+
+namespace morse {
+
+AudioEngine::AudioEngine(int sample_rate) : sample_rate_(sample_rate), synth_(sample_rate) {}
+
+void AudioEngine::apply(const Settings &s) {
+    std::lock_guard<std::mutex> lk(mu_);
+    synth_.set_frequency(s.tone_hz);
+    synth_.set_rise_ms(s.rise_ms);
+    synth_.set_volume(s.volume / 100.0);
+    keyer_.set_params(s.keyer_params());
+    sidetone_ = s.sidetone;
+    timing_ = s.timing_params();
+    {
+        const Timing t = compute_timing(timing_);
+        decoder_.set_word_gap_ms((t.char_gap_ms + t.word_gap_ms) / 2.0);
+    }
+    if (s.char_wpm != char_wpm_) {
+        char_wpm_ = s.char_wpm;
+        decoder_.reset(char_wpm_);
+    }
+}
+
+void AudioEngine::play_text(const std::string &text) {
+    TimingParams tp;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        tp = timing_;
+    }
+    play_elements(render_text(text, compute_timing(tp)));
+}
+
+void AudioEngine::play_elements(const std::vector<Element> &elems) {
+    if (elems.empty()) return;
+    std::lock_guard<std::mutex> lk(mu_);
+    // Separate from anything already queued by a character gap of silence
+    // is the caller's job (play_silence); just append.
+    queue_.insert(queue_.end(), elems.begin(), elems.end());
+    playing_.store(true);
+}
+
+void AudioEngine::play_silence(double ms) {
+    if (ms <= 0) return;
+    std::lock_guard<std::mutex> lk(mu_);
+    queue_.push_back({false, ms});
+    playing_.store(true);
+}
+
+void AudioEngine::stop_playback() {
+    std::lock_guard<std::mutex> lk(mu_);
+    queue_.clear();
+    in_element_ = false;
+    element_on_ = false;
+}
+
+std::string AudioEngine::take_decoded() {
+    std::lock_guard<std::mutex> lk(mu_);
+    std::string s;
+    s.swap(decoded_);
+    return s;
+}
+
+std::string AudioEngine::current_pattern() {
+    std::lock_guard<std::mutex> lk(mu_);
+    return decoder_.current_pattern();
+}
+
+double AudioEngine::keyed_wpm() {
+    std::lock_guard<std::mutex> lk(mu_);
+    return decoder_.wpm();
+}
+
+void AudioEngine::reset_decoder() {
+    std::lock_guard<std::mutex> lk(mu_);
+    decoder_.reset(char_wpm_);
+    decoded_.clear();
+}
+
+void AudioEngine::render(int16_t *out, size_t frames) {
+    std::memset(out, 0, frames * sizeof(int16_t));
+    std::lock_guard<std::mutex> lk(mu_);
+
+    // Work in small slices so keyer and playback edges land within ~0.7 ms.
+    const size_t slice = std::max<size_t>(1, static_cast<size_t>(sample_rate_ / 1500));
+    const double ms_per_frame = 1000.0 / sample_rate_;
+    double now = now_ms_.load();
+    size_t done = 0;
+    while (done < frames) {
+        const size_t n = std::min(slice, frames - done);
+
+        // Keyer (you sending).
+        const bool key = keyer_.update(now, left_.load(), right_.load());
+        if (key != last_key_) {
+            decoder_.key(key, now);
+            last_key_ = key;
+        }
+        decoder_.poll(now);
+        decoded_ += decoder_.take();
+
+        // Playback (the app sending).
+        bool play_on = false;
+        if (!in_element_ && !queue_.empty()) {
+            element_left_ms_ = queue_.front().ms;
+            element_on_ = queue_.front().on;
+            queue_.pop_front();
+            in_element_ = true;
+        }
+        if (in_element_) {
+            play_on = element_on_;
+            element_left_ms_ -= n * ms_per_frame;
+            if (element_left_ms_ <= 0) in_element_ = false;
+        }
+        const bool busy = in_element_ || !queue_.empty();
+        playing_.store(busy);
+
+        synth_.set_keyed(play_on || (key && sidetone_));
+        synth_.render_add(out + done, n);
+
+        now += n * ms_per_frame;
+        done += n;
+    }
+    now_ms_.store(now);
+}
+
+}  // namespace morse

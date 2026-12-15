@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// User settings, with ranges, defaults and JSON persistence.
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "keyer.h"
+#include "timing.h"
+
+namespace morse {
+
+enum class SpeechStyle { Off, LetterName, Phonetic };
+
+struct Settings {
+    // Speed and spacing
+    int char_wpm = 20;
+    int effective_wpm = 12;
+    SpacingStyle spacing = SpacingStyle::Farnsworth;
+    int extra_char_gap_ms = 0;
+    int extra_word_gap_ms = 0;
+    int weight_tenths = 30;  // dah:dit ratio x10 (30 = 3.0)
+
+    // Tone and audio
+    int tone_hz = 600;
+    int rise_ms = 5;
+    int volume = 70;  // percent
+    bool sidetone = true;
+
+    // Keyer
+    KeyerMode keyer = KeyerMode::IambicB;
+    bool swap_paddles = false;
+    bool paddle_memory = true;
+
+    // Training
+    int answer_timeout_s = 3;  // 0 = off
+    int repeat_on_miss = 1;
+    int koch_pass_percent = 90;
+    int koch_lesson = 2;  // number of characters unlocked
+    bool show_character = true;
+
+    // Speech
+    SpeechStyle speech = SpeechStyle::Phonetic;
+
+    TimingParams timing_params() const;
+    KeyerParams keyer_params() const;
+
+    // Clamp every field into its allowed range.
+    void sanitize();
+
+    std::string to_json() const;
+    // Unknown keys are ignored; missing keys keep their current values.
+    bool from_json(const std::string &json);
+
+    bool load(const std::string &path);
+    bool save(const std::string &path) const;
+
+    // Default location: $XDG_CONFIG_HOME/cardputer-morse/settings.json,
+    // or ~/.config/cardputer-morse/settings.json.
+    static std::string default_path();
+};
+
+const char *to_string(KeyerMode m);
+const char *to_string(SpacingStyle s);
+const char *to_string(SpeechStyle s);
+
+}  // namespace morse

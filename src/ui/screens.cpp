@@ -1,0 +1,453 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Home, menus, settings and free keying.
+#include <algorithm>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "core/morse_table.h"
+#include "ui/app.h"
+#include "ui/theme.h"
+
+namespace ui {
+
+using platform::KeyEvent;
+
+namespace {
+
+// ------------------------------------------------------------ placeholder
+// Shown for modes that are designed but not built yet.
+class PlaceholderScreen : public Screen {
+public:
+    PlaceholderScreen(std::string name, std::string what) : name_(std::move(name)), what_(std::move(what)) {}
+    std::string title() const override { return name_; }
+    void build(lv_obj_t *c) override {
+        lv_obj_t *t = label(c, name_.c_str(), font::large(), color::text());
+        lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 24);
+        lv_obj_t *d = label(c, what_.c_str(), font::body(), color::muted());
+        lv_label_set_long_mode(d, LV_LABEL_LONG_WRAP);
+        lv_obj_set_width(d, 280);
+        lv_obj_set_style_text_align(d, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_align(d, LV_ALIGN_TOP_MID, 0, 60);
+    }
+
+private:
+    std::string name_, what_;
+};
+
+// ------------------------------------------------------------ list menu
+struct MenuItem {
+    std::string name;
+    std::string note;  // right-aligned, muted ("v2")
+    std::function<std::unique_ptr<Screen>()> open;
+};
+
+class MenuScreen : public Screen {
+public:
+    MenuScreen(std::string name, std::vector<MenuItem> items) : name_(std::move(name)), items_(std::move(items)) {}
+    std::string title() const override { return name_; }
+    std::string hints() const override { return "Up/Down move  Enter open  Esc back"; }
+
+    void build(lv_obj_t *c) override {
+        list_ = box(c, 0, 0, kScreenW, kContentH);
+        lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollbar_mode(list_, LV_SCROLLBAR_MODE_OFF);
+        lv_obj_set_style_pad_all(list_, 4, 0);
+        lv_obj_set_style_pad_row(list_, 3, 0);
+        lv_obj_set_flex_flow(list_, LV_FLEX_FLOW_COLUMN);
+        rows_.clear();
+        for (const auto &it : items_) {
+            lv_obj_t *row = lv_obj_create(list_);
+            lv_obj_remove_style_all(row);
+            lv_obj_set_size(row, kScreenW - 8, 28);
+            lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_t *n = label(row, it.name.c_str(), font::body(), color::text());
+            lv_obj_align(n, LV_ALIGN_LEFT_MID, 10, 0);
+            if (!it.note.empty()) {
+                lv_obj_t *m = label(row, it.note.c_str(), font::small(), color::muted());
+                lv_obj_align(m, LV_ALIGN_RIGHT_MID, -10, 0);
+            }
+            rows_.push_back(row);
+        }
+        select(sel_);
+    }
+
+    bool on_key(const KeyEvent &ev) override {
+        switch (ev.key) {
+            case platform::K_UP: select(sel_ - 1); return true;
+            case platform::K_DOWN: select(sel_ + 1); return true;
+            case platform::K_ENTER:
+                if (items_[sel_].open) app->push(items_[sel_].open());
+                return true;
+            default: break;
+        }
+        // Number keys jump straight to an item.
+        if (ev.key >= '1' && ev.key <= '9') {
+            int i = ev.key - '1';
+            if (i < static_cast<int>(items_.size())) {
+                select(i);
+                if (items_[i].open) app->push(items_[i].open());
+            }
+            return true;
+        }
+        return false;
+    }
+
+private:
+    void select(int i) {
+        if (items_.empty()) return;
+        sel_ = std::clamp(i, 0, static_cast<int>(items_.size()) - 1);
+        for (size_t k = 0; k < rows_.size(); ++k) set_focused(rows_[k], static_cast<int>(k) == sel_);
+        lv_obj_scroll_to_view(rows_[sel_], LV_ANIM_OFF);
+    }
+
+    std::string name_;
+    std::vector<MenuItem> items_;
+    std::vector<lv_obj_t *> rows_;
+    lv_obj_t *list_ = nullptr;
+    int sel_ = 0;
+};
+
+std::function<std::unique_ptr<Screen>()> soon(const std::string &name, const std::string &what) {
+    return [name, what] { return std::make_unique<PlaceholderScreen>(name, what); };
+}
+
+// ------------------------------------------------------------ home
+struct Tile {
+    const char *name;
+    const char *sub;
+    const char *menu;
+};
+
+const Tile kTiles[] = {
+    {"Learn", "Koch course", "learn"},
+    {"Practice", "Copy drills", "practice"},
+    {"Listen", "Screen-free", "listen"},
+    {"Send", "Keyer, practice", "send"},
+    {"Decode", "Coming in v2", "decode"},
+    {"Settings", "Speed, tone", "settings"},
+};
+
+class HomeScreen : public Screen {
+public:
+    std::string title() const override { return "Cardputer Morse"; }
+    std::string hints() const override { return "Arrows move  Enter open  1-6 jump  Fn+S settings"; }
+
+    void build(lv_obj_t *c) override {
+        tiles_.clear();
+        const int w = 100, h = 63, gap = 6, x0 = 4, y0 = 4;
+        for (int i = 0; i < 6; ++i) {
+            const int col = i % 3, row = i / 3;
+            lv_obj_t *t = box(c, x0 + col * (w + gap), y0 + row * (h + gap), w, h);
+            lv_obj_t *n = label(t, kTiles[i].name, font::title(), i == 4 ? color::muted() : color::text());
+            lv_obj_align(n, LV_ALIGN_TOP_LEFT, 8, 10);
+            lv_obj_t *s = label(t, kTiles[i].sub, font::small(), color::muted());
+            lv_obj_align(s, LV_ALIGN_TOP_LEFT, 8, 36);
+            lv_obj_t *num = label(t, std::to_string(i + 1).c_str(), font::small(), color::muted());
+            lv_obj_align(num, LV_ALIGN_TOP_RIGHT, -8, 10);
+            tiles_.push_back(t);
+        }
+        select(sel_);
+    }
+
+    bool on_key(const KeyEvent &ev) override {
+        switch (ev.key) {
+            case platform::K_LEFT: select(sel_ - 1); return true;
+            case platform::K_RIGHT: select(sel_ + 1); return true;
+            case platform::K_UP: select(sel_ - 3); return true;
+            case platform::K_DOWN: select(sel_ + 3); return true;
+            case platform::K_ENTER: open(sel_); return true;
+            case platform::K_ESC: return true;  // nothing above home
+            default: break;
+        }
+        if (ev.key >= '1' && ev.key <= '6') {
+            select(ev.key - '1');
+            open(sel_);
+            return true;
+        }
+        return false;
+    }
+
+private:
+    void select(int i) {
+        sel_ = std::clamp(i, 0, 5);
+        for (int k = 0; k < 6; ++k) set_focused(tiles_[k], k == sel_);
+    }
+    void open(int i) {
+        if (std::string(kTiles[i].menu) == "settings") {
+            app->push(make_settings_screen());
+        } else {
+            app->push(make_menu_screen(kTiles[i].menu));
+        }
+    }
+
+    std::vector<lv_obj_t *> tiles_;
+    int sel_ = 0;
+};
+
+// ------------------------------------------------------------ settings
+struct Setting {
+    std::string name;
+    std::function<std::string(const morse::Settings &)> show;
+    std::function<void(morse::Settings &, int dir)> change;
+};
+
+std::vector<Setting> all_settings() {
+    using morse::Settings;
+    auto num = [](const char *name, int Settings::*field, int step, const char *unit) {
+        return Setting{name,
+                       [field, unit](const Settings &s) { return std::to_string(s.*field) + unit; },
+                       [field, step](Settings &s, int d) { s.*field += d * step; }};
+    };
+    auto flag = [](const char *name, bool Settings::*field) {
+        return Setting{name, [field](const Settings &s) { return std::string(s.*field ? "On" : "Off"); },
+                       [field](Settings &s, int) { s.*field = !(s.*field); }};
+    };
+    std::vector<Setting> v;
+    v.push_back(num("Character speed", &Settings::char_wpm, 1, " WPM"));
+    v.push_back(num("Effective speed", &Settings::effective_wpm, 1, " WPM"));
+    v.push_back({"Spacing style", [](const Settings &s) { return std::string(morse::to_string(s.spacing)); },
+                 [](Settings &s, int) {
+                     s.spacing = s.spacing == morse::SpacingStyle::Farnsworth ? morse::SpacingStyle::Wordsworth
+                                                                              : morse::SpacingStyle::Farnsworth;
+                 }});
+    v.push_back(num("Extra character gap", &Settings::extra_char_gap_ms, 20, " ms"));
+    v.push_back(num("Extra word gap", &Settings::extra_word_gap_ms, 50, " ms"));
+    v.push_back({"Weight (dah:dit)",
+                 [](const Settings &s) {
+                     char b[16];
+                     snprintf(b, sizeof(b), "%.1f : 1", s.weight_tenths / 10.0);
+                     return std::string(b);
+                 },
+                 [](Settings &s, int d) { s.weight_tenths += d; }});
+    v.push_back(num("Tone", &Settings::tone_hz, 10, " Hz"));
+    v.push_back(num("Rise and fall", &Settings::rise_ms, 1, " ms"));
+    v.push_back(num("Volume", &Settings::volume, 5, "%"));
+    v.push_back(flag("Sidetone while keying", &Settings::sidetone));
+    v.push_back({"Keyer mode", [](const Settings &s) { return std::string(morse::to_string(s.keyer)); },
+                 [](Settings &s, int d) {
+                     int m = (static_cast<int>(s.keyer) + d + 4) % 4;
+                     s.keyer = static_cast<morse::KeyerMode>(m);
+                 }});
+    v.push_back(flag("Swap paddles", &Settings::swap_paddles));
+    v.push_back(flag("Paddle memory", &Settings::paddle_memory));
+    v.push_back({"Answer timeout",
+                 [](const Settings &s) {
+                     return s.answer_timeout_s ? std::to_string(s.answer_timeout_s) + " s" : std::string("Off");
+                 },
+                 [](Settings &s, int d) { s.answer_timeout_s += d; }});
+    v.push_back(num("Repeat on miss", &Settings::repeat_on_miss, 1, "x"));
+    v.push_back(num("Koch pass mark", &Settings::koch_pass_percent, 5, "%"));
+    v.push_back(flag("Show character", &Settings::show_character));
+    v.push_back({"Speak answers", [](const Settings &s) { return std::string(morse::to_string(s.speech)); },
+                 [](Settings &s, int d) {
+                     int m = (static_cast<int>(s.speech) + d + 3) % 3;
+                     s.speech = static_cast<morse::SpeechStyle>(m);
+                 }});
+    return v;
+}
+
+class SettingsScreen : public Screen {
+public:
+    SettingsScreen() : items_(all_settings()) {}
+    std::string title() const override { return "Settings"; }
+    std::string hints() const override { return "Up/Down pick  Left/Right set  Enter test  Esc back"; }
+
+    void build(lv_obj_t *c) override {
+        list_ = box(c, 0, 0, kScreenW, kContentH);
+        lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollbar_mode(list_, LV_SCROLLBAR_MODE_OFF);
+        lv_obj_set_style_pad_all(list_, 4, 0);
+        lv_obj_set_style_pad_row(list_, 2, 0);
+        lv_obj_set_flex_flow(list_, LV_FLEX_FLOW_COLUMN);
+        rows_.clear();
+        values_.clear();
+        for (const auto &it : items_) {
+            lv_obj_t *row = lv_obj_create(list_);
+            lv_obj_remove_style_all(row);
+            lv_obj_set_size(row, kScreenW - 8, 24);
+            lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_t *n = label(row, it.name.c_str(), font::body(), color::text());
+            lv_obj_align(n, LV_ALIGN_LEFT_MID, 10, 0);
+            lv_obj_t *v = label(row, "", font::body(), color::accent());
+            lv_obj_align(v, LV_ALIGN_RIGHT_MID, -10, 0);
+            rows_.push_back(row);
+            values_.push_back(v);
+        }
+        refresh();
+        select(sel_);
+    }
+
+    bool on_key(const KeyEvent &ev) override {
+        switch (ev.key) {
+            case platform::K_UP: select(sel_ - 1); return true;
+            case platform::K_DOWN: select(sel_ + 1); return true;
+            case platform::K_LEFT:
+            case platform::K_RIGHT:
+                items_[sel_].change(app->settings(), ev.key == platform::K_RIGHT ? 1 : -1);
+                app->settings_changed();
+                refresh();
+                return true;
+            case platform::K_ENTER:
+                // Play a sample so changes can be heard right away.
+                app->engine().stop_playback();
+                app->engine().play_text("PARIS PARIS");
+                return true;
+            default: return false;
+        }
+    }
+
+    void tick() override {
+        // Fn speed shortcuts may change values behind our back.
+        if (app->settings().char_wpm != shown_wpm_ || app->settings().effective_wpm != shown_eff_) refresh();
+    }
+
+private:
+    void refresh() {
+        for (size_t i = 0; i < items_.size(); ++i) {
+            lv_label_set_text(values_[i], items_[i].show(app->settings()).c_str());
+        }
+        shown_wpm_ = app->settings().char_wpm;
+        shown_eff_ = app->settings().effective_wpm;
+    }
+    void select(int i) {
+        sel_ = std::clamp(i, 0, static_cast<int>(items_.size()) - 1);
+        for (size_t k = 0; k < rows_.size(); ++k) set_focused(rows_[k], static_cast<int>(k) == sel_);
+        lv_obj_scroll_to_view(rows_[sel_], LV_ANIM_OFF);
+    }
+
+    std::vector<Setting> items_;
+    std::vector<lv_obj_t *> rows_, values_;
+    lv_obj_t *list_ = nullptr;
+    int sel_ = 0;
+    int shown_wpm_ = 0, shown_eff_ = 0;
+};
+
+// ------------------------------------------------------------ free keying
+// Key with the paddle and see it decoded, or type on the keyboard to hear
+// it sent. Good for checking wiring, speed and keyer mode.
+class FreeKeyingScreen : public Screen {
+public:
+    std::string title() const override { return "Send: free keying"; }
+    std::string hints() const override { return "Paddle to key  Type to play  Tab clear  Esc back"; }
+
+    void build(lv_obj_t *c) override {
+        info_ = label(c, "", font::small(), color::muted());
+        lv_obj_align(info_, LV_ALIGN_TOP_LEFT, 8, 4);
+        text_ = label(c, "", font::large(), color::text());
+        lv_label_set_long_mode(text_, LV_LABEL_LONG_WRAP);
+        lv_obj_set_width(text_, kScreenW - 16);
+        lv_obj_align(text_, LV_ALIGN_TOP_LEFT, 8, 22);
+        pattern_ = label(c, "", font::xlarge(), color::accent());
+        lv_obj_align(pattern_, LV_ALIGN_BOTTOM_MID, 0, -4);
+        app->engine().reset_decoder();
+        update_info();
+        lv_label_set_text(text_, shown().c_str());
+    }
+
+    bool on_key(const KeyEvent &ev) override {
+        if (ev.key == platform::K_TAB) {
+            decoded_.clear();
+            lv_label_set_text(text_, "");
+            return true;
+        }
+        if (ev.key == ' ' || (ev.key > 32 && ev.key < 127 && morse::pattern_for(std::string(1, static_cast<char>(ev.key))))) {
+            app->engine().play_text(std::string(1, static_cast<char>(ev.key)));
+            return true;
+        }
+        return false;
+    }
+
+    void tick() override {
+        std::string d = app->engine().take_decoded();
+        if (!d.empty()) {
+            decoded_ += d;
+            lv_label_set_text(text_, shown().c_str());
+            update_info();
+        }
+        std::string p = app->engine().current_pattern();
+        if (p != last_pattern_) {
+            last_pattern_ = p;
+            lv_label_set_text(pattern_, p.c_str());
+        }
+    }
+
+    // For screenshots and demos.
+    void append(const std::string &s) {
+        decoded_ += s;
+        if (text_) lv_label_set_text(text_, shown().c_str());
+    }
+
+private:
+    std::string shown() const {
+        // Last ~3 lines' worth.
+        return decoded_.size() > 66 ? decoded_.substr(decoded_.size() - 66) : decoded_;
+    }
+    void update_info() {
+        char b[128];
+        snprintf(b, sizeof(b), "%s   you: %.0f WPM   %s", morse::to_string(app->settings().keyer),
+                 app->engine().keyed_wpm(), app->paddle_status().c_str());
+        lv_label_set_text(info_, b);
+    }
+
+    lv_obj_t *info_ = nullptr, *text_ = nullptr, *pattern_ = nullptr;
+    std::string decoded_, last_pattern_;
+};
+
+}  // namespace
+
+std::unique_ptr<Screen> make_home_screen() { return std::make_unique<HomeScreen>(); }
+std::unique_ptr<Screen> make_settings_screen() { return std::make_unique<SettingsScreen>(); }
+std::unique_ptr<Screen> make_free_keying_screen() { return std::make_unique<FreeKeyingScreen>(); }
+
+void free_keying_append(Screen *s, const std::string &text) {
+    if (auto *f = dynamic_cast<FreeKeyingScreen *>(s)) f->append(text);
+}
+
+std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
+    const std::string step3 = "Step 3";
+    std::vector<MenuItem> items;
+    std::string name;
+    if (which == "learn") {
+        name = "Learn";
+        items = {
+            {"Lesson picker", step3, soon("Lesson picker", "Pick a Koch lesson. LCWO order, 41 characters.")},
+            {"New character", step3, soon("New character", "Hear the next Koch character a few times, then drill it.")},
+            {"Hear and press", step3, soon("Hear and press", "A character plays. Press its key. Reaction time is scored.")},
+            {"Hear and key", step3, soon("Hear and key", "A character plays. Key it back on the paddle, then it is shown and spoken.")},
+            {"Progress", step3, soon("Progress", "Accuracy and response time for every character.")},
+        };
+    } else if (which == "practice") {
+        name = "Practice";
+        items = {
+            {"Copy practice", step3, soon("Copy practice", "Groups, words or callsigns play. Type what you heard.")},
+            {"Head copy", step3, soon("Head copy", "Words play with no typing. Press a key to reveal the answer.")},
+            {"Hear and say", step3, soon("Hear and say", "A character plays, you say it aloud, then the app speaks it.")},
+            {"Callsign sprint", "v2", soon("Callsign sprint", "Speed rises with each correct callsign.")},
+        };
+    } else if (which == "listen") {
+        name = "Listen";
+        items = {
+            {"Morse + voice", step3, soon("Morse + voice", "Morse, then the spoken letter or word, on a loop.")},
+            {"Word lists", step3, soon("Word lists", "Common words, abbreviations and Q codes.")},
+            {"Phrase lists", "v2", soon("Phrase lists", "Common QSO phrases.")},
+            {"Custom lists", "v2", soon("Custom lists", "Your own words, phrases and callsigns.")},
+        };
+    } else if (which == "send") {
+        name = "Send";
+        items = {
+            {"Free keying", "", [] { return make_free_keying_screen(); }},
+            {"Send practice", step3, soon("Send practice", "Key a prompt; timing and spacing are scored.")},
+            {"Fist analysis", "v2", soon("Fist analysis", "Dit to dah ratio and gap charts from your sending.")},
+        };
+    } else if (which == "decode") {
+        name = "Decode";
+        items = {
+            {"Microphone", "v2", soon("Microphone", "Decode Morse heard by the built-in microphone.")},
+            {"Line-in", "v2", soon("Line-in", "Decode Morse from a radio through the headset jack.")},
+        };
+    }
+    return std::make_unique<MenuScreen>(name, items);
+}
+
+}  // namespace ui
