@@ -38,6 +38,7 @@ jobs:
     steps:
       - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git cmake g++ make libasound2-dev dpkg-dev
       - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: cmake -S . -B build -DCM_TARGET=DEVICE
       - run: cmake --build build -j"$(nproc)"
       - run: ctest --test-dir build --output-on-failure

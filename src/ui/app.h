@@ -28,7 +28,7 @@ public:
     virtual bool on_key(const platform::KeyEvent &) { return false; }
     // Called every UI loop iteration (~200 Hz).
     virtual void tick() {}
-    // True if the screen takes typed text, so ; , . / are characters and
+    // True if the screen takes typed text, so F, Z, X and C are letters and
     // not arrow keys.
     virtual bool wants_text() const { return false; }
     // True if keyboard keying (Settings::keyboard_keying) is live here.
@@ -66,6 +66,9 @@ public:
     void set_paddle_status(const std::string &s) { paddle_status_ = s; }
     void set_key_source(platform::KeySource *k) { keys_ = k; }
     const std::string &paddle_status() const { return paddle_status_; }
+    const std::string &audio_name() const { return audio_name_; }
+    std::string key_status() const { return keys_ ? keys_->describe() : "none"; }
+    const std::string &settings_path() const { return settings_path_; }
 
     // Monotonic milliseconds (UI clock).
     static uint32_t millis();
@@ -101,6 +104,7 @@ std::unique_ptr<Screen> make_home_screen();
 std::unique_ptr<Screen> make_settings_screen();
 std::unique_ptr<Screen> make_free_keying_screen();
 std::unique_ptr<Screen> make_menu_screen(const std::string &which);
+std::unique_ptr<Screen> make_about_screen();
 // Adds text to a free keying screen (used for screenshots).
 void free_keying_append(Screen *s, const std::string &text);
 

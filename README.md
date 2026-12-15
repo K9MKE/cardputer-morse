@@ -39,8 +39,8 @@ Download the `.deb` from the latest build or release, copy it over, and
 install it:
 
 ```sh
-scp cardputer-morse_0.1.1-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.1.1-1_arm64.deb'
+scp cardputer-morse_0.1.2-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.1.2-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -55,7 +55,7 @@ in [docs/wiring.md](docs/wiring.md).
 
 | Key | What it does |
 | --- | --- |
-| ; , . / | Arrow keys (up, left, down, right) in menus and settings; no Fn needed |
+| F, Z, X, C | Arrow keys (up, left, down, right) in menus and settings, as in the stock launcher; no Fn needed |
 | Enter | Open, next, or submit |
 | Esc (`) | Back |
 | Tab | Replay (training) or clear (free keying) |
@@ -65,8 +65,8 @@ in [docs/wiring.md](docs/wiring.md).
 | Fn+S | Settings |
 
 **Keyboard keying.** On keying screens you can key without a paddle. Pick
-the keys in **Settings > Keyboard keying**: a paddle on **Z** (dit) and
-**/** (dah), a paddle on **Q** and **P**, or a straight key on **Space**.
+the keys in **Settings > Keyboard keying**: a paddle on **Q** (dit) and
+**P** (dah), a paddle on **A** and **L**, or a straight key on **Space**.
 Hold a paddle key for a stream of dits or dahs, just like a real paddle.
 
 ## Build
@@ -106,7 +106,14 @@ Headless screenshots (also used for the App Store listing):
 | `CM_GPIO_CHIP` | `/dev/gpiochip0` | GPIO chip for the paddle |
 | `CM_GPIO_DIT` / `CM_GPIO_DAH` | `14` / `15` | Paddle GPIO lines |
 | `CM_INPUT_DEV` | auto | Keyboard evdev device |
-| `CM_DEBUG_KEYS` | off | `1` logs raw key codes |
+| `CM_DEBUG_KEYS` | off | `1` logs raw key codes (same as Settings > Debug logging) |
+
+## About and logs
+
+**Settings > About and log** shows the version, git revision, audio,
+paddle and keyboard status, and the most recent log lines. The full log is
+at `~/.local/state/cardputer-morse/cardputer-morse.log`. Turn on
+**Settings > Debug logging** to also log every key code and paddle edge.
 
 ## License
 

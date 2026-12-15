@@ -27,6 +27,7 @@ add_library(morse_core STATIC
     src/core/key_decoder.cpp
     src/core/keyer.cpp
     src/core/koch.cpp
+    src/core/log.cpp
     src/core/morse_table.cpp
     src/core/settings.cpp
     src/core/timing.cpp
@@ -77,6 +78,21 @@ add_executable(cardputer-morse
     src/ui/theme.cpp
 )
 target_compile_options(cardputer-morse PRIVATE -Wall -Wextra)
+
+# Version from packaging/meta.env, revision from git (shown on About).
+file(STRINGS packaging/meta.env _ver_line REGEX "^PKG_VERSION=")
+string(REGEX REPLACE "^PKG_VERSION=" "" CM_VERSION "${_ver_line}")
+execute_process(COMMAND git rev-parse --short HEAD
+                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                OUTPUT_VARIABLE CM_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET)
+if(NOT CM_GIT_REV)
+    set(CM_GIT_REV "unknown")
+endif()
+string(TIMESTAMP CM_BUILD_DATE "%Y-%m-%d" UTC)
+target_compile_definitions(cardputer-morse PRIVATE
+    CM_VERSION="${CM_VERSION}" CM_GIT_REV="${CM_GIT_REV}" CM_BUILD_DATE="${CM_BUILD_DATE}")
+message(STATUS "Cardputer Morse ${CM_VERSION} (${CM_GIT_REV})")
 target_link_libraries(cardputer-morse PRIVATE morse_core lvgl m)
 
 if(CM_TARGET STREQUAL "DEVICE")

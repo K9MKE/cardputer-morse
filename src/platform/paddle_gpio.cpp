@@ -22,6 +22,7 @@
 #include <thread>
 
 #include "core/audio_engine.h"
+#include "core/log.h"
 #include "platform/platform.h"
 
 namespace platform {
@@ -46,6 +47,7 @@ public:
         int chip_fd = open(chip, O_RDONLY | O_CLOEXEC);
         if (chip_fd < 0) {
             status_ = std::string("No GPIO: ") + std::strerror(errno);
+            morse::log::info("paddle: %s: %s", chip, status_.c_str());
             return false;
         }
         gpio_v2_line_request req{};
@@ -60,6 +62,7 @@ public:
         close(chip_fd);
         if (rc < 0) {
             status_ = std::string("Grove pins busy: ") + std::strerror(errno);
+            morse::log::info("paddle: %s", status_.c_str());
             return false;
         }
         line_fd_ = req.fd;
@@ -67,6 +70,7 @@ public:
         running_ = true;
         thread_ = std::thread([this] { loop(); });
         status_ = "Paddle on Grove";
+        morse::log::info("paddle: %s lines %d (dit) and %d (dah)", chip, dit_line_, dah_line_);
         return true;
     }
 
@@ -85,7 +89,9 @@ private:
         v.mask = 0x3;
         if (ioctl(line_fd_, GPIO_V2_LINE_GET_VALUES_IOCTL, &v) == 0) {
             // Active low: a closed contact reads 0.
-            engine_.set_paddles(!(v.bits & 0x1), !(v.bits & 0x2));
+            const bool dit = !(v.bits & 0x1), dah = !(v.bits & 0x2);
+            morse::log::debug_line("paddle dit=%d dah=%d", dit, dah);
+            engine_.set_paddles(dit, dah);
         }
     }
 

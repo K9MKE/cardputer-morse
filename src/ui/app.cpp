@@ -7,6 +7,7 @@
 #include <ctime>
 #include <fstream>
 
+#include "core/log.h"
 #include "ui/theme.h"
 
 namespace ui {
@@ -112,6 +113,7 @@ void App::refresh_status() {
 
 void App::settings_changed() {
     settings_.sanitize();
+    morse::log::set_debug(settings_.debug_logging);
     engine_.apply(settings_);
     update_keying();
     refresh_status();
@@ -145,17 +147,19 @@ void App::handle_key(const KeyEvent &in) {
         }
     }
 
-    // Outside text entry, the ; , . / keys are the arrows (they carry the
-    // arrow legends on the Cardputer keyboard), so Fn is not needed.
+    // Outside text entry, F, X, Z and C are the arrows, as in the stock
+    // CardputerZero launcher (they carry the arrow legends), so Fn is not
+    // needed.
     if (!ev.fn && s && !s->wants_text()) {
         switch (ev.key) {
-            case ';': ev.key = platform::K_UP; break;
-            case '.': ev.key = platform::K_DOWN; break;
-            case ',': ev.key = platform::K_LEFT; break;
-            case '/': ev.key = platform::K_RIGHT; break;
+            case 'F': ev.key = platform::K_UP; break;
+            case 'X': ev.key = platform::K_DOWN; break;
+            case 'Z': ev.key = platform::K_LEFT; break;
+            case 'C': ev.key = platform::K_RIGHT; break;
             default: break;
         }
     }
+    morse::log::debug_line("key %s%s", ev.fn ? "Fn+" : "", platform::key_name(ev.key).c_str());
 
     if (ev.fn) {
         bool handled = true;

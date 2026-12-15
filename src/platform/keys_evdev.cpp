@@ -2,8 +2,8 @@
 // Device keyboard through evdev. Finds the CardputerZero keypad the same
 // way M5Stack's example does, and translates key codes to characters.
 //
-// CM_INPUT_DEV overrides the device path. CM_DEBUG_KEYS=1 logs raw codes,
-// which helps map the Fn layer on new firmware.
+// CM_INPUT_DEV overrides the device path. Settings > Debug logging (or
+// CM_DEBUG_KEYS=1) logs raw key codes, which helps map new firmware.
 #include <dirent.h>
 #include <fcntl.h>
 #include <linux/input.h>
@@ -15,6 +15,7 @@
 #include <cstring>
 
 #include "core/audio_engine.h"
+#include "core/log.h"
 #include "platform/platform.h"
 
 namespace platform {
@@ -66,10 +67,13 @@ public:
     explicit EvdevKeys(morse::AudioEngine &e) : keyer_(e) {
         char path[300] = {0};
         if (find_keypad(path, sizeof(path))) fd_ = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-        std::fprintf(stderr, "keys: %s\n", fd_ >= 0 ? path : "no keyboard found");
+        desc_ = fd_ >= 0 ? path : "no keyboard found";
+        morse::log::info("keys: %s", desc_.c_str());
         const char *dbg = std::getenv("CM_DEBUG_KEYS");
-        debug_ = dbg && *dbg == '1';
+        if (dbg && *dbg == '1') morse::log::set_debug(true);
     }
+
+    std::string describe() const override { return desc_; }
     ~EvdevKeys() override {
         if (fd_ >= 0) close(fd_);
     }
@@ -84,7 +88,7 @@ public:
         input_event ev;
         while (read(fd_, &ev, sizeof(ev)) == static_cast<ssize_t>(sizeof(ev))) {
             if (ev.type != EV_KEY) continue;
-            if (debug_) std::fprintf(stderr, "key code %d value %d\n", ev.code, ev.value);
+            morse::log::debug_line("key code %d value %d", ev.code, ev.value);
             const bool down = ev.value != 0;  // 1 press, 2 auto-repeat
             switch (ev.code) {
                 case KEY_LEFTSHIFT: case KEY_RIGHTSHIFT: shift_ = down; continue;
@@ -167,7 +171,7 @@ private:
     int fd_ = -1;
     bool shift_ = false;
     bool fn_ = false;
-    bool debug_ = false;
+    std::string desc_;
 };
 
 }  // namespace

@@ -14,6 +14,7 @@
 #include <string>
 
 #include "core/audio_engine.h"
+#include "core/log.h"
 #include "core/settings.h"
 #include "lvgl.h"
 #include "platform/platform.h"
@@ -70,6 +71,12 @@ int run_snapshot(const std::string &name, const char *path) {
         app.push(ui::make_free_keying_screen());
         ui::free_keying_append(app.top(), "CQ CQ DE K9MKE K9MKE K");
     }
+    if (name == "about") {
+        morse::log::info("Cardputer Morse starting");
+        morse::log::info("audio: default, buffer 480, period 120 frames");
+        app.push(ui::make_settings_screen());
+        app.push(ui::make_about_screen());
+    }
     if (name == "home-right") {
         platform::KeyEvent ev;
         ev.key = platform::K_RIGHT;
@@ -94,13 +101,19 @@ int main(int argc, char **argv) {
 
     if (argc == 4 && std::strcmp(argv[1], "--snapshot") == 0) return run_snapshot(argv[2], argv[3]);
 
+    morse::log::init();
+#ifndef CM_VERSION
+#define CM_VERSION "dev"
+#define CM_GIT_REV "unknown"
+#endif
+    morse::log::info("Cardputer Morse %s (%s) starting", CM_VERSION, CM_GIT_REV);
     std::signal(SIGINT, on_signal);
     std::signal(SIGTERM, on_signal);
 
 #if defined(CM_DEVICE)
     lv_display_t *disp = lv_linux_fbdev_create();
     if (!disp) {
-        std::fprintf(stderr, "display: lv_linux_fbdev_create failed\n");
+        morse::log::info("display: lv_linux_fbdev_create failed");
         return 1;
     }
     lv_linux_fbdev_set_file(disp, "/dev/fb0");
@@ -112,7 +125,12 @@ int main(int argc, char **argv) {
 
     morse::Settings settings;
     const std::string settings_path = morse::Settings::default_path();
-    settings.load(settings_path);
+    if (settings.load(settings_path)) {
+        morse::log::info("settings: loaded %s", settings_path.c_str());
+    } else {
+        morse::log::info("settings: using defaults (%s not found)", settings_path.c_str());
+    }
+    morse::log::set_debug(settings.debug_logging);
 
     morse::AudioEngine engine;
     auto audio = platform::make_audio_out(engine);
@@ -143,6 +161,7 @@ int main(int argc, char **argv) {
     }
 
     settings.save(settings_path);
+    morse::log::info("exiting");
     if (paddle) paddle->stop();
     audio->stop();
     return 0;

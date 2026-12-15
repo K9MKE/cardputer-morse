@@ -42,6 +42,8 @@ public:
     // While on, the chosen keys drive the paddle or straight key and are
     // not reported by poll().
     virtual void set_keying(int mode) = 0;
+    // Which device is being read, for the About screen.
+    virtual std::string describe() const = 0;
 };
 
 // Keyboard for this build. On desktop, Left and Right Ctrl are also a

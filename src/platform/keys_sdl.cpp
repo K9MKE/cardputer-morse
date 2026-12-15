@@ -20,6 +20,8 @@ class SdlKeys : public KeySource {
 public:
     explicit SdlKeys(morse::AudioEngine &e) : engine_(e), keyer_(e) { SDL_AddEventWatch(&SdlKeys::watch, this); }
 
+    std::string describe() const override { return "SDL keyboard"; }
+
     void set_keying(int mode) override {
         std::lock_guard<std::mutex> lk(mu_);
         keyer_mode_ = mode;

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "core/log.h"
 #include "core/morse_table.h"
 #include "ui/app.h"
 #include "ui/theme.h"
@@ -242,11 +243,15 @@ std::vector<Setting> all_settings() {
     v.push_back(num("Repeat on miss", &Settings::repeat_on_miss, 1, "x"));
     v.push_back(num("Koch pass mark", &Settings::koch_pass_percent, 5, "%"));
     v.push_back(flag("Show character", &Settings::show_character));
+    v.push_back(flag("Debug logging", &Settings::debug_logging));
     v.push_back({"Speak answers", [](const Settings &s) { return std::string(morse::to_string(s.speech)); },
                  [](Settings &s, int d) {
                      int m = (static_cast<int>(s.speech) + d + 3) % 3;
                      s.speech = static_cast<morse::SpeechStyle>(m);
                  }});
+    // Last row: opens the About screen.
+    v.push_back({"About and log", [](const Settings &) { return std::string(">"); },
+                 [](Settings &, int) {}});
     return v;
 }
 
@@ -287,11 +292,19 @@ public:
             case platform::K_DOWN: select(sel_ + 1); return true;
             case platform::K_LEFT:
             case platform::K_RIGHT:
+                if (sel_ == static_cast<int>(items_.size()) - 1) {
+                    if (ev.key == platform::K_RIGHT) app->push(make_about_screen());
+                    return true;
+                }
                 items_[sel_].change(app->settings(), ev.key == platform::K_RIGHT ? 1 : -1);
                 app->settings_changed();
                 refresh();
                 return true;
             case platform::K_ENTER:
+                if (sel_ == static_cast<int>(items_.size()) - 1) {
+                    app->push(make_about_screen());
+                    return true;
+                }
                 // Play a sample so changes can be heard right away.
                 app->engine().stop_playback();
                 app->engine().play_text("PARIS PARIS");
@@ -336,8 +349,8 @@ public:
     bool keyboard_keying() const override { return true; }
     std::string hints() const override {
         switch (app->settings().keyboard_keying) {
-            case 1: return "Z dit  / dah  Type to play  Tab clear  Esc";
-            case 2: return "Q dit  P dah  Type to play  Tab clear  Esc";
+            case 1: return "Q dit  P dah  Type to play  Tab clear  Esc";
+            case 2: return "A dit  L dah  Type to play  Tab clear  Esc";
             case 3: return "Space key  Type to play  Tab clear  Esc";
             default: return "Paddle to key  Type to play  Tab clear  Esc";
         }
@@ -406,7 +419,72 @@ private:
     std::string decoded_, last_pattern_;
 };
 
+// ------------------------------------------------------------ about
+#ifndef CM_VERSION
+#define CM_VERSION "dev"
+#endif
+#ifndef CM_GIT_REV
+#define CM_GIT_REV "unknown"
+#endif
+#ifndef CM_BUILD_DATE
+#define CM_BUILD_DATE ""
+#endif
+
+class AboutScreen : public Screen {
+public:
+    std::string title() const override { return "About"; }
+    std::string hints() const override { return "Up/Down scroll  Enter refresh  Esc back"; }
+
+    void build(lv_obj_t *c) override {
+        list_ = box(c, 0, 0, kScreenW, kContentH);
+        lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollbar_mode(list_, LV_SCROLLBAR_MODE_AUTO);
+        lv_obj_set_style_pad_all(list_, 6, 0);
+        lv_obj_set_style_pad_row(list_, 1, 0);
+        lv_obj_set_flex_flow(list_, LV_FLEX_FLOW_COLUMN);
+        fill();
+    }
+
+    bool on_key(const KeyEvent &ev) override {
+        switch (ev.key) {
+            case platform::K_UP: lv_obj_scroll_by_bounded(list_, 0, 40, LV_ANIM_OFF); return true;
+            case platform::K_DOWN: lv_obj_scroll_by_bounded(list_, 0, -40, LV_ANIM_OFF); return true;
+            case platform::K_ENTER:
+                lv_obj_clean(list_);
+                fill();
+                return true;
+            default: return false;
+        }
+    }
+
+private:
+    void line(const std::string &text, const lv_font_t *f, lv_color_t col) {
+        lv_obj_t *l = label(list_, text.c_str(), f, col);
+        lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+        lv_obj_set_width(l, kScreenW - 16);
+    }
+
+    void fill() {
+        line(std::string("Cardputer Morse ") + CM_VERSION, font::title(), color::accent());
+        line(std::string("Revision ") + CM_GIT_REV + "   built " + CM_BUILD_DATE, font::small(), color::text());
+        line("GPL-3.0  github.com/K9MKE/cardputer-morse", font::small(), color::muted());
+        line("Audio: " + app->audio_name(), font::small(), color::text());
+        line("Paddle: " + app->paddle_status(), font::small(), color::text());
+        line("Keyboard: " + app->key_status(), font::small(), color::text());
+        line("Settings: " + app->settings_path(), font::small(), color::muted());
+        line("Log: " + (morse::log::path().empty() ? std::string("not open") : morse::log::path()), font::small(),
+             color::muted());
+        line("Recent log", font::body(), color::accent());
+        auto recent = morse::log::recent(40);
+        for (auto it = recent.rbegin(); it != recent.rend(); ++it) line(*it, font::small(), color::muted());
+    }
+
+    lv_obj_t *list_ = nullptr;
+};
+
 }  // namespace
+
+std::unique_ptr<Screen> make_about_screen() { return std::make_unique<AboutScreen>(); }
 
 std::unique_ptr<Screen> make_home_screen() { return std::make_unique<HomeScreen>(); }
 std::unique_ptr<Screen> make_settings_screen() { return std::make_unique<SettingsScreen>(); }

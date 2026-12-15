@@ -32,8 +32,11 @@ struct Settings {
     bool swap_paddles = false;
     bool paddle_memory = true;
     // Keying from the built-in keyboard, on keying screens.
-    // 0 off, 1 paddle on Z and /, 2 paddle on Q and P, 3 straight key on Space.
+    // 0 off, 1 paddle on Q and P, 2 paddle on A and L, 3 straight key on Space.
     int keyboard_keying = 1;
+
+    // Log key codes and paddle edges to the log file.
+    bool debug_logging = false;
 
     // Training
     int answer_timeout_s = 3;  // 0 = off

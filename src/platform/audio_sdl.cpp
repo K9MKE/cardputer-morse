@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "core/audio_engine.h"
+#include "core/log.h"
 #include "platform/platform.h"
 
 namespace platform {
@@ -17,7 +18,7 @@ public:
 
     bool start() override {
         if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
-            std::fprintf(stderr, "audio: SDL init failed: %s\n", SDL_GetError());
+            morse::log::info("audio: SDL init failed: %s", SDL_GetError());
             return false;
         }
         SDL_AudioSpec want{}, have{};
@@ -29,7 +30,7 @@ public:
         want.userdata = this;
         dev_ = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
         if (!dev_) {
-            std::fprintf(stderr, "audio: no SDL audio device: %s\n", SDL_GetError());
+            morse::log::info("audio: no SDL audio device: %s", SDL_GetError());
             return false;
         }
         SDL_PauseAudioDevice(dev_, 0);

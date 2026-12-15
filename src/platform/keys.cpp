@@ -8,12 +8,12 @@ namespace platform {
 KeyRole keying_role(int mode, int key) {
     switch (mode) {
         case 1:
-            if (key == 'Z') return KeyRole::Dit;
-            if (key == '/') return KeyRole::Dah;
-            break;
-        case 2:
             if (key == 'Q') return KeyRole::Dit;
             if (key == 'P') return KeyRole::Dah;
+            break;
+        case 2:
+            if (key == 'A') return KeyRole::Dit;
+            if (key == 'L') return KeyRole::Dah;
             break;
         case 3:
             if (key == ' ') return KeyRole::Straight;
