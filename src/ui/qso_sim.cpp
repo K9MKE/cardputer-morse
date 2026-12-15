@@ -66,7 +66,7 @@ bool ends_over(const std::string &over) {
 
 class QsoSimScreen : public Screen {
 public:
-    QsoSimScreen() : sim_(morse::MyStation{}, std::random_device{}(), local_hour()) {}
+    explicit QsoSimScreen(bool demo = false) : sim_(morse::MyStation{}, std::random_device{}(), local_hour()), demo_(demo) {}
 
     std::string title() const override { return "QSO simulator"; }
     bool wants_text() const override { return true; }
@@ -91,6 +91,7 @@ public:
             sim_ = morse::QsoSim(station_from(app->settings()), std::random_device{}(), local_hour());
             hint_ = sim_.start_hint();
             if (app->settings().my_call.empty()) hint_ += "  (set your call in Settings > My station)";
+            if (demo_) run_demo();
         }
         app->engine().reset_decoder();
         show();
@@ -186,6 +187,25 @@ private:
         show();
     }
 
+    // A sample contact with no sound, for the user guide's screenshot.
+    void run_demo() {
+        auto st = station_from(app->settings());
+        if (app->settings().my_call.empty()) st.call = "K9MKE";
+        sim_ = morse::QsoSim(st, 3, 14);
+        const std::string me = st.call;
+        auto over = [&](const std::string &sent) {
+            lines_.push_back("You: " + sent);
+            const auto r = sim_.on_over(sent);
+            hint_ = r.hint;
+            reply_ = r.text;
+            if (!r.text.empty()) lines_.push_back("Them: " + r.text);
+        };
+        over("CQ CQ DE " + me + " " + me + " K");
+        const std::string them = sim_.partner().call;
+        over(them + " DE " + me + " GA UR 599 NAME ANDY QTH CHICAGO IL HW? " + them + " DE " + me + " KN");
+        over_ = "R TNX " + sim_.partner().name + " RIG HR KX2";
+    }
+
     void play_reply() {
         auto &eng = app->engine();
         eng.stop_playback();
@@ -249,13 +269,13 @@ private:
     std::vector<std::string> lines_;
     size_t them_line_ = static_cast<size_t>(-1);
     std::string over_, reply_, hint_, shown_pattern_;
-    bool started_ = false, revealed_ = true, was_playing_ = false;
+    bool demo_ = false, started_ = false, revealed_ = true, was_playing_ = false;
     uint32_t last_key_ms_ = 0;
     lv_obj_t *log_ = nullptr, *over_lbl_ = nullptr, *status_ = nullptr;
 };
 
 }  // namespace
 
-std::unique_ptr<Screen> make_qso_sim_screen() { return std::make_unique<QsoSimScreen>(); }
+std::unique_ptr<Screen> make_qso_sim_screen(bool demo) { return std::make_unique<QsoSimScreen>(demo); }
 
 }  // namespace ui

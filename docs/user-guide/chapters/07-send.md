@@ -39,6 +39,46 @@ your sending and marks it right or wrong, then speaks the answer.
 A prompt is checked when you have keyed as many characters as it has, or
 when you leave a word gap. <kbd>Enter</kbd> skips a prompt.
 
+## QSO simulator
+
+**Send > QSO simulator** is a whole contact with a made-up station. You
+call CQ with your key, and it answers. Set your call first in
+**Settings > My station**.
+
+1. **Call CQ:** `CQ CQ DE K9MKE K9MKE K`. A station answers with its call.
+2. **Answer:** its call DE yours, then your report, name and QTH, and
+   `KN`. For example `N8DN DE K9MKE GA UR 599 NAME ANDY QTH CHICAGO IL HW?
+   N8DN DE K9MKE KN`. It sends its report, name and QTH back.
+3. **Chat:** `R TNX`, then your rig, antenna and weather, and `HW? KN`.
+   It tells you about its station and weather.
+4. **Sign off:** `TNX FER QSO 73 <SK>`. It sends its 73.
+
+![QSO simulator](images/qso.png){.screen}
+
+The station answers what it copied from your sending, so its reply tells
+you how clean your fist is:
+
+- it greets you by the name it copied, or "OM" if it missed it, and asks
+  `UR NAME?`;
+- if you got its call wrong, it sends `MY CALL ...` to correct you;
+- send `AGN?` and it repeats its last over;
+- at the end you see the log entry and the name, QTH and report it copied
+  from you.
+
+Your over ends when you finish with `K`, `KN`, `BK`, `AR` or `SK` and rest
+the key, after four seconds without keying, or when you press
+<kbd>Enter</kbd>. <kbd>Backspace</kbd> clears what you have keyed so far.
+
+The station has its own tone and speed. Its text appears only after it
+has finished sending, so you copy by ear first. <kbd>Tab</kbd> shows it
+early, or replays it once it has finished. <kbd>Enter</kbd> starts a new
+contact at the end.
+
+::: tip
+Leave a full word gap between words, as long as the gaps you hear. If
+your words run together, the station can't pick out your call or name.
+:::
+
 ## Fist analysis
 
 **Send > Fist analysis** measures how even your sending is. Key anything:

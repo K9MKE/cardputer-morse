@@ -36,7 +36,7 @@ GUIDE = ROOT / "docs" / "user-guide"
 # live decode and is not rendered here.
 SNAPSHOTS = ["home", "learn", "practice", "listen", "send", "decode", "settings", "freekey", "about",
              "lessons", "progress", "copy", "hearpress", "newchar", "sendpractice",
-             "potaqso", "potacopy", "fist", "sprint", "lists", "settingsound", "bluetooth", "station", "exchanges"]
+             "potaqso", "potacopy", "fist", "qso", "sprint", "lists", "settingsound", "bluetooth", "station", "exchanges"]
 
 
 def morse_table():

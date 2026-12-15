@@ -87,6 +87,7 @@ int run_snapshot(const std::string &name, const char *path) {
     if (name == "potaqso") app.push(ui::make_pota_listen_screen());
     if (name == "potacopy") app.push(ui::make_exchange_screen(false, "pota"));
     if (name == "fist") app.push(ui::make_fist_screen());
+    if (name == "qso") app.push(ui::make_qso_sim_screen(true));
     if (name == "sprint") app.push(ui::make_sprint_screen());
     if (name == "lists") app.push(ui::make_custom_lists_screen("practice"));
     if (name == "settingsound") app.push(ui::make_settings_group("Sound"));
