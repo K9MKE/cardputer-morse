@@ -85,7 +85,10 @@ bool App::speak(const std::string &item, bool force) {
         style = morse::SpeechStyle::LetterName;
     }
     morse::PcmPtr clip;
-    if (morse::code_for_symbol(item)) {
+    // Ham words that are also letters (K, R) have their own explained clip.
+    if (item.size() == 1 && style != morse::SpeechStyle::Phonetic && prefer_words_) clip = clips_.get("word_" + item);
+    if (clip) {
+    } else if (morse::code_for_symbol(item)) {
         const std::string id = morse::clip_id(item);
         if (style == morse::SpeechStyle::Phonetic) clip = clips_.get("phon_" + id);
         if (!clip) clip = clips_.get("char_" + id);
@@ -101,6 +104,7 @@ void App::push(std::unique_ptr<Screen> s) {
     s->app = this;
     stack_.push_back(std::move(s));
     show_top();
+    morse::log::info("open: %s", stack_.back()->title().c_str());
 }
 
 void App::pop() {
@@ -148,24 +152,31 @@ int App::battery_percent() {
 void App::refresh_status() {
     Screen *s = top();
     lv_label_set_text(status_left_, s ? s->title().c_str() : "");
-    char buf[96];
-    char batt[16] = "";
-    if (battery_ >= 0) std::snprintf(batt, sizeof(batt), "   %d%%", battery_);
-    // After a volume key, show the volume for a moment; show Muted always.
-    char out[32];
-    if (settings_.muted) {
-        std::snprintf(out, sizeof(out), "Muted");
-    } else if (vol_shown_until_ && millis() < vol_shown_until_) {
-        std::snprintf(out, sizeof(out), "Vol %d%%", settings_.volume);
+    // Right side: speeds, tone, then icons for the output (Bluetooth),
+    // volume and battery, so the title on the left keeps its room.
+    std::string icons;
+    if (audio_name_ == "Bluetooth") {
+        icons += LV_SYMBOL_BLUETOOTH " ";
     } else if (audio_name_ != "Speaker") {
-        std::snprintf(out, sizeof(out), "%s", audio_name_.c_str());  // Bluetooth, No audio
-    } else {
-        out[0] = '\0';
+        icons += LV_SYMBOL_WARNING " ";  // no audio
     }
-    // Compact, so the title on the left has room.
-    std::snprintf(buf, sizeof(buf), "%s%d/%d WPM  %d Hz%s%s%s", fn_shown_ ? "Fn  " : "", settings_.char_wpm,
-                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, out[0] ? "  " : "", out,
-                  batt);
+    if (vol_shown_until_ && millis() < vol_shown_until_ && !settings_.muted) {
+        icons += std::to_string(settings_.volume) + "% ";
+    }
+    icons += settings_.muted || settings_.volume == 0 ? LV_SYMBOL_MUTE
+             : settings_.volume < 50                    ? LV_SYMBOL_VOLUME_MID
+                                                        : LV_SYMBOL_VOLUME_MAX;
+    if (battery_ >= 0) {
+        const char *b = battery_ > 85   ? LV_SYMBOL_BATTERY_FULL
+                        : battery_ > 60 ? LV_SYMBOL_BATTERY_3
+                        : battery_ > 35 ? LV_SYMBOL_BATTERY_2
+                        : battery_ > 10 ? LV_SYMBOL_BATTERY_1
+                                        : LV_SYMBOL_BATTERY_EMPTY;
+        icons += std::string(" ") + b;
+    }
+    char buf[128];
+    std::snprintf(buf, sizeof(buf), "%s%d/%d WPM %dHz  %s", fn_shown_ ? "Fn  " : "", settings_.char_wpm,
+                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, icons.c_str());
     lv_label_set_text(status_right_, buf);
     // Long titles (book names) stop short of the right-hand text.
     lv_obj_update_layout(status_right_);
@@ -346,9 +357,35 @@ void App::reconnect_bluetooth() {
 void App::tick() {
     const uint32_t now = millis();
     update_esc_hold();
+    static const bool check = [] {
+        const char *e = std::getenv("CM_CHECK_LAYOUT");
+        return e && *e == '1';
+    }();
+    if (check && now >= layout_check_ms_) {
+        layout_check_ms_ = now + 250;
+        lv_obj_update_layout(lv_screen_active());
+        check_layout(top() ? top()->title() : "?");
+    }
     if (keys_ && keys_->fn_pending() != fn_shown_) {
         fn_shown_ = !fn_shown_;
         refresh_status();
+    }
+    // Watch the headphones: drop back to the speaker when they go away,
+    // and come back to them when they reconnect.
+    if (bt_watch_.finished()) {
+        const bool up = bt_watch_.output().find("UP") != std::string::npos;
+        if (audio_name_ == "Bluetooth" && !up) {
+            morse::log::info("bluetooth: %s went away, back to the speaker", settings_.bt_addr.c_str());
+            route_audio("");
+        } else if (audio_name_ != "Bluetooth" && up && !bt_job_.busy()) {
+            morse::log::info("bluetooth: %s is back", settings_.bt_addr.c_str());
+            bt_job_.start(morse::bt_connect_script(settings_.bt_addr));
+        }
+    }
+    if (morse::valid_bt_addr(settings_.bt_addr) && !bt_watch_.busy() && !bt_job_.busy() && now >= bt_watch_ms_) {
+        bt_watch_ms_ = now + (audio_name_ == "Bluetooth" ? 3000 : 10000);
+        bt_watch_.start("bluetoothctl info " + settings_.bt_addr +
+                        " 2>/dev/null | grep -q 'Connected: yes' && echo UP || echo DOWN");
     }
     if (bt_job_.finished()) {
         const auto r = morse::parse_bt_connect(bt_job_.output());

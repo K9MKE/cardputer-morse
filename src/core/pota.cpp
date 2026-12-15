@@ -117,6 +117,15 @@ void ActivatorStore::merge(const std::vector<Activator> &spots) {
     if (list_.size() > 500) list_.resize(500);
 }
 
+void ActivatorStore::add_missing(const std::vector<Activator> &more) {
+    for (const auto &s : more) {
+        if (list_.size() >= 500) break;
+        const bool known = std::any_of(list_.begin(), list_.end(),
+                                       [&](const Activator &a) { return a.call == s.call && a.ref == s.ref; });
+        if (!known) list_.push_back(s);
+    }
+}
+
 Activator random_activator(std::mt19937 &rng) {
     Activator a;
     a.call = random_us_call(rng);

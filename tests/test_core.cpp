@@ -19,6 +19,8 @@
 #include "core/exchange.h"
 #include "core/bluetooth.h"
 #include "core/pota.h"
+#include "core/fist.h"
+#include "core/custom_lists.h"
 #include <fstream>
 #include <map>
 #include "core/key_decoder.h"
@@ -639,6 +641,77 @@ static void test_pota() {
     }
 }
 
+// Key `text` with dit `dit` ms, dah ratio `ratio`, letter gap `lg` dits.
+static std::vector<morse::Edge> key_text(const std::string &text, double dit, double ratio, double lg, double jitter,
+                                         unsigned seed) {
+    std::mt19937 rng(seed);
+    std::uniform_real_distribution<double> j(1 - jitter, 1 + jitter);
+    std::vector<morse::Edge> e;
+    double t = 1000;
+    for (const auto &tok : morse::tokenize(text)) {
+        if (tok == " ") {
+            t += dit * 4 * j(rng);  // 3 already added after the letter, total 7
+            continue;
+        }
+        const char *p = morse::pattern_for(tok);
+        for (const char *c = p; *c; ++c) {
+            e.push_back({true, t});
+            t += (*c == '.' ? dit : dit * ratio) * j(rng);
+            e.push_back({false, t});
+            t += dit * (c[1] ? 1 : lg) * j(rng);
+        }
+    }
+    return e;
+}
+
+static void test_fist() {
+    using namespace morse;
+    auto good = analyse_fist(key_text("PARIS PARIS PARIS CQ DE K9MKE", 60, 3.0, 3.0, 0.05, 1));
+    CHECK(good.enough());
+    CHECK(std::fabs(good.ratio - 3.0) < 0.2);
+    CHECK(std::fabs(good.wpm - 20) < 1.5);
+    CHECK(std::fabs(good.letter_gap - 3.0) < 0.4);
+    CHECK(std::fabs(good.word_gap - 7.0) < 1.0);
+    CHECK(good.tips.size() == 1 && good.tips[0].find("Nice") == 0);
+    auto bad = analyse_fist(key_text("PARIS PARIS PARIS CQ DE K9MKE", 60, 2.2, 1.8, 0.05, 2));
+    CHECK(bad.ratio < 2.5);
+    CHECK(!bad.tips.empty() && bad.tips[0].find("Dahs are short") == 0);
+    bool letters_tip = false;
+    for (auto &t : bad.tips) letters_tip |= t.find("Letters run together") == 0;
+    CHECK(letters_tip);
+    CHECK(!analyse_fist({}).enough());
+}
+
+static void test_own_books() {
+    using namespace morse;
+    if (std::system("rm -rf /tmp/cm_own_books && mkdir -p /tmp/cm_own_books") != 0) return;
+    {
+        std::ofstream f("/tmp/cm_own_books/my_field_day_story.txt");
+        f << "It was a dark and stormy contest.\n";
+    }
+    Bookshelf shelf("/tmp/cm_own_books");
+    auto b = shelf.books();
+    CHECK(b.size() == 1 && b[0].title == "my field day story" && b[0].id >= 900000000);
+    CHECK(shelf.load(b[0].id).find("DARK AND STORMY") != std::string::npos);
+    Bookshelf again("/tmp/cm_own_books");
+    CHECK(again.books().size() == 1);
+}
+
+static void test_custom_lists() {
+    using namespace morse;
+    if (std::system("rm -rf /tmp/cm_lists") != 0) return;
+    auto lists = load_custom_lists("/tmp/cm_lists");
+    CHECK(lists.size() == 1 && lists[0].name == "example" && lists[0].items.size() == 6);
+    CustomList l;
+    l.path = "/tmp/cm_lists/" + new_list_name("/tmp/cm_lists") + ".txt";
+    l.items = {"cq de k9mke", "  qrl?  ", "caf\xc3\xa9"};
+    CHECK(save_custom_list(l));
+    auto back = load_custom_list(l.path);
+    CHECK(back.name == "list 1");
+    CHECK(back.items.size() == 3 && back.items[0] == "CQ DE K9MKE" && back.items[1] == "QRL?");
+    CHECK(new_list_name("/tmp/cm_lists") == "list 2");
+}
+
 int main() {
     test_table();
     test_timing();
@@ -654,6 +727,9 @@ int main() {
     test_exchanges();
     test_bluetooth();
     test_pota();
+    test_fist();
+    test_own_books();
+    test_custom_lists();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

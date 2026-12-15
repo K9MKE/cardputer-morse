@@ -2,3 +2,4 @@ build/
 dist/
 *.ppm
 data/voice/
+__pycache__/

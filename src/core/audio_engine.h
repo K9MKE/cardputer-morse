@@ -36,6 +36,8 @@ public:
     // Queue text as another station: its own tone (Hz offset from yours)
     // and a speed offset in WPM, for QSOs with two sides.
     void play_text_as(const std::string &text, int hz_offset, int wpm_offset);
+    // Queue text at `wpm` with no extra spacing (Farnsworth off).
+    void play_text_at(const std::string &text, double wpm);
     void play_elements(const std::vector<Element> &elems, double hz = 0.0);
     // Queue a marker. last_marker() returns the latest marker reached, so
     // a screen can follow what is playing (read-along). -1 after stop.
@@ -62,6 +64,13 @@ public:
     std::string current_pattern();
     double keyed_wpm();
     void reset_decoder();
+    // Key down/up changes since the last call (time in engine ms), for
+    // fist analysis. Up to the last 4000 are kept.
+    struct KeyEdge {
+        bool down;
+        double ms;
+    };
+    std::vector<KeyEdge> take_key_edges();
 
     // Fill `out` with `frames` mono int16 samples. Audio thread only.
     void render(int16_t *out, size_t frames);
@@ -101,6 +110,7 @@ private:
     double clip_gain_ = 0.7;
     bool last_key_ = false;
     std::string decoded_;
+    std::vector<KeyEdge> edges_;
 };
 
 }  // namespace morse

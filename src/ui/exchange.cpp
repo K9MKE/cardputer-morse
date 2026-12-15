@@ -427,12 +427,12 @@ class PotaListenScreen : public Screen {
 public:
     PotaListenScreen() : rng_(std::random_device{}()) {}
     std::string title() const override { return "POTA QSOs"; }
-    std::string hints() const override { return "Space pause  Tab hide  Z/C line  Enter next park"; }
+    std::string hints() const override { return "Space pause  Tab hide  Z/C line  Enter next  D update"; }
 
     void build(lv_obj_t *c) override {
         head_ = label(c, "", font::small(), color::muted());
         lv_label_set_long_mode(head_, LV_LABEL_LONG_DOT);
-        lv_obj_set_width(head_, kScreenW - 16);
+        lv_obj_set_size(head_, kScreenW - 16, 15);
         lv_obj_align(head_, LV_ALIGN_TOP_LEFT, 8, 2);
         list_ = box(c, 0, 18, kScreenW, kContentH - 18);
         lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
@@ -443,6 +443,10 @@ public:
         if (!started_) {
             started_ = true;
             store_.load();
+            // The list that comes with the app, for before the first time online.
+            morse::ActivatorStore bundled(app->data_dir() + "/pota/activators.txt");
+            bundled.load();
+            store_.add_missing(bundled.all());
             // Refresh the activator list from the live spots, if online.
             fetch_.start(morse::pota_spots_url(), 15);
             new_run();
@@ -475,6 +479,13 @@ public:
             case platform::K_ENTER:
                 new_run();
                 return true;
+            case 'D':
+                if (!fetch_.busy()) {
+                    fetch_.start(morse::pota_spots_url(), 15);
+                    note_ = "Downloading activators...";
+                    update_head();
+                }
+                return true;
             default: return false;
         }
     }
@@ -488,9 +499,18 @@ public:
                     store_.save();
                     morse::log::info("pota: %zu spots, %zu activators kept", spots.size(), store_.all().size());
                 }
+                note_ = std::to_string(spots.size()) + " on air now, " + std::to_string(store_.all().size()) +
+                        " activators saved for offline";
             } else {
                 morse::log::info("pota: spots not fetched: %s", fetch_.error().c_str());
+                note_ = "Offline: using " + std::to_string(store_.all().size()) + " saved activators";
             }
+            note_until_ = App::millis() + 5000;
+            update_head();
+        }
+        if (note_until_ && App::millis() >= note_until_) {
+            note_until_ = 0;
+            note_.clear();
             update_head();
         }
         if (paused_) return;
@@ -547,6 +567,7 @@ private:
         if (!act_.park.empty()) h += " " + act_.park;
         if (!live_) h += " (made up; online for real parks)";
         if (paused_) h = "Paused. " + h;
+        if (!note_.empty()) h = note_;
         lv_label_set_text(head_, h.c_str());
     }
 
@@ -572,7 +593,8 @@ private:
     std::vector<morse::QsoLine> run_;
     std::vector<std::pair<int, int>> voices_;  // tone offset Hz, speed offset WPM
     int current_ = -1;
-    uint32_t gap_until_ = 0;
+    uint32_t gap_until_ = 0, note_until_ = 0;
+    std::string note_;
     bool started_ = false, paused_ = false, hidden_ = false, live_ = false;
     lv_obj_t *head_ = nullptr, *list_ = nullptr;
 };

@@ -15,10 +15,8 @@ GitHub issues.
       `mixer:` lines in the log), Fn+letter key codes, Bluetooth audio
       through BlueALSA.
 
-## Next (v0.6)
+## Next (v0.7)
 
-- Callsign sprint: speed rises with each callsign you copy.
-- Custom word, phrase and callsign lists.
 - CW Academy lesson order as an option beside Koch (LCWO).
 - Feed the decoder into training (copy a radio, score yourself).
 
@@ -62,6 +60,5 @@ a built-in touch paddle plus a key jack, so no Grove adapter is needed.
 ### Other ideas
 
 - QSO simulator with more back-and-forth than the contest exchanges.
-- Fist analysis: dit to dah ratio and gap charts from your sending.
 - Games and two-device practice over Wi-Fi.
 - Radio keying output.

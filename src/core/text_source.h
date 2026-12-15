@@ -125,6 +125,7 @@ public:
 private:
     void load_index();
     void save_index() const;
+    void import_own_books();
     std::string dir_;
     struct Entry {
         BookInfo info;

@@ -113,6 +113,7 @@ std::string normal(const std::string &field, std::string v) {
 
 std::string random_us_call(std::mt19937 &rng) { return us_call(rng); }
 std::string random_state(std::mt19937 &rng) { return pick(kStates, rng); }
+std::string random_dx_call(std::mt19937 &rng) { return dx_call(rng); }
 
 std::string Station::get(const std::string &name) const {
     if (name == "CALL") return call;

@@ -243,9 +243,10 @@ class KokoroSynth:
     def __init__(self, model, voices):
         from kokoro_onnx import Kokoro  # pip install kokoro-onnx
         self.k = Kokoro(model, voices)
+        self.speed = self.SPEED
 
     def __call__(self, text):
-        samples, rate = self.k.create(text, voice=self.VOICE, speed=self.SPEED, lang="en-us")
+        samples, rate = self.k.create(text, voice=self.VOICE, speed=self.speed, lang="en-us")
         out = array.array("h", (max(-32768, min(32767, int(x * 32767))) for x in samples))
         return out, rate
 
@@ -256,7 +257,7 @@ def main():
     ap.add_argument("--model", help="Piper .onnx voice model")
     ap.add_argument("--out", default=os.path.join(ROOT, "data/voice"))
     ap.add_argument("--letters-kokoro", nargs=2, metavar=("MODEL", "VOICES"),
-                    help="say the char_ clips (letter names) with Kokoro: kokoro-v1.0.onnx voices-v1.0.bin")
+                    help="say the char_ clips (letter names) and short words with Kokoro: kokoro-v1.0.onnx voices-v1.0.bin")
     args = ap.parse_args()
     letters = KokoroSynth(*args.letters_kokoro) if args.letters_kokoro else None
 
@@ -270,7 +271,11 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     items = clips()
     for i, (name, text) in enumerate(items, 1):
-        if letters and name.startswith("char_"):
+        # Kokoro says single letters and short words (THE, OF, AS, WHO)
+        # far more clearly than Piper, which tends to swallow them.
+        short_word = name.startswith("word_") and " " not in text and len(text) <= 5
+        if letters and (name.startswith("char_") or short_word):
+            letters.speed = 0.85 if short_word else KokoroSynth.SPEED
             samples, rate = letters(text if text[-1:] in ".?!" else text + ".")
         else:
             samples, rate = say(synth, text)

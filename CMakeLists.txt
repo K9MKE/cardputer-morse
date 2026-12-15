@@ -31,6 +31,8 @@ add_library(morse_core STATIC
     src/core/exchange.cpp
     src/core/bluetooth.cpp
     src/core/pota.cpp
+    src/core/fist.cpp
+    src/core/custom_lists.cpp
     src/core/key_decoder.cpp
     src/core/keyer.cpp
     src/core/koch.cpp
@@ -92,6 +94,8 @@ add_executable(cardputer-morse
     src/ui/reading.cpp
     src/ui/exchange.cpp
     src/ui/bluetooth.cpp
+    src/ui/layout_check.cpp
+    src/ui/practice_extra.cpp
 )
 target_compile_options(cardputer-morse PRIVATE -Wall -Wextra)
 

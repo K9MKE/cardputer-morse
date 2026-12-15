@@ -5,7 +5,7 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v0.5.1, training, decoding, news and books, POTA and contest practice.**
+**Status: v0.6, training, decoding, news and books, POTA and contest practice.**
 
 ## What works now
 
@@ -36,6 +36,10 @@ An open source Morse code trainer, keyer and decoder for the
 - **Head copy:** common words or ham abbreviations; copy in your head, then
   Enter reveals and speaks the answer.
 - **Hear and say:** a character plays, you say it aloud, then the app says it.
+- **Callsign sprint:** 20 callsigns; each one right adds 2 WPM, each miss
+  takes 2 off. Your best score is kept.
+- **Your lists: head copy:** your own words, phrases and callsigns (see
+  below).
 - **POTA copy:** a park activator calls CQ; copy the call, then copy the
   exchange it sends you (RST and state). Each field is marked; 599 and 5NN
   both count.
@@ -56,6 +60,13 @@ An open source Morse code trainer, keyer and decoder for the
   of them, most-spotted first, for offline use. POTA and contest copy are
   in this menu too.
 
+**Your own lists and books**
+- Make a list on the device (Practice, Listen or Send > Your lists > New
+  list: type an item, Enter) or copy `.txt` files, one item per line, to
+  `~/morse-lists`. Use them for head copy, Morse + voice, or send practice.
+- Copy any `.txt` file into `~/morse-books` and it joins Books in Morse,
+  titled from its file name.
+
 **News and books in Morse** (Listen menu, needs Wi-Fi, all free with no account)
 - **News in Morse:** ARRL W1AW bulletins (general, propagation, DX), ARRL
   news, and any RSS or Atom feed. Play one story or all of them, W1AW
@@ -75,6 +86,11 @@ An open source Morse code trainer, keyer and decoder for the
 - **Free keying:** key and see it decoded.
 - **Send practice:** key the prompt (characters, words or ham words); it is
   decoded and checked.
+- **Fist analysis:** key anything and see your speed, dah:dit ratio, how
+  even your dits and dahs are, and your element, letter and word gaps
+  against 1 : 3 : 7, with a chart and the biggest thing to fix. Use a
+  straight key (or Settings > Keyer and keys > Keyer mode: Straight) to
+  measure your own timing.
 - **POTA: hunt a park** and **Contest send:** hear a CQ, key your call, copy
   the reply, then key your exchange. Set your call, name and state under
   Settings > My station.
@@ -107,8 +123,8 @@ An open source Morse code trainer, keyer and decoder for the
 
 | Version | Adds |
 | --- | --- |
-| v0.6 | Callsign sprint, custom word and phrase lists, CW Academy lesson order, decode from the jack into training |
-| Later | Live CW from a WebSDR, a GPIO touch-keyer cap, QSO simulator, fist analysis, games, radio keying output |
+| v0.7 | CW Academy lesson order, decode from the jack into training |
+| Later | Live CW from a WebSDR, a GPIO touch-keyer cap, QSO simulator, games, radio keying output |
 
 More detail in [ROADMAP.md](ROADMAP.md).
 
@@ -117,15 +133,15 @@ More detail in [ROADMAP.md](ROADMAP.md).
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.5.1/cardputer-morse_0.5.1-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.5.1-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.6.0/cardputer-morse_0.6.0-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.6.0-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.5.1-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.5.1-1_arm64.deb'
+scp cardputer-morse_0.6.0-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.6.0-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -145,8 +161,8 @@ in [docs/wiring.md](docs/wiring.md).
 | Esc (`) | Back |
 | Tab | Replay (training) or clear (free keying) |
 | 1 to 9 | Jump to a menu item |
-| Fn, then Q or W | Character speed down and up, anywhere. Fn is sticky on the CardputerZero: tap it, then the letter ("Fn" shows in the status bar while it waits) |
-| Fn, then E or R | Effective (Farnsworth) speed down and up, anywhere |
+| Fn+Q and Fn+W | Character speed down and up, anywhere. Hold Fn, or tap it first (it is sticky on the CardputerZero; "Fn" shows in the status bar while it waits). Hold Fn and press Q or W again and again to change fast |
+| Fn+E and Fn+R | Effective (Farnsworth) speed down and up, anywhere |
 | - and = | Character speed down and up, on screens where you are not typing |
 | [ ] and { } | The same speeds, if you have Sym handy |
 | Fn+A | Mute and unmute |
@@ -155,7 +171,7 @@ in [docs/wiring.md](docs/wiring.md).
 | Hold Esc 3 s | Leave the app (a pop-up shows the countdown) |
 
 **Keyboard keying.** On keying screens you can key without a paddle. Pick
-the keys in **Settings > Keyboard keying**: a paddle on **Q** (dit) and
+the keys in **Settings > Keyer and keys > Keyboard keying**: a paddle on **Q** (dit) and
 **P** (dah), a paddle on **A** and **L**, or a straight key on **Space**.
 Hold a paddle key for a stream of dits or dahs, just like a real paddle.
 

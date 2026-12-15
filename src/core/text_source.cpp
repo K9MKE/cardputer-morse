@@ -3,6 +3,7 @@
 
 #include "json.h"
 
+#include <dirent.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -525,7 +526,49 @@ size_t story_start(const std::string &body) {
 }
 
 // ================================================================ bookshelf
-Bookshelf::Bookshelf(std::string dir) : dir_(std::move(dir)) { load_index(); }
+Bookshelf::Bookshelf(std::string dir) : dir_(std::move(dir)) {
+    load_index();
+    import_own_books();
+}
+
+// Text files you copy into the folder yourself (any name ending .txt)
+// join the shelf: renamed to the shelf's own name, titled from the file
+// name. A Project Gutenberg file is trimmed to the story as usual.
+void Bookshelf::import_own_books() {
+    DIR *d = opendir(dir_.c_str());
+    if (!d) return;
+    std::vector<std::string> found;
+    while (dirent *e = readdir(d)) {
+        const std::string n = e->d_name;
+        if (n.size() < 5 || n.compare(n.size() - 4, 4, ".txt") != 0 || n == "index.txt") continue;
+        if (n.rfind("pg", 0) == 0 && std::all_of(n.begin() + 2, n.end() - 4, ::isdigit) && n.size() > 6) continue;
+        found.push_back(n);
+    }
+    closedir(d);
+    std::sort(found.begin(), found.end());
+    for (const auto &n : found) {
+        // Ids from 900000000 up are your own books (Gutenberg's are far lower).
+        uint32_t h = 2166136261u;
+        for (char c : n) h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
+        int id = 900000000 + static_cast<int>(h % 90000000u);
+        while (has(id)) ++id;
+        std::ifstream in(dir_ + "/" + n);
+        std::stringstream ss;
+        ss << in.rdbuf();
+        std::string title = n.substr(0, n.size() - 4);
+        for (auto &c : title) c = c == '_' || c == '-' ? ' ' : c;
+        const std::string raw = ss.str();
+        const bool gutenberg = raw.find("*** START OF") != std::string::npos;
+        const std::string body = gutenberg ? gutenberg_body(raw) : raw;
+        std::ofstream out(path_for(id));
+        out << title << ".\n\n" << (gutenberg ? body.substr(story_start(body)) : body);
+        if (!out) continue;
+        out.close();
+        std::remove((dir_ + "/" + n).c_str());
+        index_.insert(index_.begin(), Entry{BookInfo{id, title, "your book"}, 0});
+        save_index();
+    }
+}
 
 std::string Bookshelf::default_dir() {
     if (const char *d = std::getenv("CM_BOOK_DIR"); d && *d) return d;

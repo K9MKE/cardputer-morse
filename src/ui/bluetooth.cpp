@@ -159,7 +159,7 @@ private:
         lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_t *n = label(row, name.c_str(), font::body(), color::text());
         lv_label_set_long_mode(n, LV_LABEL_LONG_DOT);
-        lv_obj_set_width(n, kScreenW - 110);
+        lv_obj_set_size(n, kScreenW - 110, 18);
         lv_obj_align(n, LV_ALIGN_LEFT_MID, 8, 0);
         if (!tag.empty()) {
             lv_obj_t *t = label(row, tag.c_str(), font::small(), tag == "in use" ? color::good() : color::muted());

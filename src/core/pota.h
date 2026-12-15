@@ -32,6 +32,9 @@ public:
     // Add spots; an activator already known at that park counts once more.
     // Keeps the 500 seen most.
     void merge(const std::vector<Activator> &spots);
+    // Add activators not yet known, without counting them as seen again
+    // (for the built-in list).
+    void add_missing(const std::vector<Activator> &more);
     const std::vector<Activator> &all() const { return list_; }
 
 private:

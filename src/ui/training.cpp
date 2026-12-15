@@ -55,7 +55,7 @@ public:
             case DrillMode::HearKey: return "Hear and key";
             case DrillMode::HearSay: return "Hear and say";
             case DrillMode::MorseVoice: return "Morse + voice";
-            case DrillMode::NewChar: return "New character";
+            case DrillMode::NewChar: return "Lesson " + std::to_string(app ? app->settings().koch_lesson : 0);
             case DrillMode::HeadCopy: return "Head copy";
             case DrillMode::Send: return "Send practice";
         }
@@ -76,11 +76,16 @@ public:
         }
     }
 
+    ~DrillScreen() override {
+        if (app) app->set_prefer_words(false);
+    }
+
     void build(lv_obj_t *c) override {
+        app->set_prefer_words(pool_kind_ == Pool::Ham);
         info_ = label(c, "", font::small(), color::muted());
         lv_obj_align(info_, LV_ALIGN_TOP_LEFT, 8, 4);
         lv_label_set_long_mode(info_, LV_LABEL_LONG_DOT);
-        lv_obj_set_width(info_, 200);
+        lv_obj_set_size(info_, 200, 15);
         score_lbl_ = label(c, "", font::small(), color::muted());
         lv_obj_align(score_lbl_, LV_ALIGN_TOP_RIGHT, -8, 4);
         big_ = label(c, "", font::huge(), color::text());
@@ -199,8 +204,9 @@ public:
                 break;
 
             case State::Think: {
+                // A clear gap between the Morse and the spoken answer.
                 const uint32_t think = mode_ == DrillMode::MorseVoice
-                                           ? 350
+                                           ? 900
                                            : (app->settings().answer_timeout_s ? app->settings().answer_timeout_s * 1000u : 2000u);
                 if (now - answer_from_ >= think) {
                     reveal(true);
@@ -263,9 +269,10 @@ private:
             case Pool::Common: pool_ = app->common_words(); break;
             case Pool::Ham: pool_ = app->ham_words(); break;
             case Pool::Focus: pool_ = app->focus(); break;
+            case Pool::Custom: pool_ = app->custom(); break;
         }
         if (pool_.empty()) pool_ = {"E", "T"};
-        words_ = pool_kind_ == Pool::Common || pool_kind_ == Pool::Ham;
+        words_ = pool_kind_ == Pool::Common || pool_kind_ == Pool::Ham || pool_kind_ == Pool::Custom;
         std::string info;
         if (pool_kind_ == Pool::Koch) {
             info = "Lesson " + std::to_string(app->settings().koch_lesson) + ": " + join(pool_, " ");
@@ -273,6 +280,8 @@ private:
             info = "Letters and numbers";
         } else if (pool_kind_ == Pool::Focus) {
             info = "Focus: " + join(pool_, " ");
+        } else if (pool_kind_ == Pool::Custom) {
+            info = "Your list: " + app->custom_name();
         } else {
             info = pool_kind_ == Pool::Common ? "Common words" : "Ham words and Q codes";
         }

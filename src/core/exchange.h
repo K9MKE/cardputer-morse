@@ -44,6 +44,7 @@ std::vector<bool> check_copy(const ExchangeType &type, const Station &st, const 
 // Random pieces, for other practice that needs them.
 std::string random_us_call(std::mt19937 &rng);
 std::string random_state(std::mt19937 &rng);
+std::string random_dx_call(std::mt19937 &rng);
 
 // Words that match, for sent text against what was expected (both in any
 // case): number right out of total.

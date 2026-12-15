@@ -52,6 +52,16 @@ void AudioEngine::play_text_as(const std::string &text, int hz_offset, int wpm_o
     play_elements(render_text(text, compute_timing(tp)), std::clamp(hz, 300.0, 1200.0));
 }
 
+void AudioEngine::play_text_at(const std::string &text, double wpm) {
+    TimingParams tp;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        tp = timing_;
+    }
+    tp.char_wpm = tp.effective_wpm = std::clamp(wpm, 5.0, 60.0);
+    play_elements(render_text(text, compute_timing(tp)));
+}
+
 void AudioEngine::play_elements(const std::vector<Element> &elems, double hz) {
     if (elems.empty()) return;
     std::lock_guard<std::mutex> lk(mu_);
@@ -107,6 +117,13 @@ double AudioEngine::keyed_wpm() {
     return decoder_.wpm();
 }
 
+std::vector<AudioEngine::KeyEdge> AudioEngine::take_key_edges() {
+    std::lock_guard<std::mutex> lk(mu_);
+    std::vector<KeyEdge> out;
+    out.swap(edges_);
+    return out;
+}
+
 void AudioEngine::reset_decoder() {
     std::lock_guard<std::mutex> lk(mu_);
     decoder_.reset(char_wpm_);
@@ -128,6 +145,7 @@ void AudioEngine::render(int16_t *out, size_t frames) {
         // Keyer (you sending).
         const bool key = keyer_.update(now, left_.load(), right_.load()) || straight_.load();
         if (key != last_key_) {
+            if (edges_.size() < 4000) edges_.push_back({key, now});
             decoder_.key(key, now);
             last_key_ = key;
         }

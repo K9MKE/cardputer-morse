@@ -60,6 +60,13 @@ jobs:
           name: voice
           path: data/voice/*.wav
           if-no-files-found: error
+      - name: Snapshot POTA activators for the built-in list
+        run: python3 tools/fetch_pota.py data/pota/activators.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pota
+          path: data/pota/activators.txt
+          if-no-files-found: ignore
 
   device:
     name: CardputerZero .deb (arm64)
@@ -78,7 +85,12 @@ jobs:
         with:
           name: voice
           path: data/voice
-      - run: ls data/voice | wc -l
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: pota
+          path: data/pota
+      - run: ls data/voice | wc -l; wc -l data/pota/activators.txt || true
       - run: bash packaging/pack-deb.sh build dist
       - uses: actions/upload-artifact@v4
         with:
