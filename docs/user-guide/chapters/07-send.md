@@ -43,7 +43,8 @@ when you leave a word gap. <kbd>Enter</kbd> skips a prompt.
 
 **Send > QSO simulator** is a whole contact with a made-up station. You
 call CQ with your key, and it answers. Set your call first in
-**Settings > My station**.
+**Settings > My station**, so it can tell you when it has copied your call
+wrong.
 
 1. **Call CQ:** `CQ CQ DE K9MKE K9MKE K`. A station answers with its call.
 2. **Answer:** its call DE yours, then your report, name and QTH, and
@@ -58,21 +59,29 @@ call CQ with your key, and it answers. Set your call first in
 The station answers what it copied from your sending, so its reply tells
 you how clean your fist is:
 
-- it greets you by the name it copied, or "OM" if it missed it, and asks
-  `UR NAME?`;
-- if you got its call wrong, it sends `MY CALL ...` to correct you;
-- send `AGN?` and it repeats its last over;
-- at the end you see the log entry and the name, QTH and report it copied
-  from you.
+- **Your call:** it answers with your call as it copied it. If that's
+  wrong, send `DE` and your call again, as many times as it takes. Each
+  time it answers with the new copy (`R R K9MKE DE N8DN`). Mid-contact,
+  `DE` and your call puts it right too.
+- **Its call:** if you send its call wrong, it sends `MY CALL ...`.
+- **Missing pieces:** it greets you by the name it copied, or "OM" if it
+  missed it, and asks `UR NAME?`. If you left out the report, it asks
+  `MY RST?`.
+- **Repeats:** send `NAME?`, `QTH?` or `RST?` and it sends just that
+  again. `AGN?` repeats its whole last over.
+- **Speed:** it sends at your speed, never faster than your setting, so
+  it slows down for you. `QRS` slows it by 4 WPM and `QRQ` speeds it up.
+  Each of its lines shows its speed.
+- **The log:** at the end you see the log entry, and the call, name, QTH
+  and report it copied from you.
 
 Your over ends when you finish with `K`, `KN`, `BK`, `AR` or `SK` and rest
 the key, after four seconds without keying, or when you press
 <kbd>Enter</kbd>. <kbd>Backspace</kbd> clears what you have keyed so far.
 
-The station has its own tone and speed. Its text appears only after it
-has finished sending, so you copy by ear first. <kbd>Tab</kbd> shows it
-early, or replays it once it has finished. <kbd>Enter</kbd> starts a new
-contact at the end.
+The station has its own tone. Its words appear as it sends them, so you
+can read along. Press <kbd>Tab</kbd> to hide them for head copy, and again
+to show them. <kbd>Enter</kbd> starts a new contact at the end.
 
 ::: tip
 Leave a full word gap between words, as long as the gaps you hear. If
