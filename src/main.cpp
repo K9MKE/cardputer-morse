@@ -65,6 +65,7 @@ int run_snapshot(const std::string &name, const char *path) {
     app.init();
     app.set_paddle_status("Paddle on Grove");
     app.push(ui::make_home_screen());
+    app.reconnect_bluetooth();
     if (name == "learn" || name == "send") app.push(ui::make_menu_screen(name));
     if (name == "settings") app.push(ui::make_settings_screen());
     if (name == "freekey") {
@@ -151,6 +152,7 @@ int main(int argc, char **argv) {
     app.set_paddle_status(paddle_status);
     app.set_key_source(keys.get());
     app.set_audio_in(capture.get());
+    app.set_audio_out(audio.get());
     app.load_data(morse::find_data_dir(), morse::Progress::default_path());
     app.init();
     app.push(ui::make_home_screen());

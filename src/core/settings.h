@@ -57,6 +57,15 @@ struct Settings {
     int decode_squelch_db = 4;
     bool decode_log = false;     // save decoded text to ~/morse-decodes
 
+    // Exchange practice: which programs and contests are on (bit per
+    // morse::exchange_types() entry), and your station for the exchanges.
+    int exchanges = 0x1F;
+    std::string my_call;
+    std::string my_name;
+    std::string my_state;
+    // Bluetooth headphones to use for output (AA:BB:CC:DD:EE:FF), or empty.
+    std::string bt_addr;
+
     // Speech
     SpeechStyle speech = SpeechStyle::Phonetic;
 

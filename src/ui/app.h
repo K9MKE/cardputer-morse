@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/audio_engine.h"
+#include "core/bluetooth.h"
 #include "core/clips.h"
 #include "core/settings.h"
 #include "core/trainer.h"
@@ -89,6 +90,13 @@ public:
     void set_paddle_status(const std::string &s) { paddle_status_ = s; }
     void set_key_source(platform::KeySource *k) { keys_ = k; }
     void set_audio_in(platform::AudioIn *a) { audio_in_ = a; }
+    void set_audio_out(platform::AudioOut *a) { audio_out_ = a; }
+    // Send sound to Bluetooth headphones at `addr` (already connected), or
+    // back to the speaker with an empty addr. Returns false and keeps the
+    // old output if the Bluetooth audio route will not open.
+    bool route_audio(const std::string &addr);
+    // Reconnect saved headphones at start-up (in the background).
+    void reconnect_bluetooth();
     platform::AudioIn *audio_in() { return audio_in_; }
     const std::string &paddle_status() const { return paddle_status_; }
     const std::string &audio_name() const { return audio_name_; }
@@ -117,6 +125,8 @@ private:
 
     platform::KeySource *keys_ = nullptr;
     platform::AudioIn *audio_in_ = nullptr;
+    platform::AudioOut *audio_out_ = nullptr;
+    morse::AsyncCommand bt_job_;
     morse::ClipLibrary clips_;
     morse::Progress progress_;
     std::string progress_path_;
@@ -161,6 +171,14 @@ std::unique_ptr<Screen> make_saved_decodes_screen();
 std::unique_ptr<Screen> make_news_screen();
 std::unique_ptr<Screen> make_books_screen();
 std::unique_ptr<Screen> make_book_search_screen();
+
+// On-air exchanges (exchange.cpp). `type` is an exchange id such as
+// "pota", or empty for a random type from Settings > Exchanges.
+std::unique_ptr<Screen> make_exchange_screen(bool send, const std::string &type);
+std::unique_ptr<Screen> make_exchange_types_screen();
+std::unique_ptr<Screen> make_station_screen();
+// Bluetooth headphones (bluetooth.cpp)
+std::unique_ptr<Screen> make_bluetooth_screen();
 
 // Adds text to a free keying screen (used for screenshots).
 void free_keying_append(Screen *s, const std::string &text);

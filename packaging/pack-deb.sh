@@ -55,6 +55,10 @@ Homepage: $PKG_HOMEPAGE
 Depends: $PKG_DEPENDS
 Description: $PKG_DESC
 EOF
+# Optional packages (Bluetooth headphones).
+if [ -n "${PKG_RECOMMENDS:-}" ]; then
+    sed -i "/^Description:/i Recommends: $PKG_RECOMMENDS" "$STAGE/DEBIAN/control"
+fi
 
 mkdir -p "$OUT_DIR"
 OUT="$OUT_DIR/${PKG_NAME}_${PKG_VERSION}-${PKG_REVISION}_${ARCH}.deb"

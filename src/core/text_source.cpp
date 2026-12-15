@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -90,6 +91,48 @@ bool AsyncFetch::finished() {
     err_ = std::move(state_->err);
     state_.reset();
     return true;
+}
+
+// ================================================================ cache
+std::string WebCache::default_dir() {
+    if (const char *d = std::getenv("CM_CACHE_DIR"); d && *d) return d;
+    const char *home = std::getenv("HOME");
+    return std::string(home && *home ? home : ".") + "/.cache/cardputer-morse/web";
+}
+
+std::string WebCache::path(const std::string &url) const {
+    uint64_t h = 1469598103934665603ull;  // FNV-1a
+    for (unsigned char c : url) {
+        h ^= c;
+        h *= 1099511628211ull;
+    }
+    char name[32];
+    std::snprintf(name, sizeof(name), "%016llx.txt", static_cast<unsigned long long>(h));
+    return dir_ + "/" + name;
+}
+
+void WebCache::put(const std::string &url, const std::string &body) const {
+    // mkdir -p for the two or three levels under $HOME.
+    for (size_t p = dir_.find('/', 1); ; p = dir_.find('/', p + 1)) {
+        mkdir(dir_.substr(0, p).c_str(), 0755);
+        if (p == std::string::npos) break;
+    }
+    std::ofstream f(path(url), std::ios::binary);
+    f << body;
+}
+
+bool WebCache::get(const std::string &url, std::string &body, long *saved_at) const {
+    const std::string p = path(url);
+    std::ifstream f(p, std::ios::binary);
+    if (!f) return false;
+    std::stringstream ss;
+    ss << f.rdbuf();
+    body = ss.str();
+    if (saved_at) {
+        struct stat st;
+        *saved_at = stat(p.c_str(), &st) == 0 ? static_cast<long>(st.st_mtime) : 0;
+    }
+    return !body.empty();
 }
 
 // ================================================================ text
@@ -587,6 +630,24 @@ std::string gutenberg_body(const std::string &text) {
     return trim(text.substr(start, end - start));
 }
 
+size_t story_start(const std::string &body) {
+    // Heading lines: CHAPTER I, Chapter 1, BOOK ONE, PART I, STAVE I, ...
+    static const std::regex heading(
+        R"((^|\n)[ \t]*(CHAPTER|Chapter|BOOK|Book|PART|Part|STAVE|Stave|LETTER|Letter|ADVENTURE|Adventure)[ \t.]+([IVXLC]+|[0-9]+|ONE|One|THE FIRST|The First)\b[^\n]*)");
+    std::vector<size_t> at;
+    for (auto it = std::sregex_iterator(body.begin(), body.end(), heading); it != std::sregex_iterator() && at.size() < 400;
+         ++it) {
+        at.push_back(static_cast<size_t>(it->position(0)) + ((*it)[1].length() ? 1 : 0));
+    }
+    // A contents list has headings close together; the story's first
+    // chapter is followed by a long stretch of text.
+    for (size_t i = 0; i < at.size(); ++i) {
+        const size_t next = i + 1 < at.size() ? at[i + 1] : body.size();
+        if (next - at[i] > 1500) return at[i] > body.size() / 3 ? 0 : at[i];
+    }
+    return 0;
+}
+
 // ================================================================ bookshelf
 Bookshelf::Bookshelf(std::string dir) : dir_(std::move(dir)) { load_index(); }
 
@@ -614,7 +675,11 @@ bool Bookshelf::store(int id, const std::string &raw, const BookInfo &info) {
     mkdir(dir_.c_str(), 0755);
     std::ofstream f(path_for(id));
     if (!f) return false;
-    f << gutenberg_body(raw);
+    // Title and author first, then straight into chapter one.
+    const std::string body = gutenberg_body(raw);
+    f << info.title << ".\n";
+    if (!info.author.empty()) f << "By " << info.author << ".\n";
+    f << "\n" << body.substr(story_start(body));
     if (!f) return false;
     index_.erase(std::remove_if(index_.begin(), index_.end(), [&](const Entry &e) { return e.info.id == id; }),
                  index_.end());

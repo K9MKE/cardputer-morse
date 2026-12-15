@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -24,8 +25,14 @@ public:
     ~AlsaAudio() override { stop(); }
 
     bool start() override {
-        const char *dev = std::getenv("CM_ALSA_DEVICE");
-        if (!dev || !*dev) dev = "default";
+        if (device_.empty()) {
+            const char *env = std::getenv("CM_ALSA_DEVICE");
+            device_ = env && *env ? env : "default";
+            default_ = device_;
+        }
+        const char *dev = device_.c_str();
+        // Bluetooth needs a deeper buffer or it stutters.
+        const unsigned latency_us = device_.rfind("bluealsa", 0) == 0 || device_ == "pulse" ? 120000 : 10000;
         int err = snd_pcm_open(&pcm_, dev, SND_PCM_STREAM_PLAYBACK, 0);
         if (err < 0) {
             morse::log::info("audio: cannot open %s: %s", dev, snd_strerror(err));
@@ -34,7 +41,7 @@ public:
         }
         // 10 ms total latency target.
         err = snd_pcm_set_params(pcm_, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1,
-                                 engine_.sample_rate(), 1, 10000);
+                                 engine_.sample_rate(), 1, latency_us);
         if (err < 0) {
             morse::log::info("audio: set_params: %s", snd_strerror(err));
             snd_pcm_close(pcm_);
@@ -58,7 +65,19 @@ public:
         pcm_ = nullptr;
     }
 
-    std::string name() const override { return pcm_ ? "Speaker" : "No audio"; }
+    std::string name() const override { return pcm_ ? name_ : "No audio"; }
+
+    bool switch_to(const std::string &device, const std::string &name) override {
+        const std::string old_dev = device_, old_name = name_;
+        stop();
+        device_ = device.empty() ? default_ : device;
+        name_ = device.empty() ? "Speaker" : name;
+        if (start()) return true;
+        device_ = old_dev;
+        name_ = old_name;
+        start();
+        return false;
+    }
 
 private:
     void loop() {
@@ -81,6 +100,7 @@ private:
 
     morse::AudioEngine &engine_;
     snd_pcm_t *pcm_ = nullptr;
+    std::string device_, default_, name_ = "Speaker";
     snd_pcm_uframes_t period_ = 128;
     std::atomic<bool> running_{false};
     std::thread thread_;

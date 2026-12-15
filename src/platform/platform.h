@@ -86,6 +86,14 @@ public:
     virtual bool start() = 0;
     virtual void stop() = 0;
     virtual std::string name() const = 0;
+    // Switch to another ALSA device (such as Bluetooth through BlueALSA),
+    // shown as `name`. Empty `device` goes back to the default. On failure
+    // the old device is reopened and false is returned.
+    virtual bool switch_to(const std::string &device, const std::string &name) {
+        (void)device;
+        (void)name;
+        return false;
+    }
 };
 
 std::unique_ptr<AudioOut> make_audio_out(morse::AudioEngine &engine);

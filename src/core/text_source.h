@@ -41,6 +41,21 @@ private:
     std::string body_, err_;
 };
 
+// Offline copies of downloaded pages, keyed by URL, so news and bulletins
+// can be played without a connection.
+class WebCache {
+public:
+    explicit WebCache(std::string dir = default_dir()) : dir_(std::move(dir)) {}
+    static std::string default_dir();  // ~/.cache/cardputer-morse/web
+    void put(const std::string &url, const std::string &body) const;
+    // The saved copy and when it was saved; false if there is none.
+    bool get(const std::string &url, std::string &body, long *saved_at = nullptr) const;
+
+private:
+    std::string path(const std::string &url) const;
+    std::string dir_;
+};
+
 // ---------------------------------------------------------------- text
 // Decode HTML/XML entities and remove tags; paragraphs become spaces.
 std::string strip_html(const std::string &s);
@@ -88,6 +103,9 @@ std::string gutendex_search_url(const std::string &query);
 std::string gutenberg_text_url(int id);
 // The book text without Project Gutenberg's header and licence footer.
 std::string gutenberg_body(const std::string &text);
+// Where the story starts: the first chapter heading that is followed by
+// real text, skipping the contents, preface and so on. 0 if unsure.
+size_t story_start(const std::string &body);
 
 // Downloaded books and where you left off.
 class Bookshelf {

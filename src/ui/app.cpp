@@ -156,11 +156,15 @@ void App::refresh_status() {
         std::snprintf(out, sizeof(out), "Muted");
     } else if (vol_shown_until_ && millis() < vol_shown_until_) {
         std::snprintf(out, sizeof(out), "Vol %d%%", settings_.volume);
+    } else if (audio_name_ != "Speaker") {
+        std::snprintf(out, sizeof(out), "%s", audio_name_.c_str());  // Bluetooth, No audio
     } else {
-        std::snprintf(out, sizeof(out), "%s", audio_name_.c_str());
+        out[0] = '\0';
     }
-    std::snprintf(buf, sizeof(buf), "%d/%d WPM   %d Hz   %s%s", settings_.char_wpm,
-                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, out, batt);
+    // Compact, so the title on the left has room.
+    std::snprintf(buf, sizeof(buf), "%d/%d WPM  %d Hz%s%s%s", settings_.char_wpm,
+                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, out[0] ? "  " : "", out,
+                  batt);
     lv_label_set_text(status_right_, buf);
     // Long titles (book names) stop short of the right-hand text.
     lv_obj_update_layout(status_right_);
@@ -181,16 +185,22 @@ void App::handle_key(const KeyEvent &in) {
     KeyEvent ev = in;
     Screen *s = top();
 
-    // Speed shortcuts work everywhere: [ ] character speed, { } effective
-    // speed. None of these are Morse characters.
-    if (!ev.fn) {
+    // Speed shortcuts work everywhere. Fn+Q and Fn+W: character speed down
+    // and up; Fn+E and Fn+R: effective (Farnsworth) speed. The bracket
+    // keys do the same, but on the CardputerZero they need Sym.
+    {
         int *field = nullptr, step = 0;
-        switch (ev.key) {
-            case '[': field = &settings_.char_wpm; step = -1; break;
-            case ']': field = &settings_.char_wpm; step = 1; break;
-            case '{': field = &settings_.effective_wpm; step = -1; break;
-            case '}': field = &settings_.effective_wpm; step = 1; break;
-            default: break;
+        const int k = ev.key;
+        if (ev.fn) {
+            if (k == 'Q') { field = &settings_.char_wpm; step = -1; }
+            if (k == 'W') { field = &settings_.char_wpm; step = 1; }
+            if (k == 'E') { field = &settings_.effective_wpm; step = -1; }
+            if (k == 'R') { field = &settings_.effective_wpm; step = 1; }
+        } else {
+            if (k == '[') { field = &settings_.char_wpm; step = -1; }
+            if (k == ']') { field = &settings_.char_wpm; step = 1; }
+            if (k == '{') { field = &settings_.effective_wpm; step = -1; }
+            if (k == '}') { field = &settings_.effective_wpm; step = 1; }
         }
         if (field) {
             *field += step;
@@ -299,9 +309,39 @@ void App::update_esc_hold() {
     if (held >= 3300) quit_ = true;
 }
 
+bool App::route_audio(const std::string &addr) {
+    if (!audio_out_) return false;
+    bool ok;
+    if (addr.empty()) {
+        ok = audio_out_->switch_to("", "Speaker");
+    } else {
+        // BlueALSA first (plain ALSA systems), then PulseAudio or PipeWire,
+        // which send "pulse" to the headphones once they connect.
+        ok = audio_out_->switch_to("bluealsa:DEV=" + addr + ",PROFILE=a2dp", "Bluetooth") ||
+             audio_out_->switch_to("pulse", "Bluetooth");
+    }
+    morse::log::info("audio: route to %s: %s", addr.empty() ? "speaker" : addr.c_str(), ok ? "ok" : "failed");
+    audio_name_ = audio_out_->name();
+    refresh_status();
+    return ok;
+}
+
+void App::reconnect_bluetooth() {
+    if (!morse::valid_bt_addr(settings_.bt_addr)) return;
+    morse::log::info("bluetooth: reconnecting %s", settings_.bt_addr.c_str());
+    bt_job_.start(morse::bt_connect_script(settings_.bt_addr));
+}
+
 void App::tick() {
     const uint32_t now = millis();
     update_esc_hold();
+    if (bt_job_.finished()) {
+        if (bt_job_.output().find("OK") != std::string::npos) {
+            route_audio(settings_.bt_addr);
+        } else {
+            morse::log::info("bluetooth: %s not in reach, using the speaker", settings_.bt_addr.c_str());
+        }
+    }
     if (save_due_ms_ && now >= save_due_ms_) {
         save_due_ms_ = 0;
         if (!settings_path_.empty() && !settings_.save(settings_path_)) {

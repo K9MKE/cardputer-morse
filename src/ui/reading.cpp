@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <functional>
 #include <memory>
 #include <string>
@@ -104,7 +105,7 @@ public:
     }
 
     std::string title() const override { return name_; }
-    std::string hints() const override { return "Space pause  Z/C back/skip  Tab show/hide  [ ] speed"; }
+    std::string hints() const override { return "Space pause  Z/C back/skip  Tab hide  Fn+Q/W speed"; }
 
     void build(lv_obj_t *c) override {
         info_ = label(c, "", font::small(), color::muted());
@@ -232,37 +233,56 @@ public:
             show();
         } else {
             list_.message("Downloading...");
-            fetch_.start(src_.url);
+            fetch(src_.url);
         }
     }
 
     void tick() override {
         if (!fetch_.finished()) return;
+        // Keep a copy for offline use, or fall back to the last copy.
+        std::string body;
+        bool ok = fetch_.ok();
+        if (ok) {
+            body = fetch_.body();
+            morse::WebCache().put(url_, body);
+            offline_.clear();
+        } else {
+            long when = 0;
+            ok = morse::WebCache().get(url_, body, &when);
+            if (ok) {
+                char d[40];
+                const std::time_t t = when;
+                std::strftime(d, sizeof(d), "offline copy, %b %d %H:%M", std::localtime(&t));
+                offline_ = d;
+            }
+        }
         if (opening_ >= 0) {
             // A W1AW bulletin page came back.
             const int i = opening_;
             opening_ = -1;
-            std::string t = fetch_.ok() ? morse::to_morse_text(morse::w1aw_text(fetch_.body())) : "";
+            std::string t = ok ? morse::to_morse_text(morse::w1aw_text(body)) : "";
             if (t.empty()) {
-                show(fetch_.ok() ? "Could not find the bulletin text on that page." : fetch_.error());
+                show(ok ? "Could not find the bulletin text on that page." : "Could not download: " + fetch_.error());
                 return;
             }
             app->push(std::make_unique<PlayerScreen>(bulletins_[i].first, t));
             return;
         }
         loaded_ = true;
-        if (!fetch_.ok()) {
-            list_.message("Could not download: " + fetch_.error() + ".\nCheck Wi-Fi, then Esc and try again.",
+        if (!ok) {
+            list_.message("Could not download: " + fetch_.error() +
+                              ".\nCheck Wi-Fi, then Esc and try again. News > Save all for offline keeps copies.",
                           color::bad());
             return;
         }
         if (src_.w1aw) {
-            bulletins_ = morse::w1aw_links(fetch_.body());
+            bulletins_ = morse::w1aw_links(body);
         } else {
-            items_ = morse::parse_feed(fetch_.body());
+            items_ = morse::parse_feed(body);
         }
         show();
     }
+
 
     bool on_key(const KeyEvent &ev) override {
         if (list_.key(ev.key)) return true;
@@ -271,7 +291,7 @@ public:
         if (src_.w1aw) {
             opening_ = i;
             list_.message("Downloading " + bulletins_[i].first + "...");
-            fetch_.start(bulletins_[i].second);
+            fetch(bulletins_[i].second);
             return true;
         }
         if (i == 0) {
@@ -290,6 +310,11 @@ public:
     }
 
 private:
+    void fetch(const std::string &url) {
+        url_ = url;
+        fetch_.start(url);
+    }
+
     void show(const std::string &note = "") {
         list_.clear();
         if (src_.w1aw) {
@@ -297,13 +322,14 @@ private:
                 list_.message(note.empty() ? "No bulletins found on the archive page." : note);
                 return;
             }
-            for (const auto &b : bulletins_) list_.add(b.first, "");
+            for (const auto &b : bulletins_) list_.add(b.first, offline_.empty() ? "" : "offline");
         } else {
             if (items_.empty()) {
                 list_.message("No stories in this feed.");
                 return;
             }
-            list_.add("Play all " + std::to_string(items_.size()) + " stories", "", color::accent());
+            list_.add("Play all " + std::to_string(items_.size()) + " stories", offline_.empty() ? "" : "offline",
+                      color::accent());
             for (const auto &it : items_) list_.add(it.title, "");
         }
         list_.select(0);
@@ -311,6 +337,7 @@ private:
 
     morse::NewsSource src_;
     morse::AsyncFetch fetch_;
+    std::string url_, offline_;
     bool loaded_ = false;
     int opening_ = -1;
     std::vector<morse::FeedItem> items_;
@@ -329,20 +356,83 @@ public:
             list_.message("No news sources. Add lines to ~/.config/cardputer-morse/feeds.txt.");
             return;
         }
-        for (const auto &s : sources_) list_.add(s.name, s.w1aw ? "W1AW" : "RSS");
-        list_.select(sel_);
+        show();
     }
     bool on_key(const KeyEvent &ev) override {
+        if (saving_) return ev.key != platform::K_ESC;  // let Esc leave
+        if (message_shown_ && ev.key != platform::K_ESC) {
+            message_shown_ = false;
+            show();
+            return true;
+        }
         if (list_.key(ev.key)) return true;
         if (ev.key == platform::K_ENTER && !sources_.empty()) {
             sel_ = list_.selected();
-            app->push(std::make_unique<NewsItemsScreen>(sources_[sel_]));
+            if (sel_ == 0) {
+                start_saving();
+            } else {
+                app->push(std::make_unique<NewsItemsScreen>(sources_[sel_ - 1]));
+            }
             return true;
         }
         return false;
     }
 
+    void tick() override {
+        if (!saving_ || !fetch_.finished()) return;
+        const auto job = queue_.front();
+        queue_.erase(queue_.begin());
+        if (fetch_.ok()) {
+            morse::WebCache().put(job.first, fetch_.body());
+            ++saved_;
+            // From a W1AW archive, also save the five newest bulletins.
+            if (job.second) {
+                auto links = morse::w1aw_links(fetch_.body());
+                for (size_t i = 0; i < links.size() && i < 5; ++i) queue_.push_back({links[i].second, false});
+            }
+        } else {
+            ++failed_;
+        }
+        next_save();
+    }
+
 private:
+    void show() {
+        list_.clear();
+        list_.add("Save all for offline", "news + bulletins", color::accent());
+        for (const auto &s : sources_) list_.add(s.name, s.w1aw ? "W1AW" : "RSS");
+        list_.select(sel_);
+    }
+    void start_saving() {
+        queue_.clear();
+        for (const auto &s : sources_) queue_.push_back({s.url, s.w1aw});
+        saving_ = true;
+        saved_ = failed_ = 0;
+        next_save();
+    }
+    void next_save() {
+        if (queue_.empty()) {
+            saving_ = false;
+            show();
+            char buf[80];
+            std::snprintf(buf, sizeof(buf), "Saved %d pages for offline%s", saved_,
+                          failed_ ? (", " + std::to_string(failed_) + " failed").c_str() : "");
+            list_.message(std::string(buf) + ".\nOpen a source as usual; with no network the saved copy plays.",
+                          failed_ ? color::bad() : color::good());
+            message_shown_ = true;
+            return;
+        }
+        char buf[64];
+        std::snprintf(buf, sizeof(buf), "Saving for offline: %d done, %zu to go...", saved_ + failed_, queue_.size());
+        list_.message(buf);
+        fetch_.start(queue_.front().first);
+    }
+
+    morse::AsyncFetch fetch_;
+    std::vector<std::pair<std::string, bool>> queue_;
+    bool saving_ = false, message_shown_ = false;
+    int saved_ = 0, failed_ = 0;
+
     std::vector<morse::NewsSource> sources_;
     ListView list_;
     int sel_ = 0;
@@ -384,6 +474,9 @@ public:
             }
             results_ = morse::parse_gutendex(fetch_.body());
             show();
+        } else if (mode_ == Fetch::Batch) {
+            if (!fetch_.ok() || !shelf()->store(pending_.id, fetch_.body(), pending_)) ++batch_failed_;
+            next_in_batch();
         } else if (mode_ == Fetch::Book) {
             mode_ = Fetch::None;
             if (!fetch_.ok() || !shelf()->store(pending_.id, fetch_.body(), pending_)) {
@@ -400,6 +493,15 @@ public:
         if (list_.key(ev.key)) return true;
         if (ev.key != platform::K_ENTER || fetch_.busy() || rows_.empty()) return false;
         const Row &r = rows_[list_.selected()];
+        if (r.save_all) {
+            batch_.clear();
+            for (const auto &b : morse::load_book_list(app->data_dir() + "/books.txt")) {
+                if (!shelf()->has(b.id)) batch_.push_back(b);
+            }
+            batch_failed_ = 0;
+            next_in_batch();
+            return true;
+        }
         if (r.find) {
             app->push(make_book_search_screen());
             return true;
@@ -416,10 +518,28 @@ public:
     }
 
 private:
-    enum class Fetch { None, Search, Book };
+    enum class Fetch { None, Search, Book, Batch };
+
+    void next_in_batch() {
+        if (batch_.empty()) {
+            mode_ = Fetch::None;
+            show();
+            if (batch_failed_) morse::log::info("books: %d downloads failed", batch_failed_);
+            return;
+        }
+        pending_ = batch_.front();
+        batch_.erase(batch_.begin());
+        mode_ = Fetch::Batch;
+        list_.message("Saving books for offline: " + pending_.title + " (" + std::to_string(batch_.size()) +
+                      " more after this)...");
+        fetch_.start(morse::gutenberg_text_url(pending_.id), 90);
+    }
+    std::vector<morse::BookInfo> batch_;
+    int batch_failed_ = 0;
     struct Row {
         morse::BookInfo book;
         bool find = false;
+        bool save_all = false;
     };
 
     void show() {
@@ -438,6 +558,8 @@ private:
             }
             rows_.push_back({{}, true});
             list_.add("Find a book...", "search");
+            rows_.push_back({{}, false, true});
+            list_.add("Save all suggested books", "offline");
             for (const auto &b : morse::load_book_list(app->data_dir() + "/books.txt")) {
                 if (std::none_of(mine.begin(), mine.end(), [&](const morse::BookInfo &m) { return m.id == b.id; })) {
                     add(b, b.author.size() > 15 ? b.author.substr(0, 14) + "." : b.author);

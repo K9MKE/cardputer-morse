@@ -5,7 +5,7 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v0.4, training, decoding, news and books.**
+**Status: v0.5, training, decoding, news and books, POTA and contest practice.**
 
 ## What works now
 
@@ -36,6 +36,13 @@ An open source Morse code trainer, keyer and decoder for the
 - **Head copy:** common words or ham abbreviations; copy in your head, then
   Enter reveals and speaks the answer.
 - **Hear and say:** a character plays, you say it aloud, then the app says it.
+- **POTA copy:** a park activator calls CQ; copy the call, then copy the
+  exchange it sends you (RST and state). Each field is marked; 599 and 5NN
+  both count.
+- **Contest copy:** the same for the exchanges you turn on in Settings >
+  Exchanges: POTA, SOTA, Field Day, CWops CWT, K1USN SST, NA QSO Party,
+  CQ WW, Sweepstakes and ARRL DX. Random calls, names, states, sections,
+  zones, serials and summits.
 
 **Listen (screen-free, good with headphones)**
 - **Morse + voice:** Morse, then the spoken letter, word or abbreviation, on
@@ -47,13 +54,22 @@ An open source Morse code trainer, keyer and decoder for the
   style. Add feeds in `~/.config/cardputer-morse/feeds.txt` as `name|url`.
 - **Books in Morse:** public-domain books from Project Gutenberg. Pick from
   a starter list or search by title or author; books are saved to
-  `~/morse-books` and remember where you stopped. Space pauses, Z and C go
-  back or forward a sentence, Tab hides the text for head copy.
+  `~/morse-books` and remember where you stopped. Books start with the
+  title and author, then go straight to chapter 1, past the contents and
+  prefaces. Space pauses, Z and C go back or forward a sentence, Tab hides
+  the text for head copy.
+- **Offline:** every story you open is kept, so it plays later without
+  Wi-Fi. "Save all for offline" fetches every feed and the newest W1AW
+  bulletins in one go; "Save all suggested books" downloads the whole
+  starter list.
 
 **Send**
 - **Free keying:** key and see it decoded.
 - **Send practice:** key the prompt (characters, words or ham words); it is
   decoded and checked.
+- **POTA: hunt a park** and **Contest send:** hear a CQ, key your call, copy
+  the reply, then key your exchange. Set your call, name and state under
+  Settings > My station.
 
 **Decode**
 - **Decode now:** copy Morse from the built-in mic or a radio on the
@@ -66,6 +82,10 @@ An open source Morse code trainer, keyer and decoder for the
 **Engine and settings**
 - PARIS timing, Farnsworth and Wordsworth spacing, extra gaps, weight,
   click-free tone. Iambic A/B, Ultimatic and straight keyer, sample-accurate.
+- **Bluetooth headphones** for silent practice: Settings > Bluetooth audio
+  scans, pairs and connects, and the app reconnects them at start. Needs
+  `bluez` and `bluez-alsa-utils` (or PipeWire). Sidetone lags a little over
+  Bluetooth, so use the speaker or wired headphones for fast keying.
 - Every setting is adjustable and saved. Spoken answers as letter names,
   phonetics, or off.
 - Voice clips are made by `tools/gen_voice.py`: letter names with
@@ -77,23 +97,25 @@ An open source Morse code trainer, keyer and decoder for the
 
 | Version | Adds |
 | --- | --- |
-| v0.5 | Callsign sprint, custom word and phrase lists, CW Academy lesson order, decode from the jack into training |
-| Later | QSO simulator, fist analysis, games, two-device practice, radio keying output |
+| v0.6 | Callsign sprint, custom word and phrase lists, CW Academy lesson order, decode from the jack into training |
+| Later | Live CW from a WebSDR, a GPIO touch-keyer cap, QSO simulator, fist analysis, games, radio keying output |
+
+More detail in [ROADMAP.md](ROADMAP.md).
 
 ## Install on the CardputerZero
 
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.4.0/cardputer-morse_0.4.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.4.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.5.0/cardputer-morse_0.5.0-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.5.0-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.4.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.4.0-1_arm64.deb'
+scp cardputer-morse_0.5.0-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.5.0-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -113,8 +135,9 @@ in [docs/wiring.md](docs/wiring.md).
 | Esc (`) | Back |
 | Tab | Replay (training) or clear (free keying) |
 | 1 to 9 | Jump to a menu item |
-| [ and ] | Character speed down and up, anywhere |
-| { and } | Effective (Farnsworth) speed down and up, anywhere |
+| Fn+Q and Fn+W | Character speed down and up, anywhere |
+| Fn+E and Fn+R | Effective (Farnsworth) speed down and up, anywhere |
+| [ ] and { } | The same speeds, if you have Sym handy |
 | Fn+A | Mute and unmute |
 | Fn+S and Fn+D | Volume down and up |
 | Fn+G | Settings, from anywhere |

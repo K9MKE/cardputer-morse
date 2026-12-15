@@ -6,13 +6,18 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <sstream>
+#include <random>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 #include "core/audio_engine.h"
 #include "core/clips.h"
 #include "core/trainer.h"
 #include "core/text_source.h"
+#include "core/exchange.h"
+#include "core/bluetooth.h"
 #include <fstream>
 #include <map>
 #include "core/key_decoder.h"
@@ -490,18 +495,96 @@ static void test_text_sources() {
     CHECK(gutenberg_body("Header\n*** START OF THE PROJECT GUTENBERG EBOOK X ***\nChapter 1\nText.\n*** END OF THE "
                          "PROJECT\nLicence") == "Chapter 1\nText.");
 
+    {
+        std::string filler(2000, 'x');
+        for (size_t i = 100; i < filler.size(); i += 100) filler[i] = ' ';
+        const std::string book = "Contents\nCHAPTER I. Down the Rabbit-Hole\nCHAPTER II. The Pool of Tears\n"
+                                 "Preface\nSome preface.\n\nCHAPTER I.\nDown the Rabbit-Hole\nAlice was " +
+                                 filler + "\nCHAPTER II.\nMore " + filler;
+        const size_t st = story_start(book);
+        CHECK(book.compare(st, 31, "CHAPTER I.\nDown the Rabbit-Hole") == 0);
+        CHECK(story_start("No chapters here at all.") == 0);
+    }
+    if (std::system("rm -rf /tmp/cm_test_books") != 0) std::printf("could not clear test books\n");
     Bookshelf shelf("/tmp/cm_test_books");
     CHECK(shelf.store(11, "*** START OF X ***\nAlice was beginning\n*** END OF X", {11, "Alice | Wonderland", "Lewis Carroll"}));
     CHECK(shelf.has(11));
-    CHECK(shelf.load(11) == "ALICE WAS BEGINNING");
+    CHECK(shelf.load(11) == "ALICE WONDERLAND. BY LEWIS CARROLL. ALICE WAS BEGINNING");
     shelf.set_position(11, 7);
     Bookshelf again("/tmp/cm_test_books");
     CHECK(again.position(11) == 7);
     CHECK(!again.books().empty() && again.books()[0].title == "Alice / Wonderland");
 
+    {
+        WebCache cache("/tmp/cm_test_cache/a/b");
+        cache.put("https://example.org/feed", "<rss>hi</rss>");
+        std::string got;
+        long when = 0;
+        CHECK(cache.get("https://example.org/feed", got, &when) && got == "<rss>hi</rss>" && when > 0);
+        CHECK(!cache.get("https://example.org/other", got));
+    }
     std::string body, err;
     CHECK(!fetch_url("file:///etc/passwd", body, err));
     CHECK(!fetch_url("https://x.org/'; rm -rf /", body, err));
+}
+
+static void test_exchanges() {
+    using namespace morse;
+    std::mt19937 rng(5);
+    MyStation me;
+    me.call = "K9MKE";
+    me.name = "ANDY";
+    me.state = "IL";
+    for (const auto &t : exchange_types()) {
+        for (int i = 0; i < 20; ++i) {
+            Station st = make_station(t, rng);
+            const std::string cq = fill(t.cq, st, me), reply = fill(t.reply, st, me);
+            CHECK(cq.find('{') == std::string::npos && reply.find('{') == std::string::npos);
+            CHECK(reply.find("K9MKE") != std::string::npos);
+            // Every character can be sent.
+            for (const auto &tok : tokenize(cq + " " + reply)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+            // A perfect copy scores every field.
+            std::string copy;
+            std::stringstream fs(t.fields);
+            std::string f;
+            while (fs >> f) copy += st.get(f) + " ";
+            auto ok = check_copy(t, st, copy);
+            CHECK(std::all_of(ok.begin(), ok.end(), [](bool b) { return b; }));
+        }
+    }
+    const auto &pota = exchange_types()[0];
+    Station st;
+    st.call = "W1AW";
+    st.fields = {{"RST", "5NN"}, {"ST", "CT"}};
+    auto ok = check_copy(pota, st, "w1aw 599 ma");
+    CHECK(ok.size() == 3 && ok[0] && ok[1] && !ok[2]);
+    int total = 0;
+    CHECK(count_matching_words("TU UR 5NN IL IL 73", "TU 599 IL IL 73", &total) == 5 && total == 6);
+}
+
+static void test_bluetooth() {
+    using namespace morse;
+    const std::string out =
+        "== 11:22:33:44:55:66\n\tName: Phone\n\tIcon: phone\n\tPaired: yes\n\tConnected: no\n"
+        "== AA:BB:CC:DD:EE:FF\n\x1b[0;94m\tName: WH-1000XM4\x1b[0m\n\tAlias: Sony\n\tIcon: audio-headset\n"
+        "\tPaired: yes\n\tConnected: yes\n"
+        "== bogus\n\tName: x\n"
+        "== 01:02:03:04:05:06\n\tIcon: audio-headphones\n";
+    bool missing = true;
+    auto d = parse_bt_status(out, &missing);
+    CHECK(!missing);
+    CHECK(d.size() == 3);
+    CHECK(d[0].addr == "AA:BB:CC:DD:EE:FF" && d[0].name == "WH-1000XM4" && d[0].connected && d[0].audio());
+    CHECK(d[1].name == "01:02:03:04:05:06" && d[1].audio());
+    CHECK(d[2].name == "Phone" && d[2].paired && !d[2].audio());
+    parse_bt_status("BT_MISSING\n", &missing);
+    CHECK(missing);
+    CHECK(valid_bt_addr("AA:bb:01:02:03:04") && !valid_bt_addr("AA:BB:01:02:03") && !valid_bt_addr("AA;BB:01:02:03:04"));
+    CHECK(bt_connect_script("$(rm -rf /)") == "echo FAIL");
+    AsyncCommand c;
+    c.start("echo hello");
+    for (int i = 0; i < 200 && !c.finished(); ++i) usleep(10000);
+    CHECK(c.output() == "hello\n");
 }
 
 int main() {
@@ -516,6 +599,8 @@ int main() {
     test_clips();
     test_trainer();
     test_text_sources();
+    test_exchanges();
+    test_bluetooth();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

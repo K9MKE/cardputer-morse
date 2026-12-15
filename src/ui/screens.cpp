@@ -40,7 +40,7 @@ private:
 struct MenuItem {
     std::string name;
     std::string note;  // right-aligned, muted ("v2")
-    std::function<std::unique_ptr<Screen>()> open;
+    std::function<std::unique_ptr<Screen>()> open = nullptr;
 };
 
 class MenuScreen : public Screen {
@@ -132,7 +132,7 @@ const Tile kTiles[] = {
 class HomeScreen : public Screen {
 public:
     std::string title() const override { return "Cardputer Morse"; }
-    std::string hints() const override { return "Arrows move  Enter open  1-6 jump  [ ] speed"; }
+    std::string hints() const override { return "Arrows move  Enter open  Fn+Q/W speed"; }
 
     void build(lv_obj_t *c) override {
         tiles_.clear();
@@ -140,7 +140,7 @@ public:
         for (int i = 0; i < 6; ++i) {
             const int col = i % 3, row = i / 3;
             lv_obj_t *t = box(c, x0 + col * (w + gap), y0 + row * (h + gap), w, h);
-            lv_obj_t *n = label(t, kTiles[i].name, font::title(), i == 4 ? color::muted() : color::text());
+            lv_obj_t *n = label(t, kTiles[i].name, font::title(), color::text());
             lv_obj_align(n, LV_ALIGN_TOP_LEFT, 8, 10);
             lv_obj_t *s = label(t, kTiles[i].sub, font::small(), color::muted());
             lv_obj_align(s, LV_ALIGN_TOP_LEFT, 8, 36);
@@ -191,6 +191,8 @@ struct Setting {
     std::string name;
     std::function<std::string(const morse::Settings &)> show;
     std::function<void(morse::Settings &, int dir)> change;
+    // Rows that open another screen (Enter or Right) instead of changing.
+    std::function<std::unique_ptr<Screen>()> open = nullptr;
 };
 
 std::vector<Setting> all_settings() {
@@ -258,9 +260,20 @@ std::vector<Setting> all_settings() {
                      int m = (static_cast<int>(s.speech) + d + 3) % 3;
                      s.speech = static_cast<morse::SpeechStyle>(m);
                  }});
-    // Last row: opens the About screen.
-    v.push_back({"About and log", [](const Settings &) { return std::string(">"); },
-                 [](Settings &, int) {}});
+    v.push_back({"Bluetooth audio", [](const Settings &) { return std::string(">"); }, nullptr,
+                 [] { return make_bluetooth_screen(); }});
+    v.push_back({"My station",
+                 [](const Settings &s) { return s.my_call.empty() ? std::string("set >") : s.my_call + " >"; },
+                 nullptr, [] { return make_station_screen(); }});
+    v.push_back({"Exchanges",
+                 [](const Settings &s) {
+                     int n = 0;
+                     for (int i = 0; i < 16; ++i) n += (s.exchanges >> i) & 1;
+                     return std::to_string(n) + " on >";
+                 },
+                 nullptr, [] { return make_exchange_types_screen(); }});
+    v.push_back({"About and log", [](const Settings &) { return std::string(">"); }, nullptr,
+                 [] { return make_about_screen(); }});
     return v;
 }
 
@@ -301,8 +314,8 @@ public:
             case platform::K_DOWN: select(sel_ + 1); return true;
             case platform::K_LEFT:
             case platform::K_RIGHT:
-                if (sel_ == static_cast<int>(items_.size()) - 1) {
-                    if (ev.key == platform::K_RIGHT) app->push(make_about_screen());
+                if (items_[sel_].open) {
+                    if (ev.key == platform::K_RIGHT) app->push(items_[sel_].open());
                     return true;
                 }
                 items_[sel_].change(app->settings(), ev.key == platform::K_RIGHT ? 1 : -1);
@@ -310,8 +323,8 @@ public:
                 refresh();
                 return true;
             case platform::K_ENTER:
-                if (sel_ == static_cast<int>(items_.size()) - 1) {
-                    app->push(make_about_screen());
+                if (items_[sel_].open) {
+                    app->push(items_[sel_].open());
                     return true;
                 }
                 // Play a sample so changes can be heard right away.
@@ -588,6 +601,8 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"Head copy: ham words", "", drill(DrillMode::HeadCopy, Pool::Ham)},
             {"Hear and say", "lesson", drill(DrillMode::HearSay, Pool::Koch)},
             {"Hear and press: all", "A-Z 0-9", drill(DrillMode::HearPress, Pool::Letters)},
+            {"POTA: copy the activator", "", [] { return make_exchange_screen(false, "pota"); }},
+            {"Contest copy", "Settings > Exchanges", [] { return make_exchange_screen(false, ""); }},
             {"Callsign sprint", "v2", soon("Callsign sprint", "Speed rises with each correct callsign.")},
         };
     } else if (which == "listen") {
@@ -609,6 +624,8 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"Send practice: lesson", "", drill(DrillMode::Send, Pool::Koch)},
             {"Send practice: words", "", drill(DrillMode::Send, Pool::Common)},
             {"Send practice: ham", "", drill(DrillMode::Send, Pool::Ham)},
+            {"POTA: hunt a park", "your call", [] { return make_exchange_screen(true, "pota"); }},
+            {"Contest send", "Settings > Exchanges", [] { return make_exchange_screen(true, ""); }},
             {"Fist analysis", "v2", soon("Fist analysis", "Dit to dah ratio and gap charts from your sending.")},
         };
     } else if (which == "decode") {
