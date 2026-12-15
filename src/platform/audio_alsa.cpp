@@ -9,6 +9,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <cerrno>
+#include <chrono>
 #include <thread>
 #include <vector>
 
@@ -31,28 +33,30 @@ public:
             default_ = device_;
         }
         const char *dev = device_.c_str();
-        // Bluetooth needs a deeper buffer or it stutters.
-        const unsigned latency_us = device_.rfind("bluealsa", 0) == 0 || device_ == "pulse" ? 120000 : 10000;
         int err = snd_pcm_open(&pcm_, dev, SND_PCM_STREAM_PLAYBACK, 0);
         if (err < 0) {
             morse::log::info("audio: cannot open %s: %s", dev, snd_strerror(err));
             pcm_ = nullptr;
             return false;
         }
-        // 10 ms total latency target.
-        err = snd_pcm_set_params(pcm_, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1,
-                                 engine_.sample_rate(), 1, latency_us);
-        if (err < 0) {
-            morse::log::info("audio: set_params: %s", snd_strerror(err));
+        // The buffer: as short as is safe, so sidetone follows the paddle.
+        // A sound server (PipeWire, PulseAudio) or Bluetooth in the path
+        // needs more, or the tone comes out raspy from underruns.
+        const snd_pcm_type_t type = snd_pcm_type(pcm_);
+        plugin_ = type == SND_PCM_TYPE_IOPLUG || type == SND_PCM_TYPE_EXTPLUG ||
+                  device_.rfind("bluealsa", 0) == 0 || device_ == "pulse";
+        latency_ms_ = buffer_ms_ > 0                         ? buffer_ms_
+                      : device_.rfind("bluealsa", 0) == 0 ? 120
+                      : plugin_                             ? 60
+                                                            : 20;
+        if (!configure()) {
             snd_pcm_close(pcm_);
             pcm_ = nullptr;
             return false;
         }
-        snd_pcm_uframes_t buffer = 0, period = 0;
-        snd_pcm_get_params(pcm_, &buffer, &period);
-        period_ = period ? period : 128;
-        morse::log::info("audio: %s, buffer %lu, period %lu frames", dev,
-                     static_cast<unsigned long>(buffer), static_cast<unsigned long>(period_));
+        morse::log::info("audio: %s (%s), %d ms buffer%s", dev, snd_pcm_type_name(type), latency_ms_,
+                         buffer_ms_ > 0 ? " (set in Settings)" : "");
+        underruns_ = 0;
         running_ = true;
         thread_ = std::thread([this] { loop(); });
         return true;
@@ -67,6 +71,15 @@ public:
 
     std::string name() const override { return pcm_ ? name_ : "No audio"; }
 
+    void set_buffer_ms(int ms) override {
+        if (ms == buffer_ms_) return;
+        buffer_ms_ = ms;
+        if (pcm_) {
+            stop();
+            start();
+        }
+    }
+
     bool switch_to(const std::string &device, const std::string &name) override {
         const std::string old_dev = device_, old_name = name_;
         stop();
@@ -80,6 +93,21 @@ public:
     }
 
 private:
+    bool configure() {
+        int err = snd_pcm_set_params(pcm_, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1,
+                                     engine_.sample_rate(), 1, static_cast<unsigned>(latency_ms_) * 1000u);
+        if (err < 0) {
+            morse::log::info("audio: set_params: %s", snd_strerror(err));
+            return false;
+        }
+        snd_pcm_uframes_t buffer = 0, period = 0;
+        snd_pcm_get_params(pcm_, &buffer, &period);
+        period_ = period ? period : 128;
+        morse::log::info("audio: buffer %lu, period %lu frames", static_cast<unsigned long>(buffer),
+                         static_cast<unsigned long>(period_));
+        return true;
+    }
+
     void loop() {
         // Real-time priority if allowed; carry on without it if not.
         sched_param sp{};
@@ -87,9 +115,31 @@ private:
         pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
 
         std::vector<int16_t> buf(period_);
+        auto now = [] { return std::chrono::steady_clock::now(); };
+        auto window = now();
+        int recent = 0;
         while (running_) {
+            if (buf.size() != period_) buf.resize(period_);
             engine_.render(buf.data(), buf.size());
             snd_pcm_sframes_t n = snd_pcm_writei(pcm_, buf.data(), buf.size());
+            if (n == -EPIPE) {
+                // Underrun: the sound broke up. Several close together mean
+                // the buffer is too short for this system: double it.
+                ++underruns_;
+                if (now() - window > std::chrono::seconds(5)) {
+                    window = now();
+                    recent = 0;
+                }
+                if (++recent >= 3 && buffer_ms_ == 0 && latency_ms_ < 160) {
+                    latency_ms_ *= 2;
+                    recent = 0;
+                    morse::log::info("audio: %d underruns, raising the buffer to %d ms", underruns_, latency_ms_);
+                    snd_pcm_drop(pcm_);
+                    if (!configure()) break;
+                    snd_pcm_prepare(pcm_);
+                    continue;
+                }
+            }
             if (n < 0) n = snd_pcm_recover(pcm_, static_cast<int>(n), 1);
             if (n < 0) {
                 morse::log::info("audio: write failed: %s", snd_strerror(static_cast<int>(n)));
@@ -101,6 +151,10 @@ private:
     morse::AudioEngine &engine_;
     snd_pcm_t *pcm_ = nullptr;
     std::string device_, default_, name_ = "Speaker";
+    int buffer_ms_ = 0;   // from Settings; 0 = automatic
+    int latency_ms_ = 20;  // in use
+    int underruns_ = 0;
+    bool plugin_ = false;
     snd_pcm_uframes_t period_ = 128;
     std::atomic<bool> running_{false};
     std::thread thread_;

@@ -136,6 +136,7 @@ int main(int argc, char **argv) {
 
     morse::AudioEngine engine;
     auto audio = platform::make_audio_out(engine);
+    audio->set_buffer_ms(settings.audio_buffer_ms);
     const bool audio_ok = audio->start();
 
     auto capture = platform::make_audio_in();  // opened by the decode screen

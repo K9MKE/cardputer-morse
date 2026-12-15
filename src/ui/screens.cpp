@@ -231,6 +231,17 @@ std::vector<Setting> all_settings() {
     v.push_back(num("Rise and fall", &Settings::rise_ms, 1, " ms"));
     v.push_back(num("Volume", &Settings::volume, 5, "%"));
     v.push_back(flag("Sidetone while keying", &Settings::sidetone));
+    v.push_back({"Audio buffer",
+                 [](const Settings &s) {
+                     return s.audio_buffer_ms ? std::to_string(s.audio_buffer_ms) + " ms" : std::string("Auto");
+                 },
+                 [](Settings &s, int d) {
+                     // Auto, then 10 to 160 ms. Raise it if the tone sounds raspy.
+                     static const int steps[] = {0, 10, 20, 40, 80, 160};
+                     int i = 0;
+                     while (i < 5 && steps[i] != s.audio_buffer_ms) ++i;
+                     s.audio_buffer_ms = steps[std::clamp(i + d, 0, 5)];
+                 }});
     v.push_back({"Keyer mode", [](const Settings &s) { return std::string(morse::to_string(s.keyer)); },
                  [](Settings &s, int d) {
                      int m = (static_cast<int>(s.keyer) + d + 4) % 4;
@@ -283,7 +294,7 @@ std::vector<Setting> all_settings() {
         {"Speed and spacing",
          {"Character speed", "Effective speed", "Spacing style", "Extra character gap", "Extra word gap",
           "Weight (dah:dit)"}},
-        {"Sound", {"Tone", "Rise and fall", "Volume", "Sidetone while keying", "Speak answers"}},
+        {"Sound", {"Tone", "Rise and fall", "Volume", "Sidetone while keying", "Audio buffer", "Speak answers"}},
         {"Keyer and keys", {"Keyer mode", "Swap paddles", "Paddle memory", "Keyboard keying"}},
         {"Training",
          {"Answer timeout", "Repeat on miss", "Koch pass mark", "Show character", "New char: plays",

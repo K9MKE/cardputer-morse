@@ -91,6 +91,8 @@ public:
     // Switch to another ALSA device (such as Bluetooth through BlueALSA),
     // shown as `name`. Empty `device` goes back to the default. On failure
     // the old device is reopened and false is returned.
+    // Output buffer in ms (0 = automatic); reopens the device if needed.
+    virtual void set_buffer_ms(int ms) { (void)ms; }
     virtual bool switch_to(const std::string &device, const std::string &name) {
         (void)device;
         (void)name;

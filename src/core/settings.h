@@ -26,6 +26,7 @@ struct Settings {
     int rise_ms = 5;
     int volume = 70;  // percent
     bool muted = false;
+    int audio_buffer_ms = 0;  // output buffer; 0 = automatic
     bool sidetone = true;
 
     // Keyer

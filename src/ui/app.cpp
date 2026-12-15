@@ -185,6 +185,7 @@ void App::refresh_status() {
 
 void App::settings_changed() {
     settings_.sanitize();
+    if (audio_out_) audio_out_->set_buffer_ms(settings_.audio_buffer_ms);
     morse::log::set_debug(settings_.debug_logging);
     engine_.apply(settings_);
     update_keying();

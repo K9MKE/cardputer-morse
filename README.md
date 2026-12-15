@@ -106,6 +106,13 @@ An open source Morse code trainer, keyer and decoder for the
 **Engine and settings**
 - PARIS timing, Farnsworth and Wordsworth spacing, extra gaps, weight,
   click-free tone. Iambic A/B, Ultimatic and straight keyer, sample-accurate.
+- **Settings** come in groups: Speed and spacing, Sound, Keyer and keys,
+  Training, then Bluetooth audio, My station, Exchanges and About. Every
+  list wraps around at the ends.
+- **Audio buffer** (Settings > Sound): Auto picks the shortest safe buffer
+  (20 ms straight to the speaker, 60 ms through PipeWire or PulseAudio,
+  120 ms for Bluetooth) and doubles it by itself if the sound starts
+  breaking up. If the tone ever sounds raspy, set it to 40 or 80 ms.
 - **Bluetooth headphones** for silent practice: Settings > Bluetooth audio
   scans, pairs and connects, and the app reconnects them at start. It needs
   BlueALSA (or PipeWire); if it is missing, press I on that screen to
@@ -114,10 +121,12 @@ An open source Morse code trainer, keyer and decoder for the
   Bluetooth, so use the speaker or wired headphones for fast keying.
 - Every setting is adjustable and saved. Spoken answers as letter names,
   phonetics, or off.
-- Voice clips are made by `tools/gen_voice.py`: letter names with
-  [Kokoro](https://github.com/hexgrad/kokoro) (Apache-2.0, voice
-  "af_heart"), phonetics and words with Piper using the LJ Speech voice
-  (public-domain recordings).
+- Voice clips are made by `tools/gen_voice.py`: letter names and short
+  words (THE, OF, AS) with [Kokoro](https://github.com/hexgrad/kokoro)
+  (Apache-2.0, voice "af_heart"), phonetics and longer words with Piper
+  using the LJ Speech voice (public-domain recordings).
+- **Status bar:** title on the left; speeds, tone, and icons for Bluetooth,
+  volume and battery on the right. "Fn" appears while a tapped Fn waits.
 
 ## Roadmap
 
@@ -133,15 +142,15 @@ More detail in [ROADMAP.md](ROADMAP.md).
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.6.0/cardputer-morse_0.6.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.6.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.6.1/cardputer-morse_0.6.1-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.6.1-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.6.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.6.0-1_arm64.deb'
+scp cardputer-morse_0.6.1-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.6.1-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -221,6 +230,10 @@ Headless screenshots (also used for the App Store listing):
 | `CM_MIXER_CARD` | `default` | Mixer whose capture controls are logged |
 | `CM_DECODE_DIR` | `~/morse-decodes` | Where decode logs go |
 | `CM_BOOK_DIR` | `~/morse-books` | Where downloaded books go |
+| `CM_LISTS_DIR` | `~/morse-lists` | Your word and callsign lists |
+| `CM_CACHE_DIR` | `~/.cache/cardputer-morse` | Offline copies of news and the POTA activator list |
+| `CM_MODIFIER_STATE` | `/sys/bus/i2c/devices/1-0034/modifier_state` | Keyboard driver's Fn/Sym state |
+| `CM_CHECK_LAYOUT` | off | `1` logs any overlapping or cut-off text (for development) |
 | `CM_DEBUG_KEYS` | off | `1` logs raw key codes (same as Settings > Debug logging) |
 
 ## About and logs
@@ -229,6 +242,8 @@ Headless screenshots (also used for the App Store listing):
 paddle and keyboard status, and the most recent log lines. The full log is
 at `~/.local/state/cardputer-morse/cardputer-morse.log`. Turn on
 **Settings > Debug logging** to also log every key code and paddle edge.
+Useful lines when reporting a problem: `audio:` (output device, buffer,
+underruns), `bluetooth:`, `keys:` and `layout:`.
 
 ## License
 

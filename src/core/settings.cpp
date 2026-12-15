@@ -95,6 +95,7 @@ void Settings::sanitize() {
         bt_addr = clean.size() == 17 ? clean : "";
     }
     decode_squelch_db = std::clamp(decode_squelch_db, 0, 20);
+    audio_buffer_ms = std::clamp(audio_buffer_ms, 0, 200);
     intro_pause_tenths = std::clamp(intro_pause_tenths, 5, 80);
     koch_pass_percent = std::clamp(koch_pass_percent, 70, 100);
     koch_lesson = std::clamp(koch_lesson, 2, 60);
@@ -135,6 +136,7 @@ std::string Settings::to_json() const {
       << "  \"my_state\": \"" << my_state << "\",\n"
       << "  \"bt_addr\": \"" << bt_addr << "\",\n"
       << "  \"decode_squelch_db\": " << decode_squelch_db << ",\n"
+      << "  \"audio_buffer_ms\": " << audio_buffer_ms << ",\n"
       << "  \"decode_log\": " << (decode_log ? 1 : 0) << ",\n"
       << "  \"speech\": " << static_cast<int>(speech) << "\n"
       << "}\n";
@@ -230,6 +232,7 @@ bool Settings::from_json(const std::string &json) {
     get("decode_channel", decode_channel);
     get("exchanges", exchanges);
     get("decode_squelch_db", decode_squelch_db);
+    get("audio_buffer_ms", audio_buffer_ms);
     getb("decode_log", decode_log);
     get("speech", speech_i);
     spacing = spacing_i == 1 ? SpacingStyle::Wordsworth : SpacingStyle::Farnsworth;
