@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "core/audio_engine.h"
 #include "platform/platform.h"
 
 namespace platform {
@@ -62,7 +63,7 @@ bool find_keypad(char *out, size_t out_sz) {
 
 class EvdevKeys : public KeySource {
 public:
-    EvdevKeys() {
+    explicit EvdevKeys(morse::AudioEngine &e) : keyer_(e) {
         char path[300] = {0};
         if (find_keypad(path, sizeof(path))) fd_ = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         std::fprintf(stderr, "keys: %s\n", fd_ >= 0 ? path : "no keyboard found");
@@ -71,6 +72,11 @@ public:
     }
     ~EvdevKeys() override {
         if (fd_ >= 0) close(fd_);
+    }
+
+    void set_keying(int mode) override {
+        mode_ = mode;
+        keyer_.set_mode(mode);
     }
 
     bool poll(KeyEvent &out) override {
@@ -86,6 +92,17 @@ public:
                     fn_ = down;
                     continue;
                 default: break;
+            }
+            if (!fn_) {
+                // Keying keys: track press and release, ignore auto-repeat.
+                const bool saved = shift_;
+                shift_ = false;
+                const int plain = translate(ev.code);
+                shift_ = saved;
+                if (keying_role(mode_, plain) != KeyRole::None) {
+                    if (ev.value != 2) keyer_.handle(plain, down);
+                    continue;
+                }
             }
             if (!down) continue;
             int k = translate(ev.code);
@@ -145,6 +162,8 @@ private:
         return K_NONE;
     }
 
+    platform::KeyboardKeyer keyer_;
+    int mode_ = 0;
     int fd_ = -1;
     bool shift_ = false;
     bool fn_ = false;
@@ -153,6 +172,8 @@ private:
 
 }  // namespace
 
-std::unique_ptr<KeySource> make_key_source(morse::AudioEngine &) { return std::make_unique<EvdevKeys>(); }
+std::unique_ptr<KeySource> make_key_source(morse::AudioEngine &engine) {
+    return std::make_unique<EvdevKeys>(engine);
+}
 
 }  // namespace platform

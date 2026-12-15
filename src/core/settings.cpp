@@ -35,6 +35,15 @@ const char *to_string(SpeechStyle s) {
     return "?";
 }
 
+const char *keyboard_keying_name(int mode) {
+    switch (mode) {
+        case 1: return "Paddle: Z and /";
+        case 2: return "Paddle: Q and P";
+        case 3: return "Straight: Space";
+        default: return "Off";
+    }
+}
+
 TimingParams Settings::timing_params() const {
     TimingParams p;
     p.char_wpm = char_wpm;
@@ -70,6 +79,7 @@ void Settings::sanitize() {
     repeat_on_miss = std::clamp(repeat_on_miss, 0, 3);
     koch_pass_percent = std::clamp(koch_pass_percent, 70, 100);
     koch_lesson = std::clamp(koch_lesson, 2, 60);
+    keyboard_keying = std::clamp(keyboard_keying, 0, 3);
 }
 
 std::string Settings::to_json() const {
@@ -88,6 +98,7 @@ std::string Settings::to_json() const {
       << "  \"keyer\": " << static_cast<int>(keyer) << ",\n"
       << "  \"swap_paddles\": " << (swap_paddles ? 1 : 0) << ",\n"
       << "  \"paddle_memory\": " << (paddle_memory ? 1 : 0) << ",\n"
+      << "  \"keyboard_keying\": " << keyboard_keying << ",\n"
       << "  \"answer_timeout_s\": " << answer_timeout_s << ",\n"
       << "  \"repeat_on_miss\": " << repeat_on_miss << ",\n"
       << "  \"koch_pass_percent\": " << koch_pass_percent << ",\n"
@@ -156,6 +167,7 @@ bool Settings::from_json(const std::string &json) {
     get("keyer", keyer_i);
     getb("swap_paddles", swap_paddles);
     getb("paddle_memory", paddle_memory);
+    get("keyboard_keying", keyboard_keying);
     get("answer_timeout_s", answer_timeout_s);
     get("repeat_on_miss", repeat_on_miss);
     get("koch_pass_percent", koch_pass_percent);

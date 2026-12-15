@@ -44,6 +44,8 @@ public:
         left_.store(left);
         right_.store(right);
     }
+    // A straight key input that bypasses the keyer (keyboard Space).
+    void set_straight(bool down) { straight_.store(down); }
     // Text decoded from your keying since the last call.
     std::string take_decoded();
     // Pattern of the character being keyed right now.
@@ -61,7 +63,7 @@ public:
 private:
     int sample_rate_;
     std::atomic<double> now_ms_{0.0};
-    std::atomic<bool> left_{false}, right_{false};
+    std::atomic<bool> left_{false}, right_{false}, straight_{false};
     std::atomic<bool> playing_{false};
 
     std::mutex mu_;  // guards everything below

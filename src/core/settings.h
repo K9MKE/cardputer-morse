@@ -31,6 +31,9 @@ struct Settings {
     KeyerMode keyer = KeyerMode::IambicB;
     bool swap_paddles = false;
     bool paddle_memory = true;
+    // Keying from the built-in keyboard, on keying screens.
+    // 0 off, 1 paddle on Z and /, 2 paddle on Q and P, 3 straight key on Space.
+    int keyboard_keying = 1;
 
     // Training
     int answer_timeout_s = 3;  // 0 = off
@@ -63,5 +66,6 @@ struct Settings {
 const char *to_string(KeyerMode m);
 const char *to_string(SpacingStyle s);
 const char *to_string(SpeechStyle s);
+const char *keyboard_keying_name(int mode);
 
 }  // namespace morse

@@ -38,11 +38,34 @@ public:
     virtual ~KeySource() = default;
     // Returns true and fills `ev` if a key was pressed. Non-blocking.
     virtual bool poll(KeyEvent &ev) = 0;
+    // Turn keyboard keying on or off (see Settings::keyboard_keying).
+    // While on, the chosen keys drive the paddle or straight key and are
+    // not reported by poll().
+    virtual void set_keying(int mode) = 0;
 };
 
-// Keyboard for this build. On desktop it also feeds the simulated paddle
-// ([ and ] or Left/Right Ctrl) into the engine.
+// Keyboard for this build. On desktop, Left and Right Ctrl are also a
+// paddle at all times.
 std::unique_ptr<KeySource> make_key_source(morse::AudioEngine &engine);
+
+// Keyboard keying: which role a key plays in a keying mode.
+enum class KeyRole { None, Dit, Dah, Straight };
+KeyRole keying_role(int mode, int key);
+
+// Tracks keyboard keying keys and forwards them to the engine.
+class KeyboardKeyer {
+public:
+    explicit KeyboardKeyer(morse::AudioEngine &e) : engine_(e) {}
+    void set_mode(int mode);
+    // Returns true if `key` is a keying key in the current mode (and so
+    // must not be reported as a key press).
+    bool handle(int key, bool down);
+
+private:
+    morse::AudioEngine &engine_;
+    int mode_ = 0;
+    bool dit_ = false, dah_ = false;
+};
 
 // Human-readable name of a key, for hint bars ("Enter", "Esc", "A").
 std::string key_name(int key);

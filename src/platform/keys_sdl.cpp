@@ -2,7 +2,8 @@
 // Desktop keyboard through SDL2. LVGL's SDL driver drains the SDL event
 // queue itself, so we watch events as they are added instead.
 //
-// Simulated paddle: [ or Left Ctrl = dit, ] or Right Ctrl = dah.
+// Left Ctrl = dit and Right Ctrl = dah at all times; keyboard keying keys
+// (Z and /, etc.) on keying screens.
 #include <SDL2/SDL.h>
 
 #include <atomic>
@@ -17,7 +18,13 @@ namespace {
 
 class SdlKeys : public KeySource {
 public:
-    explicit SdlKeys(morse::AudioEngine &e) : engine_(e) { SDL_AddEventWatch(&SdlKeys::watch, this); }
+    explicit SdlKeys(morse::AudioEngine &e) : engine_(e), keyer_(e) { SDL_AddEventWatch(&SdlKeys::watch, this); }
+
+    void set_keying(int mode) override {
+        std::lock_guard<std::mutex> lk(mu_);
+        keyer_mode_ = mode;
+        keyer_.set_mode(mode);
+    }
     ~SdlKeys() override { SDL_DelEventWatch(&SdlKeys::watch, this); }
 
     bool poll(KeyEvent &ev) override {
@@ -39,12 +46,21 @@ private:
         const SDL_Keycode k = e.key.keysym.sym;
         const bool down = e.type == SDL_KEYDOWN;
 
-        if (k == SDLK_LEFTBRACKET || k == SDLK_LCTRL) {
+        {
+            // Keying keys: track press and release, ignore auto-repeat.
+            int plain = (k >= 'a' && k <= 'z') ? k - 'a' + 'A' : (k >= 32 && k < 127 ? k : 0);
+            std::lock_guard<std::mutex> lk(mu_);
+            if (plain && keying_role(keyer_mode_, plain) != KeyRole::None) {
+                if (!e.key.repeat) keyer_.handle(plain, down);
+                return;
+            }
+        }
+        if (k == SDLK_LCTRL) {
             left_ = down;
             engine_.set_paddles(left_, right_);
             return;
         }
-        if (k == SDLK_RIGHTBRACKET || k == SDLK_RCTRL) {
+        if (k == SDLK_RCTRL) {
             right_ = down;
             engine_.set_paddles(left_, right_);
             return;
@@ -90,6 +106,8 @@ private:
     morse::AudioEngine &engine_;
     std::mutex mu_;
     std::deque<KeyEvent> queue_;
+    platform::KeyboardKeyer keyer_;
+    int keyer_mode_ = 0;
     bool left_ = false, right_ = false;
 };
 

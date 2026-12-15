@@ -120,7 +120,7 @@ int main(int argc, char **argv) {
 
     auto keys = platform::make_key_source(engine);
     auto paddle = platform::make_paddle_in(engine);
-    std::string paddle_status = "Paddle: [ ] keys";
+    std::string paddle_status = "Paddle: Ctrl keys";
     if (paddle) {
         paddle->start();
         paddle_status = paddle->status();
@@ -129,6 +129,7 @@ int main(int argc, char **argv) {
     ui::App app(engine, settings, settings_path);
     app.set_audio_name(audio_ok ? audio->name() : "No audio");
     app.set_paddle_status(paddle_status);
+    app.set_key_source(keys.get());
     app.init();
     app.push(ui::make_home_screen());
 

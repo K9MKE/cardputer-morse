@@ -94,7 +94,7 @@ void AudioEngine::render(int16_t *out, size_t frames) {
         const size_t n = std::min(slice, frames - done);
 
         // Keyer (you sending).
-        const bool key = keyer_.update(now, left_.load(), right_.load());
+        const bool key = keyer_.update(now, left_.load(), right_.load()) || straight_.load();
         if (key != last_key_) {
             decoder_.key(key, now);
             last_key_ = key;

@@ -28,6 +28,11 @@ public:
     virtual bool on_key(const platform::KeyEvent &) { return false; }
     // Called every UI loop iteration (~200 Hz).
     virtual void tick() {}
+    // True if the screen takes typed text, so ; , . / are characters and
+    // not arrow keys.
+    virtual bool wants_text() const { return false; }
+    // True if keyboard keying (Settings::keyboard_keying) is live here.
+    virtual bool keyboard_keying() const { return false; }
     // Keys shown in the hint bar.
     virtual std::string hints() const { return "Esc back"; }
 
@@ -59,6 +64,7 @@ public:
 
     void set_audio_name(const std::string &n) { audio_name_ = n; }
     void set_paddle_status(const std::string &s) { paddle_status_ = s; }
+    void set_key_source(platform::KeySource *k) { keys_ = k; }
     const std::string &paddle_status() const { return paddle_status_; }
 
     // Monotonic milliseconds (UI clock).
@@ -68,6 +74,7 @@ public:
 
 private:
     void show_top();
+    void update_keying();
     int battery_percent();
 
     morse::AudioEngine &engine_;
@@ -80,6 +87,7 @@ private:
     lv_obj_t *content_ = nullptr;
     lv_obj_t *hint_ = nullptr;
 
+    platform::KeySource *keys_ = nullptr;
     std::string audio_name_ = "Speaker";
     std::string paddle_status_;
     uint32_t save_due_ms_ = 0;

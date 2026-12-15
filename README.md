@@ -19,7 +19,9 @@ layout work. Training modes arrive next; see the roadmap below.
 - **Key decoder:** decodes what you send, adapting to your speed.
 - **App shell:** home screen, menus, full settings screen (saved to
   `~/.config/cardputer-morse/settings.json`), status bar, hint bar, and
-  Fn+arrow speed shortcuts everywhere.
+  speed shortcuts everywhere.
+- **Keyboard keying:** key with two keyboard keys as a paddle, or Space as a
+  straight key.
 - **Send > Free keying:** key with the paddle and see it decoded, or type on
   the keyboard to hear it sent.
 
@@ -51,16 +53,21 @@ in [docs/wiring.md](docs/wiring.md).
 
 ## Keys
 
-| Key | In menus | During training |
-| --- | --- | --- |
-| Arrows (Fn + ; , . /) | Move | |
-| Fn+Up / Fn+Down | Character speed | Character speed |
-| Fn+Left / Fn+Right | Effective speed | Effective speed |
-| Enter | Open | Next or submit |
-| Esc (`) | Back | Pause, then back |
-| Tab | | Replay |
-| 1 to 9 | Jump to item | Answer |
-| Fn+S | Settings | Settings |
+| Key | What it does |
+| --- | --- |
+| ; , . / | Arrow keys (up, left, down, right) in menus and settings; no Fn needed |
+| Enter | Open, next, or submit |
+| Esc (`) | Back |
+| Tab | Replay (training) or clear (free keying) |
+| 1 to 9 | Jump to a menu item |
+| [ and ] | Character speed down and up, anywhere |
+| { and } | Effective (Farnsworth) speed down and up, anywhere |
+| Fn+S | Settings |
+
+**Keyboard keying.** On keying screens you can key without a paddle. Pick
+the keys in **Settings > Keyboard keying**: a paddle on **Z** (dit) and
+**/** (dah), a paddle on **Q** and **P**, or a straight key on **Space**.
+Hold a paddle key for a stream of dits or dahs, just like a real paddle.
 
 ## Build
 
@@ -73,8 +80,8 @@ cmake --build build -j
 ./build/cardputer-morse
 ```
 
-In the simulator, `[` and `]` (or Left and Right Ctrl) are the dit and dah
-paddles, and Alt stands in for Fn.
+In the simulator, the real arrow keys work too, Left and Right Ctrl are an
+extra paddle, and Alt stands in for Fn.
 
 On the device, or on any arm64 Debian bookworm machine:
 

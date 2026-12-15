@@ -131,7 +131,7 @@ const Tile kTiles[] = {
 class HomeScreen : public Screen {
 public:
     std::string title() const override { return "Cardputer Morse"; }
-    std::string hints() const override { return "Arrows move  Enter open  1-6 jump  Fn+S settings"; }
+    std::string hints() const override { return "Arrows move  Enter open  1-6 jump  [ ] speed"; }
 
     void build(lv_obj_t *c) override {
         tiles_.clear();
@@ -231,6 +231,9 @@ std::vector<Setting> all_settings() {
                  }});
     v.push_back(flag("Swap paddles", &Settings::swap_paddles));
     v.push_back(flag("Paddle memory", &Settings::paddle_memory));
+    v.push_back({"Keyboard keying",
+                 [](const Settings &s) { return std::string(morse::keyboard_keying_name(s.keyboard_keying)); },
+                 [](Settings &s, int d) { s.keyboard_keying = (s.keyboard_keying + d + 4) % 4; }});
     v.push_back({"Answer timeout",
                  [](const Settings &s) {
                      return s.answer_timeout_s ? std::to_string(s.answer_timeout_s) + " s" : std::string("Off");
@@ -329,7 +332,16 @@ private:
 class FreeKeyingScreen : public Screen {
 public:
     std::string title() const override { return "Send: free keying"; }
-    std::string hints() const override { return "Paddle to key  Type to play  Tab clear  Esc back"; }
+    bool wants_text() const override { return true; }
+    bool keyboard_keying() const override { return true; }
+    std::string hints() const override {
+        switch (app->settings().keyboard_keying) {
+            case 1: return "Z dit  / dah  Type to play  Tab clear  Esc";
+            case 2: return "Q dit  P dah  Type to play  Tab clear  Esc";
+            case 3: return "Space key  Type to play  Tab clear  Esc";
+            default: return "Paddle to key  Type to play  Tab clear  Esc";
+        }
+    }
 
     void build(lv_obj_t *c) override {
         info_ = label(c, "", font::small(), color::muted());
@@ -351,7 +363,7 @@ public:
             lv_label_set_text(text_, "");
             return true;
         }
-        if (ev.key == ' ' || (ev.key > 32 && ev.key < 127 && morse::pattern_for(std::string(1, static_cast<char>(ev.key))))) {
+        if ((ev.key == ' ' && app->settings().keyboard_keying != 3) || (ev.key > 32 && ev.key < 127 && morse::pattern_for(std::string(1, static_cast<char>(ev.key))))) {
             app->engine().play_text(std::string(1, static_cast<char>(ev.key)));
             return true;
         }

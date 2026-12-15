@@ -66,8 +66,14 @@ void App::show_top() {
     engine_.stop_playback();
     lv_obj_clean(content_);
     if (Screen *s = top()) s->build(content_);
+    update_keying();
     refresh_status();
     refresh_hints();
+}
+
+void App::update_keying() {
+    Screen *s = top();
+    if (keys_) keys_->set_keying(s && s->keyboard_keying() ? settings_.keyboard_keying : 0);
 }
 
 void App::refresh_hints() {
@@ -107,19 +113,53 @@ void App::refresh_status() {
 void App::settings_changed() {
     settings_.sanitize();
     engine_.apply(settings_);
+    update_keying();
     refresh_status();
+    refresh_hints();
     save_due_ms_ = millis() + 1500;
 }
 
-void App::handle_key(const KeyEvent &ev) {
-    // Speed shortcuts work everywhere.
+void App::handle_key(const KeyEvent &in) {
+    KeyEvent ev = in;
+    Screen *s = top();
+
+    // Speed shortcuts work everywhere: [ ] character speed, { } effective
+    // speed. None of these are Morse characters.
+    if (!ev.fn) {
+        int *field = nullptr, step = 0;
+        switch (ev.key) {
+            case '[': field = &settings_.char_wpm; step = -1; break;
+            case ']': field = &settings_.char_wpm; step = 1; break;
+            case '{': field = &settings_.effective_wpm; step = -1; break;
+            case '}': field = &settings_.effective_wpm; step = 1; break;
+            default: break;
+        }
+        if (field) {
+            *field += step;
+            if (field == &settings_.char_wpm && settings_.effective_wpm >= settings_.char_wpm - step) {
+                // Keep effective speed tracking character speed when they match.
+                settings_.effective_wpm = settings_.char_wpm;
+            }
+            settings_changed();
+            return;
+        }
+    }
+
+    // Outside text entry, the ; , . / keys are the arrows (they carry the
+    // arrow legends on the Cardputer keyboard), so Fn is not needed.
+    if (!ev.fn && s && !s->wants_text()) {
+        switch (ev.key) {
+            case ';': ev.key = platform::K_UP; break;
+            case '.': ev.key = platform::K_DOWN; break;
+            case ',': ev.key = platform::K_LEFT; break;
+            case '/': ev.key = platform::K_RIGHT; break;
+            default: break;
+        }
+    }
+
     if (ev.fn) {
         bool handled = true;
         switch (ev.key) {
-            case platform::K_UP: settings_.char_wpm++; break;
-            case platform::K_DOWN: settings_.char_wpm--; break;
-            case platform::K_RIGHT: settings_.effective_wpm++; break;
-            case platform::K_LEFT: settings_.effective_wpm--; break;
             case 'S':
                 push(make_settings_screen());
                 return;
@@ -135,7 +175,6 @@ void App::handle_key(const KeyEvent &ev) {
             return;
         }
     }
-    Screen *s = top();
     if (s && s->on_key(ev)) return;
     if (ev.key == platform::K_ESC) pop();
 }
