@@ -21,8 +21,15 @@ struct HeardOver {
     bool cq = false;      // CQ (or QRZ? as a call)
     bool again = false;   // AGN, ?, QRZ?, PSE RPT: asks for a repeat
     bool closing = false; // 73, SK, CUL, GB, TNX FER QSO
+    bool qrs = false, qrq = false;  // asks to send slower or faster
+    bool qrl = false;     // QRL? before a CQ
     std::vector<std::string> calls;  // anything shaped like a callsign
+    std::string to_call;  // the call just before DE: who you are calling
+    std::string de_call;  // the call just after DE: your own
+    std::vector<std::string> asks;   // NAME? QTH? RST?: what to send again
     std::string rst, name, qth, rig;
+    // Something new in it: a report, name, QTH, rig or closing.
+    bool has_content() const { return !rst.empty() || !name.empty() || !qth.empty() || !rig.empty() || closing; }
 };
 
 // Pick an over apart. `text` is what was decoded from your keying.
@@ -63,12 +70,19 @@ public:
     const std::string &heard_qth() const { return heard_qth_; }
     const std::string &heard_rst() const { return heard_rst_; }
     bool heard_call_right() const { return call_right_; }
+    // Your call as they copied it, empty before they answer.
+    const std::string &their_copy_of_my_call() const { return mycall_; }
+    // WPM change asked for with QRS (down) and QRQ (up).
+    int speed_change() const { return speed_change_; }
     std::string start_hint() const;
 
 private:
     Reply first_over(const HeardOver &h);
     Reply second_over(const HeardOver &h);
     Reply closing_over(const HeardOver &h);
+    Reply answer_asks(const HeardOver &h);
+    std::string call_fixes(const HeardOver &h);  // SRI / MY CALL notes after a correction
+    std::string call_note() const;
     std::string greeting() const;
     std::string you() const;  // your name if they copied it, else OM
 
@@ -79,7 +93,8 @@ private:
     QsoPartner p_;
     std::string last_, heard_name_, heard_qth_, heard_rst_, heard_rig_;
     std::string mycall_;  // your call as they copied it from your CQ
-    bool call_right_ = false, asked_name_ = false;
+    bool call_right_ = false, asked_name_ = false, asked_rst_ = false;
+    int speed_change_ = 0;
 };
 
 }  // namespace morse

@@ -38,6 +38,11 @@ public:
     void play_text_as(const std::string &text, int hz_offset, int wpm_offset);
     // Queue text at `wpm` with no extra spacing (Farnsworth off).
     void play_text_at(const std::string &text, double wpm);
+    // Queue text word by word as another station at its own speeds, with
+    // marker first_marker + i before word i, so a screen can show each
+    // word as it is sent.
+    void play_words_as(const std::string &text, int hz_offset, double char_wpm, double effective_wpm,
+                       int first_marker);
     void play_elements(const std::vector<Element> &elems, double hz = 0.0);
     // Queue a marker. last_marker() returns the latest marker reached, so
     // a screen can follow what is playing (read-along). -1 after stop.
