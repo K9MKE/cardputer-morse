@@ -95,6 +95,14 @@ covers every mode, key and setting. Its source is in
   against 1 : 3 : 7, with a chart and the biggest thing to fix. Use a
   straight key (or Settings > Keyer and keys > Keyer mode: Straight) to
   measure your own timing.
+- **QSO simulator:** call CQ with your key and a made-up station answers.
+  Swap calls, RST, name and QTH, then rig, antenna and weather, then 73.
+  The station answers what it copied from your sending: it uses your name,
+  corrects its call if you got it wrong, asks for your name if it missed
+  it, and repeats on AGN?. Its text appears after it has played, so you
+  copy by ear first (Tab shows it early or replays it). An over ends on K,
+  KN, BK, AR or SK and a short rest, or press Enter. At the end you see
+  the log entry and what they copied from you.
 - **POTA: hunt a park** and **Contest send:** hear a CQ, key your call, copy
   the reply, then key your exchange. Set your call, name and state under
   Settings > My station.
@@ -136,8 +144,9 @@ covers every mode, key and setting. Its source is in
 
 | Version | Adds |
 | --- | --- |
-| v0.7 | CW Academy lesson order, decode from the jack into training |
-| Later | Live CW from a WebSDR, a GPIO touch-keyer cap, QSO simulator, games, radio keying output |
+| v0.7 | QSO simulator (done) |
+| v1.0 | Bug fixes from testing, then App Builder |
+| Later | CW Academy lesson order, decode from the jack into training, live CW from a WebSDR, a GPIO touch-keyer cap, games, radio keying output |
 
 More detail in [ROADMAP.md](ROADMAP.md).
 
@@ -146,15 +155,15 @@ More detail in [ROADMAP.md](ROADMAP.md).
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.6.1/cardputer-morse_0.6.1-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.6.1-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.7.0/cardputer-morse_0.7.0-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.7.0-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.6.1-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.6.1-1_arm64.deb'
+scp cardputer-morse_0.7.0-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.7.0-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.

@@ -29,6 +29,7 @@ add_library(morse_core STATIC
     src/core/decode_log.cpp
     src/core/text_source.cpp
     src/core/exchange.cpp
+    src/core/qso_sim.cpp
     src/core/bluetooth.cpp
     src/core/pota.cpp
     src/core/fist.cpp
@@ -93,6 +94,7 @@ add_executable(cardputer-morse
     src/ui/decode.cpp
     src/ui/reading.cpp
     src/ui/exchange.cpp
+    src/ui/qso_sim.cpp
     src/ui/bluetooth.cpp
     src/ui/layout_check.cpp
     src/ui/practice_extra.cpp

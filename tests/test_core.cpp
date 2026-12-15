@@ -17,6 +17,7 @@
 #include "core/trainer.h"
 #include "core/text_source.h"
 #include "core/exchange.h"
+#include "core/qso_sim.h"
 #include "core/bluetooth.h"
 #include "core/pota.h"
 #include "core/fist.h"
@@ -712,6 +713,61 @@ static void test_custom_lists() {
     CHECK(new_list_name("/tmp/cm_lists") == "list 2");
 }
 
+static void test_qso_sim() {
+    using namespace morse;
+    CHECK(looks_like_call("W1AW") && looks_like_call("K9MKE") && looks_like_call("VE3ABC") && looks_like_call("2E0XYZ"));
+    CHECK(looks_like_call("W5ABC/P") && looks_like_call("DL/K9MKE"));
+    CHECK(!looks_like_call("5NN") && !looks_like_call("599") && !looks_like_call("IC7300") && !looks_like_call("FT991A"));
+    CHECK(!looks_like_call("73") && !looks_like_call("CQ") && !looks_like_call("K3") && !looks_like_call("100W"));
+
+    auto h = parse_over("w5abc de k9mke ga bob tnx fer call <BT> ur rst 5nn 5nn <BT> name hr is andy andy "
+                        "<BT> qth chicago il chicago il <BT> hw? w5abc de k9mke kn");
+    CHECK(h.name == "ANDY" && h.qth == "CHICAGO IL" && h.rst == "599");
+    CHECK(h.calls.size() == 2 && h.calls[0] == "W5ABC" && h.calls[1] == "K9MKE");
+    CHECK(!h.cq && !h.again && !h.closing);
+    h = parse_over("CQ CQ DE K9MKE K9MKE K");
+    CHECK(h.cq && h.calls.size() == 1 && h.calls[0] == "K9MKE");
+    CHECK(parse_over("AGN?").again && parse_over("TNX FER QSO 73 <SK>").closing);
+    h = parse_over("R TNX RIG HR IC7300 100W ANT DIPOLE HW?");
+    CHECK(h.rig == "IC7300" && h.calls.empty());
+
+    MyStation me;
+    me.call = "K9MKE";
+    for (unsigned seed = 1; seed < 40; ++seed) {
+        QsoSim sim(me, seed, 9);
+        // No CQ, or no call: nobody answers.
+        CHECK(sim.on_over("TEST").text.empty() && sim.on_over("CQ CQ K").text.empty());
+        auto r = sim.on_over("CQ CQ DE K9MKE K9MKE K");
+        const std::string call = sim.partner().call;
+        CHECK(sim.stage() == QsoSim::Stage::Answer && r.text.find("K9MKE DE " + call) == 0);
+        CHECK(sim.on_over("AGN?").text == r.text);
+        r = sim.on_over(call + " DE K9MKE GM UR 579 579 NAME ANDY ANDY QTH CHICAGO IL HW? " + call + " DE K9MKE KN");
+        CHECK(sim.heard_call_right() && sim.heard_name() == "ANDY" && sim.heard_qth() == "CHICAGO IL");
+        CHECK(sim.heard_rst() == "579");
+        CHECK(r.text.find("GM ANDY") != std::string::npos && r.text.find("MY CALL") == std::string::npos);
+        r = sim.on_over("R TNX RIG HR KX2 5W ANT EFHW HW? KN");
+        CHECK(r.text.find("FB ON UR KX2") != std::string::npos && sim.stage() == QsoSim::Stage::Close);
+        r = sim.on_over("TNX FER QSO 73 <SK>");
+        CHECK(sim.stage() == QsoSim::Stage::Done && r.text.find("<SK>") != std::string::npos);
+        // Every reply can be sent.
+        for (const auto &tok : tokenize(r.text)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+    }
+    // A wrong call and no name: they correct the call and ask for the name.
+    QsoSim sim(me, 7, 20);
+    sim.on_over("CQ DE K9MKE K");
+    auto r = sim.on_over("W0XYZ DE K9MKE UR 599 QTH CHICAGO KN");
+    CHECK(!sim.heard_call_right() && r.text.find("MY CALL " + sim.partner().call) != std::string::npos);
+    CHECK(r.text.find("UR NAME?") != std::string::npos && r.text.find("GE OM") != std::string::npos);
+    for (const auto &tok : tokenize(r.text)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+    r = sim.on_over("NAME ANDY ANDY HW?");
+    CHECK(r.text.find("FB ANDY") != std::string::npos);
+    for (const auto &tok : tokenize(r.text)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+    // Chatting on instead of closing: they wrap up.
+    r = sim.on_over("FB WX HR SUNNY");
+    CHECK(sim.stage() == QsoSim::Stage::Done && r.text.find("QRT") != std::string::npos);
+    CHECK(sim.on_over("73").text.empty());
+}
+
 int main() {
     test_table();
     test_timing();
@@ -730,6 +786,7 @@ int main() {
     test_fist();
     test_own_books();
     test_custom_lists();
+    test_qso_sim();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

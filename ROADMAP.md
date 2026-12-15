@@ -59,6 +59,7 @@ a built-in touch paddle plus a key jack, so no Grove adapter is needed.
 
 ### Other ideas
 
-- QSO simulator with more back-and-forth than the contest exchanges.
+- QSO simulator: done in v0.7 (Send > QSO simulator). Next: let the other
+  station call CQ, QSB and QRM, and slower or faster partners on request.
 - Games and two-device practice over Wi-Fi.
 - Radio keying output.

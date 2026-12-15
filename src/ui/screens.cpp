@@ -698,6 +698,7 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"Send practice: words", "", drill(DrillMode::Send, Pool::Common)},
             {"Send practice: ham", "", drill(DrillMode::Send, Pool::Ham)},
             {"POTA: hunt a park", "your call", [] { return make_exchange_screen(true, "pota"); }},
+            {"QSO simulator", "you call CQ", [] { return make_qso_sim_screen(); }},
             {"Contest send", "Settings > Exchanges", [] { return make_exchange_screen(true, ""); }},
             {"Fist analysis", "straight key", [] { return make_fist_screen(); }},
             {"Send practice: your lists", "", [] { return make_custom_lists_screen("send"); }},
