@@ -197,6 +197,7 @@ std::unique_ptr<Screen> make_pota_listen_screen();
 std::unique_ptr<Screen> make_station_screen();
 // More practice (practice_extra.cpp)
 std::unique_ptr<Screen> make_fist_screen();
+std::unique_ptr<Screen> make_qso_sim_screen();
 std::unique_ptr<Screen> make_sprint_screen();
 // Your own lists; `use` is "listen", "practice" or "send".
 std::unique_ptr<Screen> make_custom_lists_screen(const std::string &use);
