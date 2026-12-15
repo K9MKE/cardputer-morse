@@ -1,0 +1,10 @@
+# News sources for Listen > News in Morse. All free, no account or key.
+#   name|feed-url                  an RSS or Atom feed
+#   name|w1aw|archive-page-url     ARRL W1AW bulletins, newest first
+# Add your own in ~/.config/cardputer-morse/feeds.txt, same format.
+W1AW bulletins|w1aw|https://www.arrl.org/w1aw-bulletins-archive
+W1AW propagation|w1aw|https://www.arrl.org/w1aw-bulletins-archive-propagation
+W1AW DX|w1aw|https://www.arrl.org/w1aw-bulletins-archive-dx
+ARRL news|https://www.arrl.org/news/rss
+NASA news|https://www.nasa.gov/news-release/feed/
+BBC world news|https://feeds.bbci.co.uk/news/world/rss.xml

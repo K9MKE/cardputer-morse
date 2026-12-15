@@ -576,13 +576,14 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"New character", "", drill(DrillMode::NewChar, Pool::Koch)},
             {"Hear and press", "keyboard", drill(DrillMode::HearPress, Pool::Koch)},
             {"Hear and key", "paddle", drill(DrillMode::HearKey, Pool::Koch)},
+            {"Copy groups", "lesson letters", [] { return make_copy_screen(Pool::Koch); }},
             {"Focus on weak letters", "", [] { return make_focus_from_progress(); }},
             {"Progress", "", [] { return make_progress_screen(); }},
         };
     } else if (which == "practice") {
         name = "Practice";
         items = {
-            {"Copy practice", "groups", [] { return make_copy_screen(); }},
+            {"Copy practice", "lesson letters", [] { return make_copy_screen(Pool::Koch); }},
             {"Head copy: common words", "", drill(DrillMode::HeadCopy, Pool::Common)},
             {"Head copy: ham words", "", drill(DrillMode::HeadCopy, Pool::Ham)},
             {"Hear and say", "lesson", drill(DrillMode::HearSay, Pool::Koch)},
@@ -597,6 +598,8 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"Morse + voice: words", "", drill(DrillMode::MorseVoice, Pool::Common)},
             {"Morse + voice: ham", "", drill(DrillMode::MorseVoice, Pool::Ham)},
             {"Hear and say: A-Z 0-9", "", drill(DrillMode::HearSay, Pool::Letters)},
+            {"News in Morse", "W1AW, RSS", [] { return make_news_screen(); }},
+            {"Books in Morse", "Gutenberg", [] { return make_books_screen(); }},
             {"Custom lists", "v2", soon("Custom lists", "Your own words, phrases and callsigns.")},
         };
     } else if (which == "send") {

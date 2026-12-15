@@ -37,6 +37,8 @@ void App::init() {
     lv_obj_set_style_bg_color(bar, color::bar(), 0);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
     status_left_ = label(bar, "", font::small(), color::accent());
+    lv_label_set_long_mode(status_left_, LV_LABEL_LONG_DOT);
+    lv_obj_set_height(status_left_, 16);
     lv_obj_align(status_left_, LV_ALIGN_LEFT_MID, 4, 0);
     status_right_ = label(bar, "", font::small(), color::muted());
     lv_obj_align(status_right_, LV_ALIGN_RIGHT_MID, -4, 0);
@@ -160,6 +162,9 @@ void App::refresh_status() {
     std::snprintf(buf, sizeof(buf), "%d/%d WPM   %d Hz   %s%s", settings_.char_wpm,
                   std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, out, batt);
     lv_label_set_text(status_right_, buf);
+    // Long titles (book names) stop short of the right-hand text.
+    lv_obj_update_layout(status_right_);
+    lv_obj_set_width(status_left_, std::max(40, static_cast<int>(kScreenW - lv_obj_get_width(status_right_) - 14)));
 }
 
 void App::settings_changed() {
@@ -253,8 +258,50 @@ void App::handle_key(const KeyEvent &in) {
     if (ev.key == platform::K_ESC) pop();
 }
 
+void App::update_esc_hold() {
+    if (!esc_box_) {
+        esc_box_ = lv_obj_create(lv_layer_top());
+        lv_obj_remove_style_all(esc_box_);
+        lv_obj_set_size(esc_box_, 236, 56);
+        lv_obj_center(esc_box_);
+        lv_obj_set_style_bg_color(esc_box_, color::panel(), 0);
+        lv_obj_set_style_bg_opa(esc_box_, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_color(esc_box_, color::accent(), 0);
+        lv_obj_set_style_border_width(esc_box_, 2, 0);
+        lv_obj_set_style_radius(esc_box_, 8, 0);
+        esc_lbl_ = label(esc_box_, "", font::body(), color::text());
+        lv_obj_align(esc_lbl_, LV_ALIGN_TOP_MID, 0, 8);
+        esc_bar_ = lv_bar_create(esc_box_);
+        lv_obj_set_size(esc_bar_, 200, 10);
+        lv_obj_align(esc_bar_, LV_ALIGN_BOTTOM_MID, 0, -10);
+        lv_bar_set_range(esc_bar_, 0, 3000);
+        lv_obj_set_style_bg_color(esc_bar_, color::bar(), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(esc_bar_, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(esc_bar_, color::accent(), LV_PART_INDICATOR);
+        lv_obj_add_flag(esc_box_, LV_OBJ_FLAG_HIDDEN);
+    }
+    const uint32_t held = keys_ ? keys_->esc_held_ms() : 0;
+    // A tap is just Back; show the pop-up once it looks like a hold.
+    if (held < 350) {
+        lv_obj_add_flag(esc_box_, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_remove_flag(esc_box_, LV_OBJ_FLAG_HIDDEN);
+    char buf[64];
+    if (held >= 3000) {
+        std::snprintf(buf, sizeof(buf), "Leaving Morse...");
+    } else {
+        std::snprintf(buf, sizeof(buf), "Hold Esc to leave  %.1f s", (3000 - held) / 1000.0);
+    }
+    lv_label_set_text(esc_lbl_, buf);
+    lv_bar_set_value(esc_bar_, static_cast<int32_t>(std::min<uint32_t>(held, 3000)), LV_ANIM_OFF);
+    // The launcher closes the app at 3 s; if nothing does, leave anyway.
+    if (held >= 3300) quit_ = true;
+}
+
 void App::tick() {
     const uint32_t now = millis();
+    update_esc_hold();
     if (save_due_ms_ && now >= save_due_ms_) {
         save_due_ms_ = 0;
         if (!settings_path_.empty() && !settings_.save(settings_path_)) {

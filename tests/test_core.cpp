@@ -12,6 +12,7 @@
 #include "core/audio_engine.h"
 #include "core/clips.h"
 #include "core/trainer.h"
+#include "core/text_source.h"
 #include <fstream>
 #include <map>
 #include "core/key_decoder.h"
@@ -430,6 +431,79 @@ static void test_trainer() {
     CHECK(shortc[0] && !shortc[1]);
 }
 
+static void test_text_sources() {
+    using namespace morse;
+    // Morse text: curly quotes, dashes, accents, unsendable symbols.
+    CHECK(to_morse_text("Caf\xc3\xa9 \xe2\x80\x9cyes\xe2\x80\x9d \xe2\x80\x94 it\xe2\x80\x99s 50% *ok*\n\tnow") ==
+          "CAFE \"YES\" - IT'S 50 OK NOW");
+    CHECK(strip_html("&lt;p&gt;Solar flux &amp;amp; K index&lt;/p&gt;&lt;br /&gt;Next") .find("Solar flux & K index") !=
+          std::string::npos);
+    CHECK(strip_html("a<script>var x=1;</script>b") == "a b");
+
+    const std::string rss = R"(<?xml version="1.0"?><rss version="2.0"><channel><title>Ch</title>
+<item><title>The ARRL Solar Update</title><link>https://example.org/a</link>
+<description>&lt;p&gt;Sunspot numbers &lt;em&gt;rose&lt;/em&gt;.&lt;/p&gt;</description></item>
+<item><title><![CDATA[Second & last]]></title><description><![CDATA[<b>Bold</b> text]]></description></item>
+</channel></rss>)";
+    auto items = parse_feed(rss);
+    CHECK(items.size() == 2);
+    if (items.size() == 2) {
+        CHECK(items[0].title == "The ARRL Solar Update");
+        CHECK(items[0].link == "https://example.org/a");
+        CHECK(to_morse_text(items[0].text) == "SUNSPOT NUMBERS ROSE.");
+        CHECK(items[1].title == "Second & last");
+        CHECK(to_morse_text(items[1].text) == "BOLD TEXT");
+    }
+    const std::string atom = R"(<feed><entry><title>Atom one</title><link href="https://x.org/1"/><summary>Hi there</summary></entry></feed>)";
+    auto a = parse_feed(atom);
+    CHECK(a.size() == 1 && a[0].link == "https://x.org/1" && a[0].text == "Hi there");
+
+    const std::string arch = R"(<a href="/w1awbulletinsissue?issue=2026-12-09&amp;code=ARLX008">x</a>
+<a href="https://www.arrl.org/w1awbulletinsissue?issue=2026-12-04&code=ARLB041">y</a>
+<a href="/w1awbulletinsissue?issue=2026-12-09&amp;code=ARLX008">dup</a>
+<a href="https://www.arrl.org/w1awbulletinspropagationissue?issue=2026-12-11&code=ARLP051">p</a>)";
+    auto links = w1aw_links(arch);
+    CHECK(links.size() == 3);
+    if (links.size() == 3) {
+        CHECK(links[2].second == "https://www.arrl.org/w1awbulletinspropagationissue?issue=2026-12-11&code=ARLP051");
+        CHECK(links[0].first == "ARLX008 2026-12-09");
+        CHECK(links[1].second == "https://www.arrl.org/w1awbulletinsissue?issue=2026-12-04&code=ARLB041");
+    }
+    const std::string page = "<html><td>SB SPCL @ ARL $ARLX008<br>ZCZC AX08<br>QST de W1AW<br>Special Bulletin 8 "
+                             "ARLX008<br>W1AW closes early.<br>NNNN<br>/EX</td></html>";
+    const std::string b = w1aw_text(page);
+    CHECK(b.rfind("QST de W1AW", 0) == 0);
+    CHECK(b.find("closes early") != std::string::npos && b.find("NNNN") == std::string::npos);
+
+    const std::string gj = R"({"count":2,"next":null,"results":[
+ {"id":1661,"title":"The Adventures of Sherlock Holmes","authors":[{"name":"Doyle, Arthur Conan","birth_year":1859}],
+  "copyright":false,"formats":{"text/plain; charset=us-ascii":"https://www.gutenberg.org/ebooks/1661.txt.utf-8"}},
+ {"id":99999,"title":"Still \"in\" copyright é","authors":[],"copyright":true}]})";
+    auto books = parse_gutendex(gj);
+    CHECK(books.size() == 1);
+    if (!books.empty()) {
+        CHECK(books[0].id == 1661);
+        CHECK(books[0].author == "Arthur Conan Doyle");
+    }
+    CHECK(gutendex_search_url("call of the wild!") == "https://gutendex.com/books/?languages=en&search=call%20of%20the%20wild");
+    CHECK(gutenberg_text_url(11) == "https://www.gutenberg.org/cache/epub/11/pg11.txt");
+    CHECK(gutenberg_body("Header\n*** START OF THE PROJECT GUTENBERG EBOOK X ***\nChapter 1\nText.\n*** END OF THE "
+                         "PROJECT\nLicence") == "Chapter 1\nText.");
+
+    Bookshelf shelf("/tmp/cm_test_books");
+    CHECK(shelf.store(11, "*** START OF X ***\nAlice was beginning\n*** END OF X", {11, "Alice | Wonderland", "Lewis Carroll"}));
+    CHECK(shelf.has(11));
+    CHECK(shelf.load(11) == "ALICE WAS BEGINNING");
+    shelf.set_position(11, 7);
+    Bookshelf again("/tmp/cm_test_books");
+    CHECK(again.position(11) == 7);
+    CHECK(!again.books().empty() && again.books()[0].title == "Alice / Wonderland");
+
+    std::string body, err;
+    CHECK(!fetch_url("file:///etc/passwd", body, err));
+    CHECK(!fetch_url("https://x.org/'; rm -rf /", body, err));
+}
+
 int main() {
     test_table();
     test_timing();
@@ -441,6 +515,7 @@ int main() {
     test_engine();
     test_clips();
     test_trainer();
+    test_text_sources();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

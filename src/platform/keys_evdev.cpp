@@ -7,6 +7,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <linux/input.h>
+#include <ctime>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -73,6 +74,8 @@ public:
         if (dbg && *dbg == '1') morse::log::set_debug(true);
     }
 
+    uint32_t esc_held_ms() const override { return esc_since_ ? now_ms() - esc_since_ : 0; }
+
     std::string describe() const override { return desc_; }
     ~EvdevKeys() override {
         if (fd_ >= 0) close(fd_);
@@ -90,6 +93,13 @@ public:
             if (ev.type != EV_KEY) continue;
             morse::log::debug_line("key code %d value %d", ev.code, ev.value);
             const bool down = ev.value != 0;  // 1 press, 2 auto-repeat
+            if (ev.code == KEY_ESC || ev.code == KEY_GRAVE) {
+                if (ev.value == 0) {
+                    esc_since_ = 0;
+                } else if (ev.value == 1) {
+                    esc_since_ = now_ms() | 1u;
+                }
+            }
             switch (ev.code) {
                 case KEY_LEFTSHIFT: case KEY_RIGHTSHIFT: shift_ = down; continue;
                 case KEY_FN: case KEY_LEFTALT: case KEY_RIGHTALT: case KEY_LEFTCTRL:
@@ -174,6 +184,12 @@ private:
     int fd_ = -1;
     bool shift_ = false;
     bool fn_ = false;
+    uint32_t esc_since_ = 0;
+    static uint32_t now_ms() {
+        timespec ts;
+        clock_gettime(CLOCK_MONOTONIC, &ts);
+        return static_cast<uint32_t>(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+    }
     std::string desc_;
 };
 

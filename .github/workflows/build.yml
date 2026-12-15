@@ -39,11 +39,17 @@ jobs:
         id: piper
         continue-on-error: true
         run: |
-          pip install piper-tts
+          pip install piper-tts kokoro-onnx
           base=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high
           curl -sSfL -o voice.onnx "$base/en_US-ljspeech-high.onnx"
           curl -sSfL -o voice.onnx.json "$base/en_US-ljspeech-high.onnx.json"
-          python3 tools/gen_voice.py --engine piper --model voice.onnx
+          # Kokoro (Apache-2.0) says the letter names.
+          kbase=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+          letters=""
+          if curl -sSfL -o kokoro.onnx "$kbase/kokoro-v1.0.onnx" && curl -sSfL -o voices.bin "$kbase/voices-v1.0.bin"; then
+            letters="--letters-kokoro kokoro.onnx voices.bin"
+          fi
+          python3 tools/gen_voice.py --engine piper --model voice.onnx $letters
       - name: Fall back to espeak-ng if Piper failed
         if: steps.piper.outcome == 'failure'
         run: |

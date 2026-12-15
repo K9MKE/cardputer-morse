@@ -5,11 +5,13 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v0.3, training and audio decoding.**
+**Status: v0.4, training, decoding, news and books.**
 
 ## What works now
 
 **Learn (Koch method, LCWO order)**
+- **Copy groups:** five-character groups from the letters of your current
+  lesson; type what you hear.
 - **Lesson picker:** 40 lessons, from K M up to all 41 characters.
 - **New character:** hear the lesson's new character with its name, with a
   pause between plays (count and pause are in Settings), then drill it.
@@ -39,6 +41,15 @@ An open source Morse code trainer, keyer and decoder for the
 - **Morse + voice:** Morse, then the spoken letter, word or abbreviation, on
   a loop. Lesson characters, A-Z 0-9, common words, or ham words.
 
+**News and books in Morse** (Listen menu, needs Wi-Fi, all free with no account)
+- **News in Morse:** ARRL W1AW bulletins (general, propagation, DX), ARRL
+  news, and any RSS or Atom feed. Play one story or all of them, W1AW
+  style. Add feeds in `~/.config/cardputer-morse/feeds.txt` as `name|url`.
+- **Books in Morse:** public-domain books from Project Gutenberg. Pick from
+  a starter list or search by title or author; books are saved to
+  `~/morse-books` and remember where you stopped. Space pauses, Z and C go
+  back or forward a sentence, Tab hides the text for head copy.
+
 **Send**
 - **Free keying:** key and see it decoded.
 - **Send practice:** key the prompt (characters, words or ham words); it is
@@ -57,14 +68,16 @@ An open source Morse code trainer, keyer and decoder for the
   click-free tone. Iambic A/B, Ultimatic and straight keyer, sample-accurate.
 - Every setting is adjustable and saved. Spoken answers as letter names,
   phonetics, or off.
-- Voice clips are made with Piper using the LJ Speech voice (public-domain
-  recordings), by `tools/gen_voice.py`.
+- Voice clips are made by `tools/gen_voice.py`: letter names with
+  [Kokoro](https://github.com/hexgrad/kokoro) (Apache-2.0, voice
+  "af_heart"), phonetics and words with Piper using the LJ Speech voice
+  (public-domain recordings).
 
 ## Roadmap
 
 | Version | Adds |
 | --- | --- |
-| v0.4 | Callsign sprint, custom word and phrase lists, CW Academy lesson order, decode from the jack into training |
+| v0.5 | Callsign sprint, custom word and phrase lists, CW Academy lesson order, decode from the jack into training |
 | Later | QSO simulator, fist analysis, games, two-device practice, radio keying output |
 
 ## Install on the CardputerZero
@@ -72,15 +85,15 @@ An open source Morse code trainer, keyer and decoder for the
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.3.0/cardputer-morse_0.3.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.3.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.4.0/cardputer-morse_0.4.0-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.4.0-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.3.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.3.0-1_arm64.deb'
+scp cardputer-morse_0.4.0-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.4.0-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -105,6 +118,7 @@ in [docs/wiring.md](docs/wiring.md).
 | Fn+A | Mute and unmute |
 | Fn+S and Fn+D | Volume down and up |
 | Fn+G | Settings, from anywhere |
+| Hold Esc 3 s | Leave the app (a pop-up shows the countdown) |
 
 **Keyboard keying.** On keying screens you can key without a paddle. Pick
 the keys in **Settings > Keyboard keying**: a paddle on **Q** (dit) and
@@ -156,6 +170,7 @@ Headless screenshots (also used for the App Store listing):
 | `CM_CAPTURE_WAV` | none | Decode a WAV file in a loop instead of the mic |
 | `CM_MIXER_CARD` | `default` | Mixer whose capture controls are logged |
 | `CM_DECODE_DIR` | `~/morse-decodes` | Where decode logs go |
+| `CM_BOOK_DIR` | `~/morse-books` | Where downloaded books go |
 | `CM_DEBUG_KEYS` | off | `1` logs raw key codes (same as Settings > Debug logging) |
 
 ## About and logs

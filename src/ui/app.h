@@ -128,6 +128,9 @@ private:
     uint32_t save_due_ms_ = 0;
     uint32_t battery_next_ms_ = 0;
     uint32_t vol_shown_until_ = 0;
+    // "Hold Esc to leave" pop-up.
+    void update_esc_hold();
+    lv_obj_t *esc_box_ = nullptr, *esc_bar_ = nullptr, *esc_lbl_ = nullptr;
     int battery_ = -1;
     bool quit_ = false;
 };
@@ -153,6 +156,11 @@ std::unique_ptr<Screen> make_progress_screen();
 // Decoding (decode.cpp)
 std::unique_ptr<Screen> make_decode_screen();
 std::unique_ptr<Screen> make_saved_decodes_screen();
+
+// News and books in Morse (reading.cpp)
+std::unique_ptr<Screen> make_news_screen();
+std::unique_ptr<Screen> make_books_screen();
+std::unique_ptr<Screen> make_book_search_screen();
 
 // Adds text to a free keying screen (used for screenshots).
 void free_keying_append(Screen *s, const std::string &text);

@@ -27,6 +27,7 @@ add_library(morse_core STATIC
     src/core/clips.cpp
     src/core/cw_decoder.cpp
     src/core/decode_log.cpp
+    src/core/text_source.cpp
     src/core/key_decoder.cpp
     src/core/keyer.cpp
     src/core/koch.cpp
@@ -85,6 +86,7 @@ add_executable(cardputer-morse
     src/ui/theme.cpp
     src/ui/training.cpp
     src/ui/decode.cpp
+    src/ui/reading.cpp
 )
 target_compile_options(cardputer-morse PRIVATE -Wall -Wextra)
 

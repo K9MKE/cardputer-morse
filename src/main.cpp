@@ -155,7 +155,7 @@ int main(int argc, char **argv) {
     app.init();
     app.push(ui::make_home_screen());
 
-    while (!g_stop) {
+    while (!g_stop && !app.quit_requested()) {
         platform::KeyEvent ev;
         while (keys->poll(ev)) app.handle_key(ev);
         app.tick();

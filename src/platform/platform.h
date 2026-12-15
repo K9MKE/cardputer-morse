@@ -48,6 +48,9 @@ public:
     virtual void set_keying(int mode) = 0;
     // Which device is being read, for the About screen.
     virtual std::string describe() const = 0;
+    // How long Esc has been held down, in ms; 0 while it is up. The
+    // CardputerZero launcher closes an app when Esc is held for 3 s.
+    virtual uint32_t esc_held_ms() const { return 0; }
 };
 
 // Keyboard for this build. On desktop, Left and Right Ctrl are also a
