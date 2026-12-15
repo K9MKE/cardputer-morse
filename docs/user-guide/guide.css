@@ -1,0 +1,93 @@
+/* Cardputer Morse user guide: print styles for WeasyPrint.
+   Colours follow the app (src/ui/theme.cpp). */
+@page {
+  size: A5;  /* small, phone-friendly, prints two-up on Letter or A4 */
+  margin: 16mm 14mm 18mm 14mm;
+  @bottom-center {
+    content: counter(page);
+    font: 8pt Inter, "DejaVu Sans", sans-serif;
+    color: #8A96A6;
+  }
+  @top-right {
+    content: string(chapter);
+    font: 7.5pt Inter, "DejaVu Sans", sans-serif;
+    color: #8A96A6;
+  }
+}
+@page :first { margin: 0; @bottom-center { content: none; } @top-right { content: none; } }
+@page toc { @top-right { content: none; } }
+
+html { font: 9.5pt/1.45 Inter, "DejaVu Sans", sans-serif; color: #1d232b; }
+body { margin: 0; }
+
+/* ---------- cover ---------- */
+.cover {
+  page: cover;
+  height: 210mm; width: 148mm;
+  background: #0B0F14; color: #F2F4F7;
+  box-sizing: border-box; padding: 28mm 16mm 0 16mm;
+  page-break-after: always;
+  position: relative;
+}
+.cover .morse { white-space: nowrap; font: 600 11.5pt "JetBrains Mono", monospace; color: #FFB000; letter-spacing: 1.5pt; }
+.cover .title { font-size: 30pt; font-weight: 700; line-height: 1.1; margin: 10mm 0 2mm; color: #F2F4F7; }
+.cover .sub { font-size: 13pt; color: #8A96A6; margin: 0 0 12mm; }
+.cover img { width: 100%; border-radius: 3mm; border: 0.6mm solid #FFB000; }
+.cover .ver { position: absolute; bottom: 14mm; left: 16mm; right: 16mm; font-size: 8.5pt; color: #8A96A6; }
+.cover .ver b { color: #FFB000; font-weight: 600; }
+
+/* ---------- contents ---------- */
+nav#TOC { page: toc; page-break-after: always; }
+nav#TOC::before { content: "Contents"; display: block; font-size: 18pt; font-weight: 700; margin-bottom: 6mm; }
+nav#TOC ul { list-style: none; padding: 0; margin: 0; }
+nav#TOC > ul > li { margin-top: 2.2mm; font-weight: 600; }
+nav#TOC ul ul { padding-left: 5mm; font-weight: 400; font-size: 8.5pt; color: #4a5462; }
+nav#TOC ul ul li { margin-top: 0.6mm; }
+nav#TOC a { color: inherit; text-decoration: none; }
+nav#TOC a::after { content: leader('.') target-counter(attr(href), page); color: #8A96A6; }
+
+/* ---------- headings ---------- */
+h1 {
+  string-set: chapter content();
+  page-break-before: always;
+  font-size: 19pt; line-height: 1.15; margin: 0 0 5mm;
+  padding-bottom: 2.5mm; border-bottom: 0.8mm solid #FFB000;
+}
+h2 { font-size: 12.5pt; margin: 6mm 0 2mm; page-break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+p, li { orphans: 2; widows: 2; }
+a { color: #a36b00; text-decoration: none; }
+strong { font-weight: 600; }
+
+/* ---------- screens ---------- */
+figure { margin: 3mm 0 4mm; text-align: center; page-break-inside: avoid; }
+figure img.screen, img.screen {
+  width: 70%; border-radius: 2mm; border: 0.35mm solid #0B0F14;
+}
+figcaption { font-size: 7.5pt; color: #8A96A6; margin-top: 1mm; }
+
+/* ---------- tables ---------- */
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.3pt; page-break-inside: auto; }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+th { text-align: left; font-weight: 600; background: #fff4dc; border-bottom: 0.4mm solid #FFB000; padding: 1.2mm 1.6mm; }
+td { border-bottom: 0.2mm solid #e3e7ec; padding: 1.1mm 1.6mm; vertical-align: top; }
+table.chart td, table.chart th { font-size: 8pt; padding: 0.7mm 1.4mm; }
+table.chart td.pat { font: 600 9pt "JetBrains Mono", monospace; letter-spacing: 0.6pt; color: #1d232b; }
+table.chart td.ch { font-weight: 700; }
+table.words td { font-size: 7.8pt; padding: 0.6mm 1.4mm; }
+
+/* ---------- keys and code ---------- */
+kbd {
+  font: 600 7.6pt "JetBrains Mono", monospace;
+  border: 0.25mm solid #b8c0cb; border-bottom-width: 0.6mm; border-radius: 1mm;
+  padding: 0 1.1mm; background: #f7f8fa; white-space: nowrap;
+}
+code { font: 8pt "JetBrains Mono", monospace; background: #f2f4f7; padding: 0 0.8mm; border-radius: 0.6mm; }
+pre { background: #0B0F14; color: #F2F4F7; padding: 2.5mm 3mm; border-radius: 1.5mm; font-size: 7.4pt; line-height: 1.35; white-space: pre-wrap; page-break-inside: avoid; }
+pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+/* ---------- callouts ---------- */
+div.warning { border-left: 1.2mm solid #FF5C5C; background: #fff0f0; padding: 2mm 3mm; margin: 3mm 0; }
+div.tip { border-left: 1.2mm solid #3DD68C; background: #eefbf4; padding: 2mm 3mm; margin: 3mm 0; }
+div.warning p, div.tip p { margin: 0; }

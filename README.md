@@ -7,6 +7,10 @@ An open source Morse code trainer, keyer and decoder for the
 
 **Status: v0.3, training and audio decoding.**
 
+**[User guide (PDF)](https://github.com/K9MKE/cardputer-morse/releases/latest/download/cardputer-morse-user-guide.pdf)**
+covers every mode, key and setting. Its source is in
+[docs/user-guide](docs/user-guide).
+
 ## What works now
 
 **Learn (Koch method, LCWO order)**
