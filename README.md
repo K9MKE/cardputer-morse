@@ -39,8 +39,8 @@ Download the `.deb` from the latest build or release, copy it over, and
 install it:
 
 ```sh
-scp cardputer-morse_0.1.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.1.0-1_arm64.deb'
+scp cardputer-morse_0.1.1-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.1.1-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
