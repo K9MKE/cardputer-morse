@@ -142,15 +142,15 @@ More detail in [ROADMAP.md](ROADMAP.md).
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.6.1/cardputer-morse_0.6.1-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.6.1-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.6.2/cardputer-morse_0.6.2-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.6.2-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.6.1-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.6.1-1_arm64.deb'
+scp cardputer-morse_0.6.2-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.6.2-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.

@@ -76,7 +76,18 @@ public:
 private:
     void show() {
         shown_ms_ = App::millis();
-        lv_label_set_text(text_, decoded_.empty() ? "Send anything: CQ, your call, a sentence..." : decoded_.c_str());
+        if (decoded_.empty()) {
+            lv_label_set_text(text_, "Send anything: CQ, your call, a sentence...");
+        } else {
+            // Show the newest text: drop whole characters from the front until it fits on the line.
+            const lv_font_t *f = font::body();
+            const int32_t max_w = kScreenW - 16;
+            size_t start = 0;
+            while (start < decoded_.size() &&
+                   lv_text_get_width(decoded_.c_str() + start, decoded_.size() - start, f, 0) > max_w)
+                ++start;
+            lv_label_set_text(text_, decoded_.c_str() + start);
+        }
         const auto st = morse::analyse_fist(edges_);
         lv_obj_clean(chart_);
         if (!st.enough()) {
