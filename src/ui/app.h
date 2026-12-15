@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/audio_engine.h"
+#include "core/bluetooth.h"
 #include "core/clips.h"
 #include "core/settings.h"
 #include "core/trainer.h"
@@ -79,16 +80,33 @@ public:
     // Characters for the current focus lesson (Pool::Focus).
     const std::vector<std::string> &focus() const { return focus_; }
     void set_focus(std::vector<std::string> f) { focus_ = std::move(f); }
+    // Items of the custom list in use (Pool::Custom), and its name.
+    const std::vector<std::string> &custom() const { return custom_; }
+    const std::string &custom_name() const { return custom_name_; }
+    void set_custom(std::string name, std::vector<std::string> items) {
+        custom_name_ = std::move(name);
+        custom_ = std::move(items);
+    }
 
     // Queue the spoken name of a character, or a word. `force` speaks even
     // when Speak answers is Off (for audio-only modes). Returns false if
     // there is nothing to say (speech off or no clip).
     bool speak(const std::string &item, bool force = false);
+    // While on, speak() prefers word clips for single letters (ham lists).
+    void set_prefer_words(bool on) { prefer_words_ = on; }
 
     void set_audio_name(const std::string &n) { audio_name_ = n; }
     void set_paddle_status(const std::string &s) { paddle_status_ = s; }
     void set_key_source(platform::KeySource *k) { keys_ = k; }
     void set_audio_in(platform::AudioIn *a) { audio_in_ = a; }
+    void set_audio_out(platform::AudioOut *a) { audio_out_ = a; }
+    // Send sound to connected Bluetooth headphones at `addr` along `route`
+    // (from parse_bt_connect: BlueALSA, or a PulseAudio/PipeWire sink), or
+    // back to the speaker with an empty addr. Returns false and keeps the
+    // old output if the Bluetooth audio will not open.
+    bool route_audio(const std::string &addr, const morse::BtConnectResult &route = {});
+    // Reconnect saved headphones at start-up (in the background).
+    void reconnect_bluetooth();
     platform::AudioIn *audio_in() { return audio_in_; }
     const std::string &paddle_status() const { return paddle_status_; }
     const std::string &audio_name() const { return audio_name_; }
@@ -117,31 +135,42 @@ private:
 
     platform::KeySource *keys_ = nullptr;
     platform::AudioIn *audio_in_ = nullptr;
+    platform::AudioOut *audio_out_ = nullptr;
+    morse::AsyncCommand bt_job_, bt_watch_;
+    uint32_t bt_watch_ms_ = 0;
     morse::ClipLibrary clips_;
     morse::Progress progress_;
     std::string progress_path_;
     std::string data_dir_;
     morse::Picker picker_;
-    std::vector<std::string> common_words_, ham_words_, focus_;
+    std::vector<std::string> common_words_, ham_words_, focus_, custom_;
+    std::string custom_name_;
     std::string audio_name_ = "Speaker";
     std::string paddle_status_;
     uint32_t save_due_ms_ = 0;
     uint32_t battery_next_ms_ = 0;
     uint32_t vol_shown_until_ = 0;
+    // "Hold Esc to leave" pop-up.
+    void update_esc_hold();
+    lv_obj_t *esc_box_ = nullptr, *esc_bar_ = nullptr, *esc_lbl_ = nullptr;
     int battery_ = -1;
     bool quit_ = false;
+    bool fn_shown_ = false;
+    bool prefer_words_ = false;
+    uint32_t layout_check_ms_ = 0;  // a tapped Fn is waiting (shown in the status bar)
 };
 
 // Screens (screens.cpp)
 std::unique_ptr<Screen> make_home_screen();
 std::unique_ptr<Screen> make_settings_screen();
+std::unique_ptr<Screen> make_settings_group(const std::string &group);
 std::unique_ptr<Screen> make_free_keying_screen();
 std::unique_ptr<Screen> make_menu_screen(const std::string &which);
 std::unique_ptr<Screen> make_about_screen();
 
 // Training screens (training.cpp)
 enum class DrillMode { HearPress, HearKey, HearSay, MorseVoice, NewChar, HeadCopy, Send };
-enum class Pool { Koch, Letters, Common, Ham, Focus };
+enum class Pool { Koch, Letters, Common, Ham, Focus, Custom };
 std::unique_ptr<Screen> make_drill_screen(DrillMode mode, Pool pool);
 std::unique_ptr<Screen> make_copy_screen(Pool pool = Pool::Koch);
 // Menu of focus drills for app->focus().
@@ -153,6 +182,30 @@ std::unique_ptr<Screen> make_progress_screen();
 // Decoding (decode.cpp)
 std::unique_ptr<Screen> make_decode_screen();
 std::unique_ptr<Screen> make_saved_decodes_screen();
+
+// News and books in Morse (reading.cpp)
+std::unique_ptr<Screen> make_news_screen();
+std::unique_ptr<Screen> make_books_screen();
+std::unique_ptr<Screen> make_book_search_screen();
+
+// On-air exchanges (exchange.cpp). `type` is an exchange id such as
+// "pota", or empty for a random type from Settings > Exchanges.
+std::unique_ptr<Screen> make_exchange_screen(bool send, const std::string &type);
+std::unique_ptr<Screen> make_exchange_types_screen();
+// Example POTA contacts to listen to and read along with.
+std::unique_ptr<Screen> make_pota_listen_screen();
+std::unique_ptr<Screen> make_station_screen();
+// More practice (practice_extra.cpp)
+std::unique_ptr<Screen> make_fist_screen();
+std::unique_ptr<Screen> make_sprint_screen();
+// Your own lists; `use` is "listen", "practice" or "send".
+std::unique_ptr<Screen> make_custom_lists_screen(const std::string &use);
+
+// Bluetooth headphones (bluetooth.cpp)
+std::unique_ptr<Screen> make_bluetooth_screen();
+
+// Log overlapping or cut-off labels on the screen (layout_check.cpp).
+void check_layout(const std::string &where);
 
 // Adds text to a free keying screen (used for screenshots).
 void free_keying_append(Screen *s, const std::string &text);

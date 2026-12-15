@@ -6,12 +6,21 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <sstream>
+#include <random>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 #include "core/audio_engine.h"
 #include "core/clips.h"
 #include "core/trainer.h"
+#include "core/text_source.h"
+#include "core/exchange.h"
+#include "core/bluetooth.h"
+#include "core/pota.h"
+#include "core/fist.h"
+#include "core/custom_lists.h"
 #include <fstream>
 #include <map>
 #include "core/key_decoder.h"
@@ -430,6 +439,279 @@ static void test_trainer() {
     CHECK(shortc[0] && !shortc[1]);
 }
 
+static void test_text_sources() {
+    using namespace morse;
+    // Morse text: curly quotes, dashes, accents, unsendable symbols.
+    CHECK(to_morse_text("Caf\xc3\xa9 \xe2\x80\x9cyes\xe2\x80\x9d \xe2\x80\x94 it\xe2\x80\x99s 50% *ok*\n\tnow") ==
+          "CAFE \"YES\" - IT'S 50 OK NOW");
+    CHECK(strip_html("&lt;p&gt;Solar flux &amp;amp; K index&lt;/p&gt;&lt;br /&gt;Next") .find("Solar flux & K index") !=
+          std::string::npos);
+    CHECK(strip_html("a<script>var x=1;</script>b") == "a b");
+
+    const std::string rss = R"(<?xml version="1.0"?><rss version="2.0"><channel><title>Ch</title>
+<item><title>The ARRL Solar Update</title><link>https://example.org/a</link>
+<description>&lt;p&gt;Sunspot numbers &lt;em&gt;rose&lt;/em&gt;.&lt;/p&gt;</description></item>
+<item><title><![CDATA[Second & last]]></title><description><![CDATA[<b>Bold</b> text]]></description></item>
+</channel></rss>)";
+    auto items = parse_feed(rss);
+    CHECK(items.size() == 2);
+    if (items.size() == 2) {
+        CHECK(items[0].title == "The ARRL Solar Update");
+        CHECK(items[0].link == "https://example.org/a");
+        CHECK(to_morse_text(items[0].text) == "SUNSPOT NUMBERS ROSE.");
+        CHECK(items[1].title == "Second & last");
+        CHECK(to_morse_text(items[1].text) == "BOLD TEXT");
+    }
+    const std::string atom = R"(<feed><entry><title>Atom one</title><link href="https://x.org/1"/><summary>Hi there</summary></entry></feed>)";
+    auto a = parse_feed(atom);
+    CHECK(a.size() == 1 && a[0].link == "https://x.org/1" && a[0].text == "Hi there");
+
+    const std::string arch = R"(<a href="/w1awbulletinsissue?issue=2026-12-09&amp;code=ARLX008">x</a>
+<a href="https://www.arrl.org/w1awbulletinsissue?issue=2026-12-04&code=ARLB041">y</a>
+<a href="/w1awbulletinsissue?issue=2026-12-09&amp;code=ARLX008">dup</a>
+<a href="https://www.arrl.org/w1awbulletinspropagationissue?issue=2026-12-11&code=ARLP051">p</a>)";
+    auto links = w1aw_links(arch);
+    CHECK(links.size() == 3);
+    if (links.size() == 3) {
+        CHECK(links[2].second == "https://www.arrl.org/w1awbulletinspropagationissue?issue=2026-12-11&code=ARLP051");
+        CHECK(links[0].first == "ARLX008 2026-12-09");
+        CHECK(links[1].second == "https://www.arrl.org/w1awbulletinsissue?issue=2026-12-04&code=ARLB041");
+    }
+    const std::string page = "<html><td>SB SPCL @ ARL $ARLX008<br>ZCZC AX08<br>QST de W1AW<br>Special Bulletin 8 "
+                             "ARLX008<br>W1AW closes early.<br>NNNN<br>/EX</td></html>";
+    const std::string b = w1aw_text(page);
+    CHECK(b.rfind("QST de W1AW", 0) == 0);
+    CHECK(b.find("closes early") != std::string::npos && b.find("NNNN") == std::string::npos);
+
+    const std::string gj = R"({"count":2,"next":null,"results":[
+ {"id":1661,"title":"The Adventures of Sherlock Holmes","authors":[{"name":"Doyle, Arthur Conan","birth_year":1859}],
+  "copyright":false,"formats":{"text/plain; charset=us-ascii":"https://www.gutenberg.org/ebooks/1661.txt.utf-8"}},
+ {"id":99999,"title":"Still \"in\" copyright é","authors":[],"copyright":true}]})";
+    auto books = parse_gutendex(gj);
+    CHECK(books.size() == 1);
+    if (!books.empty()) {
+        CHECK(books[0].id == 1661);
+        CHECK(books[0].author == "Arthur Conan Doyle");
+    }
+    CHECK(gutendex_search_url("call of the wild!") == "https://gutendex.com/books/?languages=en&search=call%20of%20the%20wild");
+    CHECK(gutenberg_text_url(11) == "https://www.gutenberg.org/cache/epub/11/pg11.txt");
+    CHECK(gutenberg_body("Header\n*** START OF THE PROJECT GUTENBERG EBOOK X ***\nChapter 1\nText.\n*** END OF THE "
+                         "PROJECT\nLicence") == "Chapter 1\nText.");
+
+    {
+        std::string filler(2000, 'x');
+        for (size_t i = 100; i < filler.size(); i += 100) filler[i] = ' ';
+        const std::string book = "Contents\nCHAPTER I. Down the Rabbit-Hole\nCHAPTER II. The Pool of Tears\n"
+                                 "Preface\nSome preface.\n\nCHAPTER I.\nDown the Rabbit-Hole\nAlice was " +
+                                 filler + "\nCHAPTER II.\nMore " + filler;
+        const size_t st = story_start(book);
+        CHECK(book.compare(st, 31, "CHAPTER I.\nDown the Rabbit-Hole") == 0);
+        CHECK(story_start("No chapters here at all.") == 0);
+    }
+    if (std::system("rm -rf /tmp/cm_test_books") != 0) std::printf("could not clear test books\n");
+    Bookshelf shelf("/tmp/cm_test_books");
+    CHECK(shelf.store(11, "*** START OF X ***\nAlice was beginning\n*** END OF X", {11, "Alice | Wonderland", "Lewis Carroll"}));
+    CHECK(shelf.has(11));
+    CHECK(shelf.load(11) == "ALICE WONDERLAND. BY LEWIS CARROLL. ALICE WAS BEGINNING");
+    shelf.set_position(11, 7);
+    Bookshelf again("/tmp/cm_test_books");
+    CHECK(again.position(11) == 7);
+    CHECK(!again.books().empty() && again.books()[0].title == "Alice / Wonderland");
+
+    {
+        WebCache cache("/tmp/cm_test_cache/a/b");
+        cache.put("https://example.org/feed", "<rss>hi</rss>");
+        std::string got;
+        long when = 0;
+        CHECK(cache.get("https://example.org/feed", got, &when) && got == "<rss>hi</rss>" && when > 0);
+        CHECK(!cache.get("https://example.org/other", got));
+    }
+    std::string body, err;
+    CHECK(!fetch_url("file:///etc/passwd", body, err));
+    CHECK(!fetch_url("https://x.org/'; rm -rf /", body, err));
+}
+
+static void test_exchanges() {
+    using namespace morse;
+    std::mt19937 rng(5);
+    MyStation me;
+    me.call = "K9MKE";
+    me.name = "ANDY";
+    me.state = "IL";
+    for (const auto &t : exchange_types()) {
+        for (int i = 0; i < 20; ++i) {
+            Station st = make_station(t, rng);
+            const std::string cq = fill(t.cq, st, me), reply = fill(t.reply, st, me);
+            CHECK(cq.find('{') == std::string::npos && reply.find('{') == std::string::npos);
+            CHECK(reply.find("K9MKE") != std::string::npos);
+            // Every character can be sent.
+            for (const auto &tok : tokenize(cq + " " + reply)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+            // A perfect copy scores every field.
+            std::string copy;
+            std::stringstream fs(t.fields);
+            std::string f;
+            while (fs >> f) copy += st.get(f) + " ";
+            auto ok = check_copy(t, st, copy);
+            CHECK(std::all_of(ok.begin(), ok.end(), [](bool b) { return b; }));
+        }
+    }
+    const auto &pota = exchange_types()[0];
+    Station st;
+    st.call = "W1AW";
+    st.fields = {{"RST", "5NN"}, {"ST", "CT"}};
+    auto ok = check_copy(pota, st, "w1aw 599 ma");
+    CHECK(ok.size() == 3 && ok[0] && ok[1] && !ok[2]);
+    int total = 0;
+    CHECK(count_matching_words("TU UR 5NN IL IL 73", "TU 599 IL IL 73", &total) == 5 && total == 6);
+}
+
+static void test_bluetooth() {
+    using namespace morse;
+    const std::string out =
+        "== 11:22:33:44:55:66\n\tName: Phone\n\tIcon: phone\n\tPaired: yes\n\tConnected: no\n"
+        "== AA:BB:CC:DD:EE:FF\n\x1b[0;94m\tName: WH-1000XM4\x1b[0m\n\tAlias: Sony\n\tIcon: audio-headset\n"
+        "\tPaired: yes\n\tConnected: yes\n"
+        "== bogus\n\tName: x\n"
+        "== 01:02:03:04:05:06\n\tIcon: audio-headphones\n";
+    bool missing = true;
+    auto d = parse_bt_status(out, &missing);
+    CHECK(!missing);
+    CHECK(d.size() == 3);
+    CHECK(d[0].addr == "AA:BB:CC:DD:EE:FF" && d[0].name == "WH-1000XM4" && d[0].connected && d[0].audio());
+    CHECK(d[1].name == "01:02:03:04:05:06" && d[1].audio());
+    CHECK(d[2].name == "Phone" && d[2].paired && !d[2].audio());
+    parse_bt_status("BT_MISSING\n", &missing);
+    CHECK(missing);
+    CHECK(valid_bt_addr("AA:bb:01:02:03:04") && !valid_bt_addr("AA:BB:01:02:03") && !valid_bt_addr("AA;BB:01:02:03:04"));
+    CHECK(bt_connect_script("$(rm -rf /)") == "echo RESULT FAIL");
+    auto r = parse_bt_connect("LOG Attempting to connect\nLOG Failed to connect: org.bluez.Error.Failed br-connection-profile-unavailable\nRESULT\n");
+    CHECK(!r.connected && r.route.empty() && r.detail.find("profile-unavailable") != std::string::npos);
+    r = parse_bt_connect("CONNECTED\nROUTE bluealsa\nRESULT\n");
+    CHECK(r.connected && r.route == "bluealsa");
+    r = parse_bt_connect("CONNECTED\nROUTE pulse bluez_output.AA_BB_CC_DD_EE_FF.1\nRESULT\n");
+    CHECK(r.route == "pulse" && r.sink == "bluez_output.AA_BB_CC_DD_EE_FF.1");
+    r = parse_bt_connect("CONNECTED\nROUTE pulse bad';rm\nRESULT\n");
+    CHECK(r.connected && r.route.empty());
+    r = parse_bt_connect("ROUTE bluealsa\nRESULT\n");
+    CHECK(r.route.empty());
+    auto sup = parse_bt_support("HAVE bluez\nHAVE bluealsa-installed\n");
+    CHECK(sup.bluez && sup.installed_bluealsa && !sup.bluealsa && !sup.ready());
+    CHECK(parse_bt_support("HAVE bluez\nHAVE pulse\n").ready());
+    AsyncCommand c;
+    c.start("echo hello");
+    for (int i = 0; i < 200 && !c.finished(); ++i) usleep(10000);
+    CHECK(c.output() == "hello\n");
+}
+
+static void test_pota() {
+    using namespace morse;
+    const std::string json =
+        "[{\"spotId\":1,\"activator\":\"w1aw\",\"frequency\":\"14062\",\"mode\":\"CW\",\"reference\":\"US-1234\","
+        "\"name\":\"Example State Park\",\"locationDesc\":\"US-CT\"},"
+        "{\"activator\":\"VE3XYZ\",\"mode\":\"SSB\",\"reference\":\"CA-0001\",\"parkName\":\"Some | Park\","
+        "\"locationDesc\":\"CA-ON\"},"
+        "{\"activator\":\"DL1ABC\",\"mode\":\"CW\",\"reference\":\"DE-0005\",\"name\":\"Wald\",\"locationDesc\":\"DE-BY\"},"
+        "{\"activator\":\"\",\"reference\":\"US-1\"}]";
+    auto spots = parse_pota_spots(json);
+    CHECK(spots.size() == 3);
+    CHECK(spots[0].call == "W1AW" && spots[0].ref == "US-1234" && spots[0].state == "CT" && spots[0].park == "Example State Park");
+    CHECK(spots[1].call == "DL1ABC" && spots[1].state.empty());
+    CHECK(spots[2].state == "ON" && spots[2].park.find('|') == std::string::npos);
+    CHECK(parse_pota_spots("not json").empty());
+
+    ActivatorStore st("/tmp/cm_test_pota/acts.txt");
+    if (std::system("rm -rf /tmp/cm_test_pota") != 0) printf("rm failed\n");
+    st.merge(spots);
+    st.merge({spots[2]});
+    CHECK(st.save());
+    ActivatorStore st2("/tmp/cm_test_pota/acts.txt");
+    st2.load();
+    CHECK(st2.all().size() == 3 && st2.all()[0].call == "VE3XYZ" && st2.all()[0].seen == 2);
+
+    std::mt19937 rng(3);
+    for (int r = 0; r < 50; ++r) {
+        Activator a = r % 2 ? random_activator(rng) : spots[r % 3];
+        auto run = make_pota_run(a, rng);
+        CHECK(run.size() >= 10);
+        CHECK(run.front().text.find(a.call) != std::string::npos && run.front().who == 0);
+        CHECK(run.back().text.find("QRT") != std::string::npos);
+        for (const auto &l : run) {
+            for (const auto &tok : tokenize(l.text)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+        }
+    }
+}
+
+// Key `text` with dit `dit` ms, dah ratio `ratio`, letter gap `lg` dits.
+static std::vector<morse::Edge> key_text(const std::string &text, double dit, double ratio, double lg, double jitter,
+                                         unsigned seed) {
+    std::mt19937 rng(seed);
+    std::uniform_real_distribution<double> j(1 - jitter, 1 + jitter);
+    std::vector<morse::Edge> e;
+    double t = 1000;
+    for (const auto &tok : morse::tokenize(text)) {
+        if (tok == " ") {
+            t += dit * 4 * j(rng);  // 3 already added after the letter, total 7
+            continue;
+        }
+        const char *p = morse::pattern_for(tok);
+        for (const char *c = p; *c; ++c) {
+            e.push_back({true, t});
+            t += (*c == '.' ? dit : dit * ratio) * j(rng);
+            e.push_back({false, t});
+            t += dit * (c[1] ? 1 : lg) * j(rng);
+        }
+    }
+    return e;
+}
+
+static void test_fist() {
+    using namespace morse;
+    auto good = analyse_fist(key_text("PARIS PARIS PARIS CQ DE K9MKE", 60, 3.0, 3.0, 0.05, 1));
+    CHECK(good.enough());
+    CHECK(std::fabs(good.ratio - 3.0) < 0.2);
+    CHECK(std::fabs(good.wpm - 20) < 1.5);
+    CHECK(std::fabs(good.letter_gap - 3.0) < 0.4);
+    CHECK(std::fabs(good.word_gap - 7.0) < 1.0);
+    CHECK(good.tips.size() == 1 && good.tips[0].find("Nice") == 0);
+    auto bad = analyse_fist(key_text("PARIS PARIS PARIS CQ DE K9MKE", 60, 2.2, 1.8, 0.05, 2));
+    CHECK(bad.ratio < 2.5);
+    CHECK(!bad.tips.empty() && bad.tips[0].find("Dahs are short") == 0);
+    bool letters_tip = false;
+    for (auto &t : bad.tips) letters_tip |= t.find("Letters run together") == 0;
+    CHECK(letters_tip);
+    CHECK(!analyse_fist({}).enough());
+}
+
+static void test_own_books() {
+    using namespace morse;
+    if (std::system("rm -rf /tmp/cm_own_books && mkdir -p /tmp/cm_own_books") != 0) return;
+    {
+        std::ofstream f("/tmp/cm_own_books/my_field_day_story.txt");
+        f << "It was a dark and stormy contest.\n";
+    }
+    Bookshelf shelf("/tmp/cm_own_books");
+    auto b = shelf.books();
+    CHECK(b.size() == 1 && b[0].title == "my field day story" && b[0].id >= 900000000);
+    CHECK(shelf.load(b[0].id).find("DARK AND STORMY") != std::string::npos);
+    Bookshelf again("/tmp/cm_own_books");
+    CHECK(again.books().size() == 1);
+}
+
+static void test_custom_lists() {
+    using namespace morse;
+    if (std::system("rm -rf /tmp/cm_lists") != 0) return;
+    auto lists = load_custom_lists("/tmp/cm_lists");
+    CHECK(lists.size() == 1 && lists[0].name == "example" && lists[0].items.size() == 6);
+    CustomList l;
+    l.path = "/tmp/cm_lists/" + new_list_name("/tmp/cm_lists") + ".txt";
+    l.items = {"cq de k9mke", "  qrl?  ", "caf\xc3\xa9"};
+    CHECK(save_custom_list(l));
+    auto back = load_custom_list(l.path);
+    CHECK(back.name == "list 1");
+    CHECK(back.items.size() == 3 && back.items[0] == "CQ DE K9MKE" && back.items[1] == "QRL?");
+    CHECK(new_list_name("/tmp/cm_lists") == "list 2");
+}
+
 int main() {
     test_table();
     test_timing();
@@ -441,6 +723,13 @@ int main() {
     test_engine();
     test_clips();
     test_trainer();
+    test_text_sources();
+    test_exchanges();
+    test_bluetooth();
+    test_pota();
+    test_fist();
+    test_own_books();
+    test_custom_lists();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

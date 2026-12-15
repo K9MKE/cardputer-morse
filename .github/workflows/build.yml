@@ -56,11 +56,17 @@ jobs:
         id: piper
         continue-on-error: true
         run: |
-          pip install piper-tts
+          pip install piper-tts kokoro-onnx
           base=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high
           curl -sSfL -o voice.onnx "$base/en_US-ljspeech-high.onnx"
           curl -sSfL -o voice.onnx.json "$base/en_US-ljspeech-high.onnx.json"
-          python3 tools/gen_voice.py --engine piper --model voice.onnx
+          # Kokoro (Apache-2.0) says the letter names.
+          kbase=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+          letters=""
+          if curl -sSfL -o kokoro.onnx "$kbase/kokoro-v1.0.onnx" && curl -sSfL -o voices.bin "$kbase/voices-v1.0.bin"; then
+            letters="--letters-kokoro kokoro.onnx voices.bin"
+          fi
+          python3 tools/gen_voice.py --engine piper --model voice.onnx $letters
       - name: Fall back to espeak-ng if Piper failed
         if: steps.piper.outcome == 'failure'
         run: |
@@ -71,6 +77,13 @@ jobs:
           name: voice
           path: data/voice/*.wav
           if-no-files-found: error
+      - name: Snapshot POTA activators for the built-in list
+        run: python3 tools/fetch_pota.py data/pota/activators.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pota
+          path: data/pota/activators.txt
+          if-no-files-found: ignore
 
   device:
     name: CardputerZero .deb (arm64)
@@ -89,7 +102,12 @@ jobs:
         with:
           name: voice
           path: data/voice
-      - run: ls data/voice | wc -l
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: pota
+          path: data/pota
+      - run: ls data/voice | wc -l; wc -l data/pota/activators.txt || true
       - run: bash packaging/pack-deb.sh build dist
       - uses: actions/upload-artifact@v4
         with:

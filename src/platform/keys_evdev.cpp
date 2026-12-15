@@ -7,6 +7,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <linux/input.h>
+#include <ctime>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -69,13 +70,20 @@ public:
         if (find_keypad(path, sizeof(path))) fd_ = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         desc_ = fd_ >= 0 ? path : "no keyboard found";
         morse::log::info("keys: %s", desc_.c_str());
+        // The keyboard driver's own view of Fn/Sym/Shift (held, one-shot or
+        // locked), when the kernel offers it.
+        const char *mp = std::getenv("CM_MODIFIER_STATE");
+        mod_fd_ = open(mp && *mp ? mp : "/sys/bus/i2c/devices/1-0034/modifier_state", O_RDONLY | O_CLOEXEC);
         const char *dbg = std::getenv("CM_DEBUG_KEYS");
         if (dbg && *dbg == '1') morse::log::set_debug(true);
     }
 
+    uint32_t esc_held_ms() const override { return esc_since_ ? now_ms() - esc_since_ : 0; }
+
     std::string describe() const override { return desc_; }
     ~EvdevKeys() override {
         if (fd_ >= 0) close(fd_);
+        if (mod_fd_ >= 0) close(mod_fd_);
     }
 
     void set_keying(int mode) override {
@@ -85,11 +93,35 @@ public:
 
     bool poll(KeyEvent &out) override {
         if (fd_ < 0) return false;
+        poll_modifiers(false);
         input_event ev;
         while (read(fd_, &ev, sizeof(ev)) == static_cast<ssize_t>(sizeof(ev))) {
+            // The CardputerZero keyboard reports Fn and Sym taps only as
+            // scan codes 66 and 67 (no key event); its Fn is sticky, so a
+            // tap applies to the next key.
+            if (ev.type == EV_MSC && ev.code == MSC_SCAN) {
+                morse::log::debug_line("scan %d", ev.value);
+                if (ev.value == 66) {
+                    fn_latch_ = true;
+                    latch_ms_ = now_ms();
+                } else if (ev.value == 67) {
+                    sym_latch_ = true;
+                    latch_ms_ = now_ms();
+                }
+                continue;
+            }
             if (ev.type != EV_KEY) continue;
             morse::log::debug_line("key code %d value %d", ev.code, ev.value);
+            // A latch left unused for 5 s is dropped.
+            if ((fn_latch_ || sym_latch_) && now_ms() - latch_ms_ > 5000) fn_latch_ = sym_latch_ = false;
             const bool down = ev.value != 0;  // 1 press, 2 auto-repeat
+            if (ev.code == KEY_ESC || ev.code == KEY_GRAVE) {
+                if (ev.value == 0) {
+                    esc_since_ = 0;
+                } else if (ev.value == 1) {
+                    esc_since_ = now_ms() | 1u;
+                }
+            }
             switch (ev.code) {
                 case KEY_LEFTSHIFT: case KEY_RIGHTSHIFT: shift_ = down; continue;
                 case KEY_FN: case KEY_LEFTALT: case KEY_RIGHTALT: case KEY_LEFTCTRL:
@@ -97,7 +129,19 @@ public:
                     continue;
                 default: break;
             }
-            if (!fn_) {
+            bool fn = fn_ || fn_latch_;
+            if (ev.value != 0 && mod_ok_) {
+                // The driver knows best: Fn held, one-shot or locked. A
+                // one-shot Fn may already read as off by the time its key
+                // arrives, so a Fn that just went off still counts.
+                poll_modifiers(true);
+                if (fn_consumed_ && now_ms() - consumed_ms_ > 300) fn_consumed_ = false;
+                fn = fn_ || drv_fn_ != 0 || fn_consumed_;
+                fn_latch_ = false;
+                sym_latch_ = false;
+                if (ev.value == 1) fn_consumed_ = false;
+            }
+            if (!fn) {
                 // Keying keys: track press and release, ignore auto-repeat.
                 const bool saved = shift_;
                 shift_ = false;
@@ -109,16 +153,71 @@ public:
                 }
             }
             if (!down) continue;
+            const bool held_fn = fn_;
+            fn_ = fn;
             int k = translate(ev.code);
+            if (sym_latch_ && !fn) k = sym_translate(ev.code, k);
+            fn_ = held_fn;
             if (k == K_NONE) continue;
+            if (ev.value == 1) fn_latch_ = sym_latch_ = false;
             out.key = k;
-            out.fn = fn_;
+            out.fn = fn;
             return true;
         }
         return false;
     }
 
+    bool fn_pending() const override { return fn_latch_ || sym_latch_ || (mod_ok_ && drv_fn_ != 0); }
+
 private:
+    // Track the driver's Fn state (every 20 ms, or now if `force`).
+    void poll_modifiers(bool force) {
+        if (mod_fd_ < 0) return;
+        const uint32_t t = now_ms();
+        if (!force && t - mod_read_ms_ < 20) return;
+        mod_read_ms_ = t;
+        int f = 0, y = 0;
+        if (!read_modifiers(f, y)) {
+            if (++mod_fail_ > 20 && !mod_ok_) {
+                close(mod_fd_);
+                mod_fd_ = -1;
+                morse::log::info("keys: modifier state unreadable, using scan codes");
+            }
+            return;
+        }
+        if (!mod_ok_) morse::log::info("keys: modifier state from the driver");
+        mod_ok_ = true;
+        if (drv_fn_ != 0 && f == 0) {
+            fn_consumed_ = true;
+            consumed_ms_ = t;
+        }
+        drv_fn_ = f;
+    }
+
+    // Read "fn=N sym=N" from the driver's modifier_state file (0 = off).
+    bool read_modifiers(int &fn, int &sym) {
+        if (mod_fd_ < 0) return false;
+        char buf[256];
+        const ssize_t n = pread(mod_fd_, buf, sizeof(buf) - 1, 0);
+        if (n <= 0) return false;
+        buf[n] = '\0';
+        const char *f = std::strstr(buf, "fn=");
+        const char *y = std::strstr(buf, "sym=");
+        if (!f || !y) return false;
+        fn = std::atoi(f + 3);
+        sym = std::atoi(y + 4);
+        return true;
+    }
+
+    // Sym layer for the keys the app uses (speed brackets).
+    static int sym_translate(int code, int k) {
+        switch (code) {
+            case KEY_LEFTBRACE: return '{';
+            case KEY_RIGHTBRACE: return '}';
+            default: return k;
+        }
+    }
+
     int translate(int code) const {
         // Fn plus ; , . / are the arrow keys on the Cardputer layout, in
         // case the keyboard driver does not translate them itself.
@@ -174,6 +273,17 @@ private:
     int fd_ = -1;
     bool shift_ = false;
     bool fn_ = false;
+    bool fn_latch_ = false, sym_latch_ = false;
+    int mod_fd_ = -1, drv_fn_ = 0, mod_fail_ = 0;
+    bool mod_ok_ = false, fn_consumed_ = false;
+    uint32_t mod_read_ms_ = 0, consumed_ms_ = 0;
+    uint32_t latch_ms_ = 0;
+    uint32_t esc_since_ = 0;
+    static uint32_t now_ms() {
+        timespec ts;
+        clock_gettime(CLOCK_MONOTONIC, &ts);
+        return static_cast<uint32_t>(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+    }
     std::string desc_;
 };
 

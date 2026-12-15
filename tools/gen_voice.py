@@ -4,6 +4,7 @@
 
     tools/gen_voice.py --engine piper --model en_US-ljspeech-high.onnx
     tools/gen_voice.py --engine espeak          # quick, robotic, for dev
+    tools/gen_voice.py ... --letters-kokoro kokoro-v1.0.onnx voices-v1.0.bin
 
 Clips go to data/voice/ as 16-bit mono WAV, trimmed and normalised:
     char_<id>.wav   letter name ("Kay")
@@ -14,7 +15,8 @@ Clips go to data/voice/ as 16-bit mono WAV, trimmed and normalised:
 themselves, prosigns as pro_<LETTERS>, anything else as u<hex code>.
 
 The release build uses Piper with the LJ Speech voice (public domain
-dataset); see .github/workflows/build.yml.
+dataset) for phonetics and words, and Kokoro (Apache-2.0, voice af_heart)
+for letter names; see .github/workflows/build.yml.
 """
 import argparse
 import array
@@ -229,12 +231,35 @@ class PiperSynth:
         return read_wav_bytes(buf.getvalue())
 
 
+class KokoroSynth:
+    """Kokoro (Apache-2.0 model and voices), used for the letter names.
+
+    Neural voices trained on sentences garble a letter said on its own;
+    Kokoro says them cleanly.
+    """
+    VOICE = "af_heart"
+    SPEED = 0.9
+
+    def __init__(self, model, voices):
+        from kokoro_onnx import Kokoro  # pip install kokoro-onnx
+        self.k = Kokoro(model, voices)
+        self.speed = self.SPEED
+
+    def __call__(self, text):
+        samples, rate = self.k.create(text, voice=self.VOICE, speed=self.speed, lang="en-us")
+        out = array.array("h", (max(-32768, min(32767, int(x * 32767))) for x in samples))
+        return out, rate
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--engine", choices=["piper", "espeak"], default="piper")
     ap.add_argument("--model", help="Piper .onnx voice model")
     ap.add_argument("--out", default=os.path.join(ROOT, "data/voice"))
+    ap.add_argument("--letters-kokoro", nargs=2, metavar=("MODEL", "VOICES"),
+                    help="say the char_ clips (letter names) and short words with Kokoro: kokoro-v1.0.onnx voices-v1.0.bin")
     args = ap.parse_args()
+    letters = KokoroSynth(*args.letters_kokoro) if args.letters_kokoro else None
 
     if args.engine == "piper":
         if not args.model:
@@ -246,7 +271,14 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     items = clips()
     for i, (name, text) in enumerate(items, 1):
-        samples, rate = say(synth, text)
+        # Kokoro says single letters and short words (THE, OF, AS, WHO)
+        # far more clearly than Piper, which tends to swallow them.
+        short_word = name.startswith("word_") and " " not in text and len(text) <= 5
+        if letters and (name.startswith("char_") or short_word):
+            letters.speed = 0.85 if short_word else KokoroSynth.SPEED
+            samples, rate = letters(text if text[-1:] in ".?!" else text + ".")
+        else:
+            samples, rate = say(synth, text)
         write_wav(os.path.join(args.out, name + ".wav"), tidy(samples, rate), rate)
         if i % 25 == 0 or i == len(items):
             print(f"{i}/{len(items)} clips", flush=True)

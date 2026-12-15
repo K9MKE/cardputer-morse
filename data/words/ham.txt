@@ -1,9 +1,17 @@
 # Common on-air abbreviations and Q codes. Format: WORD|how it is spoken
 CQ|C Q
 DE|D E
-K|K
-KN|K N
-BK|B K
+K|K, go ahead
+KN|K N, go ahead, only the station I am working
+BK|B K, back to you
+R|R, received
+CL|C L, closing my station
+<AR>|A R, end of message
+<SK>|S K, end of contact
+<BT>|B T, pause, new section
+<KN>|K N, go ahead, named station only
+<AS>|A S, wait
+<HH>|error, I made a mistake
 TU|T U
 TNX|thanks
 TKS|thanks

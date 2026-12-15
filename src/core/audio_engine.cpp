@@ -11,6 +11,7 @@ AudioEngine::AudioEngine(int sample_rate) : sample_rate_(sample_rate), synth_(sa
 void AudioEngine::apply(const Settings &s) {
     std::lock_guard<std::mutex> lk(mu_);
     synth_.set_frequency(s.tone_hz);
+    base_hz_ = s.tone_hz;
     synth_.set_rise_ms(s.rise_ms);
     const double vol = s.muted ? 0.0 : s.volume / 100.0;
     synth_.set_volume(vol);
@@ -37,12 +38,42 @@ void AudioEngine::play_text(const std::string &text) {
     play_elements(render_text(text, compute_timing(tp)));
 }
 
-void AudioEngine::play_elements(const std::vector<Element> &elems) {
+void AudioEngine::play_text_as(const std::string &text, int hz_offset, int wpm_offset) {
+    TimingParams tp;
+    double hz;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        tp = timing_;
+        hz = base_hz_ + hz_offset;
+    }
+    const double ratio = tp.effective_wpm / tp.char_wpm;
+    tp.char_wpm = std::clamp(tp.char_wpm + wpm_offset, 5.0, 60.0);
+    tp.effective_wpm = std::min(tp.char_wpm, std::max(5.0, tp.char_wpm * ratio));
+    play_elements(render_text(text, compute_timing(tp)), std::clamp(hz, 300.0, 1200.0));
+}
+
+void AudioEngine::play_text_at(const std::string &text, double wpm) {
+    TimingParams tp;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        tp = timing_;
+    }
+    tp.char_wpm = tp.effective_wpm = std::clamp(wpm, 5.0, 60.0);
+    play_elements(render_text(text, compute_timing(tp)));
+}
+
+void AudioEngine::play_elements(const std::vector<Element> &elems, double hz) {
     if (elems.empty()) return;
     std::lock_guard<std::mutex> lk(mu_);
     // Separate from anything already queued by a character gap of silence
     // is the caller's job (play_silence); just append.
-    for (const auto &e : elems) queue_.push_back({e.on, e.ms, nullptr});
+    for (const auto &e : elems) queue_.push_back({e.on, e.ms, nullptr, hz});
+    playing_.store(true);
+}
+
+void AudioEngine::play_marker(int id) {
+    std::lock_guard<std::mutex> lk(mu_);
+    queue_.push_back({false, 0.0, nullptr, 0.0, id});
     playing_.store(true);
 }
 
@@ -63,6 +94,7 @@ void AudioEngine::play_clip(PcmPtr clip) {
 void AudioEngine::stop_playback() {
     std::lock_guard<std::mutex> lk(mu_);
     queue_.clear();
+    marker_.store(-1);
     in_element_ = false;
     element_on_ = false;
     clip_.reset();
@@ -83,6 +115,13 @@ std::string AudioEngine::current_pattern() {
 double AudioEngine::keyed_wpm() {
     std::lock_guard<std::mutex> lk(mu_);
     return decoder_.wpm();
+}
+
+std::vector<AudioEngine::KeyEdge> AudioEngine::take_key_edges() {
+    std::lock_guard<std::mutex> lk(mu_);
+    std::vector<KeyEdge> out;
+    out.swap(edges_);
+    return out;
 }
 
 void AudioEngine::reset_decoder() {
@@ -106,6 +145,7 @@ void AudioEngine::render(int16_t *out, size_t frames) {
         // Keyer (you sending).
         const bool key = keyer_.update(now, left_.load(), right_.load()) || straight_.load();
         if (key != last_key_) {
+            if (edges_.size() < 4000) edges_.push_back({key, now});
             decoder_.key(key, now);
             last_key_ = key;
         }
@@ -117,10 +157,15 @@ void AudioEngine::render(int16_t *out, size_t frames) {
         if (!in_element_ && !clip_ && !queue_.empty()) {
             Item it = queue_.front();
             queue_.pop_front();
-            if (it.clip) {
+            if (it.marker >= 0) {
+                marker_.store(it.marker);
+            } else if (it.clip) {
                 clip_ = it.clip;
                 clip_pos_ = 0;
             } else {
+                // Change pitch only at the start of a tone, when the
+                // envelope is closed, so there is no click.
+                if (it.on) synth_.set_frequency(it.hz > 0 ? it.hz : base_hz_);
                 element_left_ms_ = it.ms;
                 element_on_ = it.on;
                 in_element_ = true;

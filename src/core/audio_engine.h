@@ -33,7 +33,16 @@ public:
     // ---- Playback (the app sending Morse to you) ----
     // Queue text to play. Characters play back to back with normal spacing.
     void play_text(const std::string &text);
-    void play_elements(const std::vector<Element> &elems);
+    // Queue text as another station: its own tone (Hz offset from yours)
+    // and a speed offset in WPM, for QSOs with two sides.
+    void play_text_as(const std::string &text, int hz_offset, int wpm_offset);
+    // Queue text at `wpm` with no extra spacing (Farnsworth off).
+    void play_text_at(const std::string &text, double wpm);
+    void play_elements(const std::vector<Element> &elems, double hz = 0.0);
+    // Queue a marker. last_marker() returns the latest marker reached, so
+    // a screen can follow what is playing (read-along). -1 after stop.
+    void play_marker(int id);
+    int last_marker() const { return marker_.load(); }
     // Insert silence into the playback queue.
     void play_silence(double ms);
     // Queue a voice clip (already at the engine's sample rate).
@@ -55,6 +64,13 @@ public:
     std::string current_pattern();
     double keyed_wpm();
     void reset_decoder();
+    // Key down/up changes since the last call (time in engine ms), for
+    // fist analysis. Up to the last 4000 are kept.
+    struct KeyEdge {
+        bool down;
+        double ms;
+    };
+    std::vector<KeyEdge> take_key_edges();
 
     // Fill `out` with `frames` mono int16 samples. Audio thread only.
     void render(int16_t *out, size_t frames);
@@ -68,6 +84,7 @@ private:
     std::atomic<double> now_ms_{0.0};
     std::atomic<bool> left_{false}, right_{false}, straight_{false};
     std::atomic<bool> playing_{false};
+    std::atomic<int> marker_{-1};
 
     std::mutex mu_;  // guards everything below
     ToneSynth synth_;
@@ -80,7 +97,10 @@ private:
         bool on;
         double ms;
         PcmPtr clip;  // set for voice clips; `on` and `ms` unused then
+        double hz = 0.0;   // tone for this element; 0 = the usual tone
+        int marker = -1;   // >= 0: a read-along marker, no sound
     };
+    double base_hz_ = 600.0;
     std::deque<Item> queue_;
     double element_left_ms_ = 0.0;
     bool element_on_ = false;
@@ -90,6 +110,7 @@ private:
     double clip_gain_ = 0.7;
     bool last_key_ = false;
     std::string decoded_;
+    std::vector<KeyEdge> edges_;
 };
 
 }  // namespace morse

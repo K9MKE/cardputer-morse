@@ -79,7 +79,23 @@ void Settings::sanitize() {
     repeat_on_miss = std::clamp(repeat_on_miss, 0, 3);
     intro_repeats = std::clamp(intro_repeats, 1, 10);
     decode_channel = std::clamp(decode_channel, 0, 2);
+    // Station details: upper case, letters, digits and / only.
+    for (std::string *str : {&my_call, &my_name, &my_state}) {
+        std::string clean;
+        for (char c : *str) {
+            if (std::isalnum(static_cast<unsigned char>(c)) || c == '/') clean += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        }
+        *str = clean.substr(0, 12);
+    }
+    {
+        std::string clean;
+        for (char c : bt_addr) {
+            if (std::isxdigit(static_cast<unsigned char>(c)) || c == ':') clean += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        }
+        bt_addr = clean.size() == 17 ? clean : "";
+    }
     decode_squelch_db = std::clamp(decode_squelch_db, 0, 20);
+    audio_buffer_ms = std::clamp(audio_buffer_ms, 0, 200);
     intro_pause_tenths = std::clamp(intro_pause_tenths, 5, 80);
     koch_pass_percent = std::clamp(koch_pass_percent, 70, 100);
     koch_lesson = std::clamp(koch_lesson, 2, 60);
@@ -114,7 +130,13 @@ std::string Settings::to_json() const {
       << "  \"intro_pause_tenths\": " << intro_pause_tenths << ",\n"
       << "  \"focus_review\": " << (focus_review ? 1 : 0) << ",\n"
       << "  \"decode_channel\": " << decode_channel << ",\n"
+      << "  \"exchanges\": " << exchanges << ",\n"
+      << "  \"my_call\": \"" << my_call << "\",\n"
+      << "  \"my_name\": \"" << my_name << "\",\n"
+      << "  \"my_state\": \"" << my_state << "\",\n"
+      << "  \"bt_addr\": \"" << bt_addr << "\",\n"
       << "  \"decode_squelch_db\": " << decode_squelch_db << ",\n"
+      << "  \"audio_buffer_ms\": " << audio_buffer_ms << ",\n"
       << "  \"decode_log\": " << (decode_log ? 1 : 0) << ",\n"
       << "  \"speech\": " << static_cast<int>(speech) << "\n"
       << "}\n";
@@ -123,8 +145,9 @@ std::string Settings::to_json() const {
 
 namespace {
 
-// Minimal reader for a flat JSON object of numbers and booleans.
-std::map<std::string, int> parse_flat(const std::string &s) {
+// Minimal reader for a flat JSON object of numbers, booleans and simple
+// strings (no escapes; settings strings are callsigns and names).
+std::map<std::string, int> parse_flat(const std::string &s, std::map<std::string, std::string> *strs = nullptr) {
     std::map<std::string, int> m;
     size_t i = 0;
     while (true) {
@@ -137,6 +160,13 @@ std::map<std::string, int> parse_flat(const std::string &s) {
         if (colon == std::string::npos) break;
         size_t v = colon + 1;
         while (v < s.size() && std::isspace(static_cast<unsigned char>(s[v]))) ++v;
+        if (v < s.size() && s[v] == '"') {
+            const size_t e = s.find('"', v + 1);
+            if (e == std::string::npos) break;
+            if (strs) (*strs)[key] = s.substr(v + 1, e - v - 1);
+            i = e + 1;
+            continue;
+        }
         if (s.compare(v, 4, "true") == 0) {
             m[key] = 1;
         } else if (s.compare(v, 5, "false") == 0) {
@@ -154,7 +184,16 @@ std::map<std::string, int> parse_flat(const std::string &s) {
 }  // namespace
 
 bool Settings::from_json(const std::string &json) {
-    auto m = parse_flat(json);
+    std::map<std::string, std::string> strs;
+    auto m = parse_flat(json, &strs);
+    auto gets = [&](const char *k, std::string &dst) {
+        auto it = strs.find(k);
+        if (it != strs.end()) dst = it->second;
+    };
+    gets("my_call", my_call);
+    gets("my_name", my_name);
+    gets("my_state", my_state);
+    gets("bt_addr", bt_addr);
     if (m.empty()) return false;
     auto get = [&](const char *k, int &dst) {
         auto it = m.find(k);
@@ -191,7 +230,9 @@ bool Settings::from_json(const std::string &json) {
     get("intro_pause_tenths", intro_pause_tenths);
     getb("focus_review", focus_review);
     get("decode_channel", decode_channel);
+    get("exchanges", exchanges);
     get("decode_squelch_db", decode_squelch_db);
+    get("audio_buffer_ms", audio_buffer_ms);
     getb("decode_log", decode_log);
     get("speech", speech_i);
     spacing = spacing_i == 1 ? SpacingStyle::Wordsworth : SpacingStyle::Farnsworth;

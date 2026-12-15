@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "core/koch.h"
 #include "core/log.h"
 #include "core/morse_table.h"
 #include "ui/app.h"
@@ -40,7 +41,7 @@ private:
 struct MenuItem {
     std::string name;
     std::string note;  // right-aligned, muted ("v2")
-    std::function<std::unique_ptr<Screen>()> open;
+    std::function<std::unique_ptr<Screen>()> open = nullptr;
 };
 
 class MenuScreen : public Screen {
@@ -97,7 +98,8 @@ public:
 protected:
     void select(int i) {
         if (items_.empty()) return;
-        sel_ = std::clamp(i, 0, static_cast<int>(items_.size()) - 1);
+        const int n = static_cast<int>(items_.size());
+        sel_ = (i % n + n) % n;  // wraps around at both ends
         for (size_t k = 0; k < rows_.size(); ++k) set_focused(rows_[k], static_cast<int>(k) == sel_);
         lv_obj_scroll_to_view(rows_[sel_], LV_ANIM_OFF);
     }
@@ -132,7 +134,7 @@ const Tile kTiles[] = {
 class HomeScreen : public Screen {
 public:
     std::string title() const override { return "Cardputer Morse"; }
-    std::string hints() const override { return "Arrows move  Enter open  1-6 jump  [ ] speed"; }
+    std::string hints() const override { return "Arrows move  Enter open  Fn+Q/W speed"; }
 
     void build(lv_obj_t *c) override {
         tiles_.clear();
@@ -140,7 +142,7 @@ public:
         for (int i = 0; i < 6; ++i) {
             const int col = i % 3, row = i / 3;
             lv_obj_t *t = box(c, x0 + col * (w + gap), y0 + row * (h + gap), w, h);
-            lv_obj_t *n = label(t, kTiles[i].name, font::title(), i == 4 ? color::muted() : color::text());
+            lv_obj_t *n = label(t, kTiles[i].name, font::title(), color::text());
             lv_obj_align(n, LV_ALIGN_TOP_LEFT, 8, 10);
             lv_obj_t *s = label(t, kTiles[i].sub, font::small(), color::muted());
             lv_obj_align(s, LV_ALIGN_TOP_LEFT, 8, 36);
@@ -191,7 +193,11 @@ struct Setting {
     std::string name;
     std::function<std::string(const morse::Settings &)> show;
     std::function<void(morse::Settings &, int dir)> change;
+    // Rows that open another screen (Enter or Right) instead of changing.
+    std::function<std::unique_ptr<Screen>()> open = nullptr;
+    std::string group = "";  // sub-menu it lives in; empty = top level
 };
+
 
 std::vector<Setting> all_settings() {
     using morse::Settings;
@@ -225,6 +231,17 @@ std::vector<Setting> all_settings() {
     v.push_back(num("Rise and fall", &Settings::rise_ms, 1, " ms"));
     v.push_back(num("Volume", &Settings::volume, 5, "%"));
     v.push_back(flag("Sidetone while keying", &Settings::sidetone));
+    v.push_back({"Audio buffer",
+                 [](const Settings &s) {
+                     return s.audio_buffer_ms ? std::to_string(s.audio_buffer_ms) + " ms" : std::string("Auto");
+                 },
+                 [](Settings &s, int d) {
+                     // Auto, then 10 to 160 ms. Raise it if the tone sounds raspy.
+                     static const int steps[] = {0, 10, 20, 40, 80, 160};
+                     int i = 0;
+                     while (i < 5 && steps[i] != s.audio_buffer_ms) ++i;
+                     s.audio_buffer_ms = steps[std::clamp(i + d, 0, 5)];
+                 }});
     v.push_back({"Keyer mode", [](const Settings &s) { return std::string(morse::to_string(s.keyer)); },
                  [](Settings &s, int d) {
                      int m = (static_cast<int>(s.keyer) + d + 4) % 4;
@@ -258,17 +275,64 @@ std::vector<Setting> all_settings() {
                      int m = (static_cast<int>(s.speech) + d + 3) % 3;
                      s.speech = static_cast<morse::SpeechStyle>(m);
                  }});
-    // Last row: opens the About screen.
-    v.push_back({"About and log", [](const Settings &) { return std::string(">"); },
-                 [](Settings &, int) {}});
+    v.push_back({"Bluetooth audio", [](const Settings &) { return std::string(">"); }, nullptr,
+                 [] { return make_bluetooth_screen(); }});
+    v.push_back({"My station",
+                 [](const Settings &s) { return s.my_call.empty() ? std::string("set >") : s.my_call + " >"; },
+                 nullptr, [] { return make_station_screen(); }});
+    v.push_back({"Exchanges",
+                 [](const Settings &s) {
+                     int n = 0;
+                     for (int i = 0; i < 16; ++i) n += (s.exchanges >> i) & 1;
+                     return std::to_string(n) + " on >";
+                 },
+                 nullptr, [] { return make_exchange_types_screen(); }});
+    v.push_back({"About and log", [](const Settings &) { return std::string(">"); }, nullptr,
+                 [] { return make_about_screen(); }});
+    // Sort rows into sub-menus.
+    const std::vector<std::pair<std::string, std::vector<std::string>>> groups = {
+        {"Speed and spacing",
+         {"Character speed", "Effective speed", "Spacing style", "Extra character gap", "Extra word gap",
+          "Weight (dah:dit)"}},
+        {"Sound", {"Tone", "Rise and fall", "Volume", "Sidetone while keying", "Audio buffer", "Speak answers"}},
+        {"Keyer and keys", {"Keyer mode", "Swap paddles", "Paddle memory", "Keyboard keying"}},
+        {"Training",
+         {"Answer timeout", "Repeat on miss", "Koch pass mark", "Show character", "New char: plays",
+          "New char: pause", "Focus review"}},
+    };
+    for (auto &st : v) {
+        for (const auto &[g, names] : groups) {
+            if (std::find(names.begin(), names.end(), st.name) != names.end()) st.group = g;
+        }
+    }
     return v;
 }
 
 class SettingsScreen : public Screen {
 public:
-    SettingsScreen() : items_(all_settings()) {}
-    std::string title() const override { return "Settings"; }
-    std::string hints() const override { return "Up/Down pick  Left/Right set  Enter test  Esc back"; }
+    explicit SettingsScreen(std::string group = "") : group_(std::move(group)) {
+        std::vector<std::string> groups;
+        for (auto &st : all_settings()) {
+            if (st.group == group_) {
+                items_.push_back(st);
+            } else if (group_.empty() &&
+                       std::find(groups.begin(), groups.end(), st.group) == groups.end()) {
+                // A row that opens the sub-menu, in order of first use.
+                groups.push_back(st.group);
+                const std::string g = st.group;
+                items_.push_back({g, [](const morse::Settings &) { return std::string(">"); }, nullptr,
+                                  [g] { return make_settings_group(g); }});
+            }
+        }
+        // Sub-menus first, then the rows that open their own screens.
+        std::stable_partition(items_.begin(), items_.end(), [&](const Setting &x) {
+            return std::find(groups.begin(), groups.end(), x.name) != groups.end();
+        });
+    }
+    std::string title() const override { return group_.empty() ? "Settings" : group_; }
+    std::string hints() const override {
+        return group_.empty() ? "Up/Down pick  Enter open  Left/Right set  Esc" : "Up/Down pick  Left/Right set  Enter test  Esc";
+    }
 
     void build(lv_obj_t *c) override {
         list_ = box(c, 0, 0, kScreenW, kContentH);
@@ -301,8 +365,8 @@ public:
             case platform::K_DOWN: select(sel_ + 1); return true;
             case platform::K_LEFT:
             case platform::K_RIGHT:
-                if (sel_ == static_cast<int>(items_.size()) - 1) {
-                    if (ev.key == platform::K_RIGHT) app->push(make_about_screen());
+                if (items_[sel_].open) {
+                    if (ev.key == platform::K_RIGHT) app->push(items_[sel_].open());
                     return true;
                 }
                 items_[sel_].change(app->settings(), ev.key == platform::K_RIGHT ? 1 : -1);
@@ -310,8 +374,8 @@ public:
                 refresh();
                 return true;
             case platform::K_ENTER:
-                if (sel_ == static_cast<int>(items_.size()) - 1) {
-                    app->push(make_about_screen());
+                if (items_[sel_].open) {
+                    app->push(items_[sel_].open());
                     return true;
                 }
                 // Play a sample so changes can be heard right away.
@@ -336,11 +400,13 @@ private:
         shown_eff_ = app->settings().effective_wpm;
     }
     void select(int i) {
-        sel_ = std::clamp(i, 0, static_cast<int>(items_.size()) - 1);
+        const int n = static_cast<int>(items_.size());
+        sel_ = (i % n + n) % n;  // wraps around at both ends
         for (size_t k = 0; k < rows_.size(); ++k) set_focused(rows_[k], static_cast<int>(k) == sel_);
         lv_obj_scroll_to_view(rows_[sel_], LV_ANIM_OFF);
     }
 
+    std::string group_;
     std::vector<Setting> items_;
     std::vector<lv_obj_t *> rows_, values_;
     lv_obj_t *list_ = nullptr;
@@ -499,6 +565,7 @@ std::unique_ptr<Screen> make_about_screen() { return std::make_unique<AboutScree
 
 std::unique_ptr<Screen> make_home_screen() { return std::make_unique<HomeScreen>(); }
 std::unique_ptr<Screen> make_settings_screen() { return std::make_unique<SettingsScreen>(); }
+std::unique_ptr<Screen> make_settings_group(const std::string &group) { return std::make_unique<SettingsScreen>(group); }
 std::unique_ptr<Screen> make_free_keying_screen() { return std::make_unique<FreeKeyingScreen>(); }
 
 void free_keying_append(Screen *s, const std::string &text) {
@@ -565,6 +632,21 @@ private:
 std::unique_ptr<Screen> make_focus_menu() { return std::make_unique<FocusMenuScreen>(false); }
 std::unique_ptr<Screen> make_focus_from_progress() { return std::make_unique<FocusMenuScreen>(true); }
 
+// Learn: the first row names the lesson to start or carry on with.
+class LearnMenuScreen : public MenuScreen {
+public:
+    using MenuScreen::MenuScreen;
+    void build(lv_obj_t *c) override {
+        const int lesson = app->settings().koch_lesson;
+        const auto &order = morse::koch_lcwo().chars;
+        items_[0].name = "Start lesson " + std::to_string(lesson);
+        items_[0].note = lesson >= 1 && lesson <= static_cast<int>(order.size())
+                             ? "new: " + order[static_cast<size_t>(lesson - 1)]
+                             : "";
+        MenuScreen::build(c);
+    }
+};
+
 std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
     std::vector<MenuItem> items;
     std::string name;
@@ -572,22 +654,26 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
     if (which == "learn") {
         name = "Learn";
         items = {
+            {"Start lesson", "", drill(DrillMode::NewChar, Pool::Koch)},
             {"Lesson picker", "", [] { return make_lesson_picker(); }},
-            {"New character", "", drill(DrillMode::NewChar, Pool::Koch)},
             {"Hear and press", "keyboard", drill(DrillMode::HearPress, Pool::Koch)},
             {"Hear and key", "paddle", drill(DrillMode::HearKey, Pool::Koch)},
+            {"Copy groups", "lesson letters", [] { return make_copy_screen(Pool::Koch); }},
             {"Focus on weak letters", "", [] { return make_focus_from_progress(); }},
             {"Progress", "", [] { return make_progress_screen(); }},
         };
     } else if (which == "practice") {
         name = "Practice";
         items = {
-            {"Copy practice", "groups", [] { return make_copy_screen(); }},
+            {"Copy practice", "lesson letters", [] { return make_copy_screen(Pool::Koch); }},
             {"Head copy: common words", "", drill(DrillMode::HeadCopy, Pool::Common)},
             {"Head copy: ham words", "", drill(DrillMode::HeadCopy, Pool::Ham)},
             {"Hear and say", "lesson", drill(DrillMode::HearSay, Pool::Koch)},
             {"Hear and press: all", "A-Z 0-9", drill(DrillMode::HearPress, Pool::Letters)},
-            {"Callsign sprint", "v2", soon("Callsign sprint", "Speed rises with each correct callsign.")},
+            {"POTA: copy the activator", "", [] { return make_exchange_screen(false, "pota"); }},
+            {"Contest copy", "Settings > Exchanges", [] { return make_exchange_screen(false, ""); }},
+            {"Callsign sprint", "speed climbs", [] { return make_sprint_screen(); }},
+            {"Your lists: head copy", "~/morse-lists", [] { return make_custom_lists_screen("practice"); }},
         };
     } else if (which == "listen") {
         name = "Listen";
@@ -597,7 +683,12 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"Morse + voice: words", "", drill(DrillMode::MorseVoice, Pool::Common)},
             {"Morse + voice: ham", "", drill(DrillMode::MorseVoice, Pool::Ham)},
             {"Hear and say: A-Z 0-9", "", drill(DrillMode::HearSay, Pool::Letters)},
-            {"Custom lists", "v2", soon("Custom lists", "Your own words, phrases and callsigns.")},
+            {"POTA QSOs: read along", "real parks", [] { return make_pota_listen_screen(); }},
+            {"POTA: copy the activator", "type it", [] { return make_exchange_screen(false, "pota"); }},
+            {"Contest copy", "type it", [] { return make_exchange_screen(false, ""); }},
+            {"News in Morse", "W1AW, RSS", [] { return make_news_screen(); }},
+            {"Books in Morse", "Gutenberg", [] { return make_books_screen(); }},
+            {"Your lists", "~/morse-lists", [] { return make_custom_lists_screen("listen"); }},
         };
     } else if (which == "send") {
         name = "Send";
@@ -606,7 +697,10 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"Send practice: lesson", "", drill(DrillMode::Send, Pool::Koch)},
             {"Send practice: words", "", drill(DrillMode::Send, Pool::Common)},
             {"Send practice: ham", "", drill(DrillMode::Send, Pool::Ham)},
-            {"Fist analysis", "v2", soon("Fist analysis", "Dit to dah ratio and gap charts from your sending.")},
+            {"POTA: hunt a park", "your call", [] { return make_exchange_screen(true, "pota"); }},
+            {"Contest send", "Settings > Exchanges", [] { return make_exchange_screen(true, ""); }},
+            {"Fist analysis", "straight key", [] { return make_fist_screen(); }},
+            {"Send practice: your lists", "", [] { return make_custom_lists_screen("send"); }},
         };
     } else if (which == "decode") {
         name = "Decode";
@@ -619,6 +713,7 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
                                             "20 dB of attenuation. See docs/wiring.md.")},
         };
     }
+    if (which == "learn") return std::make_unique<LearnMenuScreen>(name, items);
     return std::make_unique<MenuScreen>(name, items);
 }
 

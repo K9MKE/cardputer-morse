@@ -48,6 +48,11 @@ public:
     virtual void set_keying(int mode) = 0;
     // Which device is being read, for the About screen.
     virtual std::string describe() const = 0;
+    // How long Esc has been held down, in ms; 0 while it is up. The
+    // CardputerZero launcher closes an app when Esc is held for 3 s.
+    virtual uint32_t esc_held_ms() const { return 0; }
+    // True while a tapped Fn or Sym is waiting for the next key.
+    virtual bool fn_pending() const { return false; }
 };
 
 // Keyboard for this build. On desktop, Left and Right Ctrl are also a
@@ -83,6 +88,16 @@ public:
     virtual bool start() = 0;
     virtual void stop() = 0;
     virtual std::string name() const = 0;
+    // Switch to another ALSA device (such as Bluetooth through BlueALSA),
+    // shown as `name`. Empty `device` goes back to the default. On failure
+    // the old device is reopened and false is returned.
+    // Output buffer in ms (0 = automatic); reopens the device if needed.
+    virtual void set_buffer_ms(int ms) { (void)ms; }
+    virtual bool switch_to(const std::string &device, const std::string &name) {
+        (void)device;
+        (void)name;
+        return false;
+    }
 };
 
 std::unique_ptr<AudioOut> make_audio_out(morse::AudioEngine &engine);

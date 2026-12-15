@@ -20,6 +20,11 @@ class SdlKeys : public KeySource {
 public:
     explicit SdlKeys(morse::AudioEngine &e) : engine_(e), keyer_(e) { SDL_AddEventWatch(&SdlKeys::watch, this); }
 
+    uint32_t esc_held_ms() const override {
+        const uint32_t since = esc_since_;
+        return since ? SDL_GetTicks() - since : 0;
+    }
+
     std::string describe() const override { return "SDL keyboard"; }
 
     void set_keying(int mode) override {
@@ -67,6 +72,13 @@ private:
             engine_.set_paddles(left_, right_);
             return;
         }
+        if (k == SDLK_ESCAPE || k == SDLK_BACKQUOTE) {
+            if (!down) {
+                esc_since_ = 0;
+            } else if (!e.key.repeat) {
+                esc_since_ = SDL_GetTicks() | 1u;
+            }
+        }
         if (!down) return;
 
         KeyEvent ev;
@@ -107,6 +119,7 @@ private:
 
     morse::AudioEngine &engine_;
     std::mutex mu_;
+    std::atomic<uint32_t> esc_since_{0};
     std::deque<KeyEvent> queue_;
     platform::KeyboardKeyer keyer_;
     int keyer_mode_ = 0;

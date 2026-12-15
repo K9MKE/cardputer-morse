@@ -4,6 +4,7 @@
 #include <dirent.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -37,6 +38,8 @@ void App::init() {
     lv_obj_set_style_bg_color(bar, color::bar(), 0);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
     status_left_ = label(bar, "", font::small(), color::accent());
+    lv_label_set_long_mode(status_left_, LV_LABEL_LONG_DOT);
+    lv_obj_set_height(status_left_, 16);
     lv_obj_align(status_left_, LV_ALIGN_LEFT_MID, 4, 0);
     status_right_ = label(bar, "", font::small(), color::muted());
     lv_obj_align(status_right_, LV_ALIGN_RIGHT_MID, -4, 0);
@@ -82,7 +85,10 @@ bool App::speak(const std::string &item, bool force) {
         style = morse::SpeechStyle::LetterName;
     }
     morse::PcmPtr clip;
-    if (morse::code_for_symbol(item)) {
+    // Ham words that are also letters (K, R) have their own explained clip.
+    if (item.size() == 1 && style != morse::SpeechStyle::Phonetic && prefer_words_) clip = clips_.get("word_" + item);
+    if (clip) {
+    } else if (morse::code_for_symbol(item)) {
         const std::string id = morse::clip_id(item);
         if (style == morse::SpeechStyle::Phonetic) clip = clips_.get("phon_" + id);
         if (!clip) clip = clips_.get("char_" + id);
@@ -98,6 +104,7 @@ void App::push(std::unique_ptr<Screen> s) {
     s->app = this;
     stack_.push_back(std::move(s));
     show_top();
+    morse::log::info("open: %s", stack_.back()->title().c_str());
 }
 
 void App::pop() {
@@ -145,25 +152,40 @@ int App::battery_percent() {
 void App::refresh_status() {
     Screen *s = top();
     lv_label_set_text(status_left_, s ? s->title().c_str() : "");
-    char buf[96];
-    char batt[16] = "";
-    if (battery_ >= 0) std::snprintf(batt, sizeof(batt), "   %d%%", battery_);
-    // After a volume key, show the volume for a moment; show Muted always.
-    char out[32];
-    if (settings_.muted) {
-        std::snprintf(out, sizeof(out), "Muted");
-    } else if (vol_shown_until_ && millis() < vol_shown_until_) {
-        std::snprintf(out, sizeof(out), "Vol %d%%", settings_.volume);
-    } else {
-        std::snprintf(out, sizeof(out), "%s", audio_name_.c_str());
+    // Right side: speeds, tone, then icons for the output (Bluetooth),
+    // volume and battery, so the title on the left keeps its room.
+    std::string icons;
+    if (audio_name_ == "Bluetooth") {
+        icons += LV_SYMBOL_BLUETOOTH " ";
+    } else if (audio_name_ != "Speaker") {
+        icons += LV_SYMBOL_WARNING " ";  // no audio
     }
-    std::snprintf(buf, sizeof(buf), "%d/%d WPM   %d Hz   %s%s", settings_.char_wpm,
-                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, out, batt);
+    if (vol_shown_until_ && millis() < vol_shown_until_ && !settings_.muted) {
+        icons += std::to_string(settings_.volume) + "% ";
+    }
+    icons += settings_.muted || settings_.volume == 0 ? LV_SYMBOL_MUTE
+             : settings_.volume < 50                    ? LV_SYMBOL_VOLUME_MID
+                                                        : LV_SYMBOL_VOLUME_MAX;
+    if (battery_ >= 0) {
+        const char *b = battery_ > 85   ? LV_SYMBOL_BATTERY_FULL
+                        : battery_ > 60 ? LV_SYMBOL_BATTERY_3
+                        : battery_ > 35 ? LV_SYMBOL_BATTERY_2
+                        : battery_ > 10 ? LV_SYMBOL_BATTERY_1
+                                        : LV_SYMBOL_BATTERY_EMPTY;
+        icons += std::string(" ") + b;
+    }
+    char buf[128];
+    std::snprintf(buf, sizeof(buf), "%s%d/%d WPM %dHz  %s", fn_shown_ ? "Fn  " : "", settings_.char_wpm,
+                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, icons.c_str());
     lv_label_set_text(status_right_, buf);
+    // Long titles (book names) stop short of the right-hand text.
+    lv_obj_update_layout(status_right_);
+    lv_obj_set_width(status_left_, std::max(40, static_cast<int>(kScreenW - lv_obj_get_width(status_right_) - 14)));
 }
 
 void App::settings_changed() {
     settings_.sanitize();
+    if (audio_out_) audio_out_->set_buffer_ms(settings_.audio_buffer_ms);
     morse::log::set_debug(settings_.debug_logging);
     engine_.apply(settings_);
     update_keying();
@@ -176,16 +198,28 @@ void App::handle_key(const KeyEvent &in) {
     KeyEvent ev = in;
     Screen *s = top();
 
-    // Speed shortcuts work everywhere: [ ] character speed, { } effective
-    // speed. None of these are Morse characters.
-    if (!ev.fn) {
+    // Speed shortcuts work everywhere. Fn+Q and Fn+W: character speed down
+    // and up; Fn+E and Fn+R: effective (Farnsworth) speed. On the
+    // CardputerZero, Fn is tapped (sticky), then the letter. The bracket
+    // keys do the same, but there they need Sym.
+    {
         int *field = nullptr, step = 0;
-        switch (ev.key) {
-            case '[': field = &settings_.char_wpm; step = -1; break;
-            case ']': field = &settings_.char_wpm; step = 1; break;
-            case '{': field = &settings_.effective_wpm; step = -1; break;
-            case '}': field = &settings_.effective_wpm; step = 1; break;
-            default: break;
+        const int k = ev.key;
+        if (ev.fn) {
+            if (k == 'Q') { field = &settings_.char_wpm; step = -1; }
+            if (k == 'W') { field = &settings_.char_wpm; step = 1; }
+            if (k == 'E') { field = &settings_.effective_wpm; step = -1; }
+            if (k == 'R') { field = &settings_.effective_wpm; step = 1; }
+        } else {
+            if (k == '[') { field = &settings_.char_wpm; step = -1; }
+            if (k == ']') { field = &settings_.char_wpm; step = 1; }
+            if (k == '{') { field = &settings_.effective_wpm; step = -1; }
+            if (k == '}') { field = &settings_.effective_wpm; step = 1; }
+            // Outside typing, - and = need no modifier at all.
+            if (s && !s->wants_text()) {
+                if (k == '-') { field = &settings_.char_wpm; step = -1; }
+                if (k == '=') { field = &settings_.char_wpm; step = 1; }
+            }
         }
         if (field) {
             *field += step;
@@ -253,8 +287,116 @@ void App::handle_key(const KeyEvent &in) {
     if (ev.key == platform::K_ESC) pop();
 }
 
+void App::update_esc_hold() {
+    if (!esc_box_) {
+        esc_box_ = lv_obj_create(lv_layer_top());
+        lv_obj_remove_style_all(esc_box_);
+        lv_obj_set_size(esc_box_, 236, 56);
+        lv_obj_center(esc_box_);
+        lv_obj_set_style_bg_color(esc_box_, color::panel(), 0);
+        lv_obj_set_style_bg_opa(esc_box_, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_color(esc_box_, color::accent(), 0);
+        lv_obj_set_style_border_width(esc_box_, 2, 0);
+        lv_obj_set_style_radius(esc_box_, 8, 0);
+        esc_lbl_ = label(esc_box_, "", font::body(), color::text());
+        lv_obj_align(esc_lbl_, LV_ALIGN_TOP_MID, 0, 8);
+        esc_bar_ = lv_bar_create(esc_box_);
+        lv_obj_set_size(esc_bar_, 200, 10);
+        lv_obj_align(esc_bar_, LV_ALIGN_BOTTOM_MID, 0, -10);
+        lv_bar_set_range(esc_bar_, 0, 3000);
+        lv_obj_set_style_bg_color(esc_bar_, color::bar(), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(esc_bar_, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(esc_bar_, color::accent(), LV_PART_INDICATOR);
+        lv_obj_add_flag(esc_box_, LV_OBJ_FLAG_HIDDEN);
+    }
+    const uint32_t held = keys_ ? keys_->esc_held_ms() : 0;
+    // A tap is just Back; show the pop-up once it looks like a hold.
+    if (held < 350) {
+        lv_obj_add_flag(esc_box_, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_remove_flag(esc_box_, LV_OBJ_FLAG_HIDDEN);
+    char buf[64];
+    if (held >= 3000) {
+        std::snprintf(buf, sizeof(buf), "Leaving Morse...");
+    } else {
+        std::snprintf(buf, sizeof(buf), "Hold Esc to leave  %.1f s", (3000 - held) / 1000.0);
+    }
+    lv_label_set_text(esc_lbl_, buf);
+    lv_bar_set_value(esc_bar_, static_cast<int32_t>(std::min<uint32_t>(held, 3000)), LV_ANIM_OFF);
+    // The launcher closes the app at 3 s; if nothing does, leave anyway.
+    if (held >= 3300) quit_ = true;
+}
+
+bool App::route_audio(const std::string &addr, const morse::BtConnectResult &route) {
+    if (!audio_out_) return false;
+    bool ok = false;
+    if (addr.empty()) {
+        ok = audio_out_->switch_to("", "Speaker");
+    } else if (route.route == "bluealsa" && morse::valid_bt_addr(addr)) {
+        ok = audio_out_->switch_to("bluealsa:DEV=" + addr + ",PROFILE=a2dp", "Bluetooth");
+    } else if (route.route == "pulse" && !route.sink.empty()) {
+        // The sink name was checked to hold only safe characters.
+        const std::string cmd = "pactl set-default-sink '" + route.sink + "' >/dev/null 2>&1";
+        if (std::system(cmd.c_str()) == 0) {
+            ok = audio_out_->switch_to("pulse", "Bluetooth") || audio_out_->switch_to("default", "Bluetooth");
+        }
+    }
+    morse::log::info("audio: route to %s (%s): %s", addr.empty() ? "speaker" : addr.c_str(),
+                     route.route.empty() ? "-" : route.route.c_str(), ok ? "ok" : "failed");
+    audio_name_ = audio_out_->name();
+    refresh_status();
+    return ok;
+}
+
+void App::reconnect_bluetooth() {
+    if (!morse::valid_bt_addr(settings_.bt_addr)) return;
+    morse::log::info("bluetooth: reconnecting %s", settings_.bt_addr.c_str());
+    bt_job_.start(morse::bt_connect_script(settings_.bt_addr));
+}
+
 void App::tick() {
     const uint32_t now = millis();
+    update_esc_hold();
+    static const bool check = [] {
+        const char *e = std::getenv("CM_CHECK_LAYOUT");
+        return e && *e == '1';
+    }();
+    if (check && now >= layout_check_ms_) {
+        layout_check_ms_ = now + 250;
+        lv_obj_update_layout(lv_screen_active());
+        check_layout(top() ? top()->title() : "?");
+    }
+    if (keys_ && keys_->fn_pending() != fn_shown_) {
+        fn_shown_ = !fn_shown_;
+        refresh_status();
+    }
+    // Watch the headphones: drop back to the speaker when they go away,
+    // and come back to them when they reconnect.
+    if (bt_watch_.finished()) {
+        const bool up = bt_watch_.output().find("UP") != std::string::npos;
+        if (audio_name_ == "Bluetooth" && !up) {
+            morse::log::info("bluetooth: %s went away, back to the speaker", settings_.bt_addr.c_str());
+            route_audio("");
+        } else if (audio_name_ != "Bluetooth" && up && !bt_job_.busy()) {
+            morse::log::info("bluetooth: %s is back", settings_.bt_addr.c_str());
+            bt_job_.start(morse::bt_connect_script(settings_.bt_addr));
+        }
+    }
+    if (morse::valid_bt_addr(settings_.bt_addr) && !bt_watch_.busy() && !bt_job_.busy() && now >= bt_watch_ms_) {
+        bt_watch_ms_ = now + (audio_name_ == "Bluetooth" ? 3000 : 10000);
+        bt_watch_.start("bluetoothctl info " + settings_.bt_addr +
+                        " 2>/dev/null | grep -q 'Connected: yes' && echo UP || echo DOWN");
+    }
+    if (bt_job_.finished()) {
+        const auto r = morse::parse_bt_connect(bt_job_.output());
+        if (!r.detail.empty()) morse::log::info("bluetooth: %s", r.detail.c_str());
+        if (r.connected && !r.route.empty()) {
+            route_audio(settings_.bt_addr, r);
+        } else {
+            morse::log::info("bluetooth: %s not in reach, using the speaker", settings_.bt_addr.c_str());
+        }
+    }
     if (save_due_ms_ && now >= save_due_ms_) {
         save_due_ms_ = 0;
         if (!settings_path_.empty() && !settings_.save(settings_path_)) {

@@ -5,7 +5,7 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v0.3, training and audio decoding.**
+**Status: v0.6, training, decoding, news and books, POTA and contest practice.**
 
 **[User guide (PDF)](https://github.com/K9MKE/cardputer-morse/releases/latest/download/cardputer-morse-user-guide.pdf)**
 covers every mode, key and setting. Its source is in
@@ -14,6 +14,8 @@ covers every mode, key and setting. Its source is in
 ## What works now
 
 **Learn (Koch method, LCWO order)**
+- **Copy groups:** five-character groups from the letters of your current
+  lesson; type what you hear.
 - **Lesson picker:** 40 lessons, from K M up to all 41 characters.
 - **New character:** hear the lesson's new character with its name, with a
   pause between plays (count and pause are in Settings), then drill it.
@@ -38,15 +40,64 @@ covers every mode, key and setting. Its source is in
 - **Head copy:** common words or ham abbreviations; copy in your head, then
   Enter reveals and speaks the answer.
 - **Hear and say:** a character plays, you say it aloud, then the app says it.
+- **Callsign sprint:** 20 callsigns; each one right adds 2 WPM, each miss
+  takes 2 off. Your best score is kept.
+- **Your lists: head copy:** your own words, phrases and callsigns (see
+  below).
+- **POTA copy:** a park activator calls CQ; copy the call, then copy the
+  exchange it sends you (RST and state). Each field is marked; 599 and 5NN
+  both count.
+- **Contest copy:** the same for the exchanges you turn on in Settings >
+  Exchanges: POTA, SOTA, Field Day, CWops CWT, K1USN SST, NA QSO Party,
+  CQ WW, Sweepstakes and ARRL DX. Random calls, names, states, sections,
+  zones, serials and summits.
 
 **Listen (screen-free, good with headphones)**
 - **Morse + voice:** Morse, then the spoken letter, word or abbreviation, on
   a loop. Lesson characters, A-Z 0-9, common words, or ham words.
 
+- **POTA QSOs, read along:** whole park activations to listen to: a CQ,
+  three to five hunters (some repeats and park-to-parks), then QRT. Each
+  station has its own tone and speed, and the text appears as it plays
+  (Tab hides it for head copy). Activators and parks come from the live
+  POTA spot list when online (`api.pota.app`), and the app keeps up to 500
+  of them, most-spotted first, for offline use. POTA and contest copy are
+  in this menu too.
+
+**Your own lists and books**
+- Make a list on the device (Practice, Listen or Send > Your lists > New
+  list: type an item, Enter) or copy `.txt` files, one item per line, to
+  `~/morse-lists`. Use them for head copy, Morse + voice, or send practice.
+- Copy any `.txt` file into `~/morse-books` and it joins Books in Morse,
+  titled from its file name.
+
+**News and books in Morse** (Listen menu, needs Wi-Fi, all free with no account)
+- **News in Morse:** ARRL W1AW bulletins (general, propagation, DX), ARRL
+  news, and any RSS or Atom feed. Play one story or all of them, W1AW
+  style. Add feeds in `~/.config/cardputer-morse/feeds.txt` as `name|url`.
+- **Books in Morse:** public-domain books from Project Gutenberg. Pick from
+  a starter list or search by title or author; books are saved to
+  `~/morse-books` and remember where you stopped. Books start with the
+  title and author, then go straight to chapter 1, past the contents and
+  prefaces. Space pauses, Z and C go back or forward a sentence, Tab hides
+  the text for head copy.
+- **Offline:** every story you open is kept, so it plays later without
+  Wi-Fi. "Save all for offline" fetches every feed and the newest W1AW
+  bulletins in one go; "Save all suggested books" downloads the whole
+  starter list.
+
 **Send**
 - **Free keying:** key and see it decoded.
 - **Send practice:** key the prompt (characters, words or ham words); it is
   decoded and checked.
+- **Fist analysis:** key anything and see your speed, dah:dit ratio, how
+  even your dits and dahs are, and your element, letter and word gaps
+  against 1 : 3 : 7, with a chart and the biggest thing to fix. Use a
+  straight key (or Settings > Keyer and keys > Keyer mode: Straight) to
+  measure your own timing.
+- **POTA: hunt a park** and **Contest send:** hear a CQ, key your call, copy
+  the reply, then key your exchange. Set your call, name and state under
+  Settings > My station.
 
 **Decode**
 - **Decode now:** copy Morse from the built-in mic or a radio on the
@@ -59,32 +110,51 @@ covers every mode, key and setting. Its source is in
 **Engine and settings**
 - PARIS timing, Farnsworth and Wordsworth spacing, extra gaps, weight,
   click-free tone. Iambic A/B, Ultimatic and straight keyer, sample-accurate.
+- **Settings** come in groups: Speed and spacing, Sound, Keyer and keys,
+  Training, then Bluetooth audio, My station, Exchanges and About. Every
+  list wraps around at the ends.
+- **Audio buffer** (Settings > Sound): Auto picks the shortest safe buffer
+  (20 ms straight to the speaker, 60 ms through PipeWire or PulseAudio,
+  120 ms for Bluetooth) and doubles it by itself if the sound starts
+  breaking up. If the tone ever sounds raspy, set it to 40 or 80 ms.
+- **Bluetooth headphones** for silent practice: Settings > Bluetooth audio
+  scans, pairs and connects, and the app reconnects them at start. It needs
+  BlueALSA (or PipeWire); if it is missing, press I on that screen to
+  install it (`bluez-alsa-utils`, needs Wi-Fi). The app only switches to
+  Bluetooth once the headphones have a real audio link. Sidetone lags a little over
+  Bluetooth, so use the speaker or wired headphones for fast keying.
 - Every setting is adjustable and saved. Spoken answers as letter names,
   phonetics, or off.
-- Voice clips are made with Piper using the LJ Speech voice (public-domain
-  recordings), by `tools/gen_voice.py`.
+- Voice clips are made by `tools/gen_voice.py`: letter names and short
+  words (THE, OF, AS) with [Kokoro](https://github.com/hexgrad/kokoro)
+  (Apache-2.0, voice "af_heart"), phonetics and longer words with Piper
+  using the LJ Speech voice (public-domain recordings).
+- **Status bar:** title on the left; speeds, tone, and icons for Bluetooth,
+  volume and battery on the right. "Fn" appears while a tapped Fn waits.
 
 ## Roadmap
 
 | Version | Adds |
 | --- | --- |
-| v0.4 | Callsign sprint, custom word and phrase lists, CW Academy lesson order, decode from the jack into training |
-| Later | QSO simulator, fist analysis, games, two-device practice, radio keying output |
+| v0.7 | CW Academy lesson order, decode from the jack into training |
+| Later | Live CW from a WebSDR, a GPIO touch-keyer cap, QSO simulator, games, radio keying output |
+
+More detail in [ROADMAP.md](ROADMAP.md).
 
 ## Install on the CardputerZero
 
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.3.0/cardputer-morse_0.3.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.3.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.6.1/cardputer-morse_0.6.1-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.6.1-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.3.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.3.0-1_arm64.deb'
+scp cardputer-morse_0.6.1-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.6.1-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -104,14 +174,17 @@ in [docs/wiring.md](docs/wiring.md).
 | Esc (`) | Back |
 | Tab | Replay (training) or clear (free keying) |
 | 1 to 9 | Jump to a menu item |
-| [ and ] | Character speed down and up, anywhere |
-| { and } | Effective (Farnsworth) speed down and up, anywhere |
+| Fn+Q and Fn+W | Character speed down and up, anywhere. Hold Fn, or tap it first (it is sticky on the CardputerZero; "Fn" shows in the status bar while it waits). Hold Fn and press Q or W again and again to change fast |
+| Fn+E and Fn+R | Effective (Farnsworth) speed down and up, anywhere |
+| - and = | Character speed down and up, on screens where you are not typing |
+| [ ] and { } | The same speeds, if you have Sym handy |
 | Fn+A | Mute and unmute |
 | Fn+S and Fn+D | Volume down and up |
 | Fn+G | Settings, from anywhere |
+| Hold Esc 3 s | Leave the app (a pop-up shows the countdown) |
 
 **Keyboard keying.** On keying screens you can key without a paddle. Pick
-the keys in **Settings > Keyboard keying**: a paddle on **Q** (dit) and
+the keys in **Settings > Keyer and keys > Keyboard keying**: a paddle on **Q** (dit) and
 **P** (dah), a paddle on **A** and **L**, or a straight key on **Space**.
 Hold a paddle key for a stream of dits or dahs, just like a real paddle.
 
@@ -160,6 +233,11 @@ Headless screenshots (also used for the App Store listing):
 | `CM_CAPTURE_WAV` | none | Decode a WAV file in a loop instead of the mic |
 | `CM_MIXER_CARD` | `default` | Mixer whose capture controls are logged |
 | `CM_DECODE_DIR` | `~/morse-decodes` | Where decode logs go |
+| `CM_BOOK_DIR` | `~/morse-books` | Where downloaded books go |
+| `CM_LISTS_DIR` | `~/morse-lists` | Your word and callsign lists |
+| `CM_CACHE_DIR` | `~/.cache/cardputer-morse` | Offline copies of news and the POTA activator list |
+| `CM_MODIFIER_STATE` | `/sys/bus/i2c/devices/1-0034/modifier_state` | Keyboard driver's Fn/Sym state |
+| `CM_CHECK_LAYOUT` | off | `1` logs any overlapping or cut-off text (for development) |
 | `CM_DEBUG_KEYS` | off | `1` logs raw key codes (same as Settings > Debug logging) |
 
 ## About and logs
@@ -168,6 +246,8 @@ Headless screenshots (also used for the App Store listing):
 paddle and keyboard status, and the most recent log lines. The full log is
 at `~/.local/state/cardputer-morse/cardputer-morse.log`. Turn on
 **Settings > Debug logging** to also log every key code and paddle edge.
+Useful lines when reporting a problem: `audio:` (output device, buffer,
+underruns), `bluetooth:`, `keys:` and `layout:`.
 
 ## License
 

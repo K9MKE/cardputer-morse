@@ -153,6 +153,7 @@ int main(int argc, char **argv) {
 
     morse::AudioEngine engine;
     auto audio = platform::make_audio_out(engine);
+    audio->set_buffer_ms(settings.audio_buffer_ms);
     const bool audio_ok = audio->start();
 
     auto capture = platform::make_audio_in();  // opened by the decode screen
@@ -169,11 +170,13 @@ int main(int argc, char **argv) {
     app.set_paddle_status(paddle_status);
     app.set_key_source(keys.get());
     app.set_audio_in(capture.get());
+    app.set_audio_out(audio.get());
     app.load_data(morse::find_data_dir(), morse::Progress::default_path());
     app.init();
     app.push(ui::make_home_screen());
+    app.reconnect_bluetooth();
 
-    while (!g_stop) {
+    while (!g_stop && !app.quit_requested()) {
         platform::KeyEvent ev;
         while (keys->poll(ev)) app.handle_key(ev);
         app.tick();
