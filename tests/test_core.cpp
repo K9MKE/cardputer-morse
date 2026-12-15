@@ -766,6 +766,41 @@ static void test_qso_sim() {
     r = sim.on_over("FB WX HR SUNNY");
     CHECK(sim.stage() == QsoSim::Stage::Done && r.text.find("QRT") != std::string::npos);
     CHECK(sim.on_over("73").text.empty());
+
+    // Parsing the new pieces.
+    h = parse_over("W5ABC DE K9MKE NAME? QTH ? QRS");
+    CHECK(h.to_call == "W5ABC" && h.de_call == "K9MKE" && h.qrs && !h.again);
+    CHECK(h.asks.size() == 2 && h.asks[0] == "NAME" && h.asks[1] == "QTH" && h.name.empty() && !h.has_content());
+    CHECK(parse_over("QRL?").qrl && parse_over("PSE QRQ").qrq);
+
+    // Your call copied wrong: send it again until they get it.
+    {
+        QsoSim s2(me, 11, 9);
+        auto r2 = s2.on_over("CQ CQ DE K9MKF K");
+        CHECK(s2.their_copy_of_my_call() == "K9MKF" && r2.hint.find("copied your call as K9MKF") != std::string::npos);
+        r2 = s2.on_over("DE K9MKD K9MKD K");  // still wrong
+        CHECK(s2.stage() == QsoSim::Stage::Answer && r2.text.find("K9MKD DE ") == 4);
+        r2 = s2.on_over("K9MKE K9MKE K");  // right, no DE
+        CHECK(s2.their_copy_of_my_call() == "K9MKE" && r2.hint.find("copied your call as") == std::string::npos);
+        CHECK(r2.text.find("K9MKE DE " + s2.partner().call) != std::string::npos);
+        // Now the real answer, without RST: they ask for it.
+        const std::string c = s2.partner().call;
+        r2 = s2.on_over(c + " DE K9MKE NAME ANDY KN");
+        CHECK(s2.stage() == QsoSim::Stage::Ragchew && r2.text.find("MY RST?") != std::string::npos);
+        // Ask for their name and QTH again: they resend, stage stays.
+        r2 = s2.on_over("NAME? QTH? KN");
+        CHECK(s2.stage() == QsoSim::Stage::Ragchew && r2.text.find("NAME " + s2.partner().name) != std::string::npos);
+        CHECK(r2.text.find("QTH " + s2.partner().city) != std::string::npos);
+        for (const auto &tok : tokenize(r2.text)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+        // QRS: they slow down and repeat.
+        const std::string before = r2.text;
+        r2 = s2.on_over("QRS");
+        CHECK(s2.speed_change() == -4 && r2.text == "QRS " + before);
+        // A correction mid-QSO, plus the report they asked for.
+        r2 = s2.on_over(c + " DE K9MKE R UR 579 RIG HR KX2 KN");
+        CHECK(r2.text.find("R RST 579") != std::string::npos && s2.heard_rst() == "579");
+        for (const auto &tok : tokenize(r2.text)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+    }
 }
 
 int main() {

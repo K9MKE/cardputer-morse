@@ -130,10 +130,29 @@ HeardOver parse_over(const std::string &text) {
     HeardOver h;
     const auto w = upper_words(text);
     std::set<size_t> used;
+    auto ask_word = [](const std::string &x) { return x == "NAME" || x == "OP" || x == "QTH" || x == "RST"; };
     for (size_t i = 0; i < w.size(); ++i) {
         const std::string &x = w[i];
         if (x == "CQ") h.cq = true;
+        if (x == "QRS" || x == "QRS?") h.qrs = true;
+        if (x == "QRQ" || x == "QRQ?") h.qrq = true;
+        if (x == "QRL?" || x == "QRL") h.qrl = true;
+        // NAME? QTH? RST? (or NAME ?) ask for that again.
+        std::string base = x;
+        if (base.size() > 1 && base.back() == '?') base.pop_back();
+        const bool ask = (x != base && ask_word(base)) || (x == "?" && i > 0 && ask_word(w[i - 1]));
+        if (ask) {
+            const std::string what = x == "?" ? w[i - 1] : base;
+            const std::string a = what == "OP" ? "NAME" : what;
+            if (std::find(h.asks.begin(), h.asks.end(), a) == h.asks.end()) h.asks.push_back(a);
+            if (x != "?") used.insert(i);
+            continue;
+        }
         if (x == "AGN" || x == "AGN?" || x == "?" || x == "QRZ?" || x == "RPT" || x == "QRZ") h.again = true;
+        if (x == "DE") {
+            if (i > 0 && looks_like_call(w[i - 1])) h.to_call = w[i - 1];
+            if (i + 1 < w.size() && looks_like_call(w[i + 1])) h.de_call = w[i + 1];
+        }
         if (x == "73" || x == "<SK>" || x == "SK" || x == "CUL" || x == "GB" || x == "QRT" || x == "<VA>") h.closing = true;
         if ((x == "NAME" || x == "OP") && h.name.empty()) h.name = value_after(w, i, 1, &used);
         if (x == "QTH" && h.qth.empty()) h.qth = value_after(w, i, 3, &used);
@@ -186,6 +205,8 @@ void QsoSim::restart() {
     mycall_.clear();
     call_right_ = false;
     asked_name_ = false;
+    asked_rst_ = false;
+    speed_change_ = 0;
 }
 
 std::string QsoSim::start_hint() const { return "Call CQ: CQ CQ DE " + me_.call + " " + me_.call + " K"; }
@@ -199,20 +220,81 @@ QsoSim::Reply QsoSim::on_over(const std::string &sent) {
     const bool empty = upper_words(sent).empty();
     if (stage_ == Stage::Done) return {"", "QSO done. Enter for a new one"};
     if (empty) return {"", ""};
-    if (h.again && !last_.empty() && h.calls.empty() && h.name.empty() && h.qth.empty())
-        return {last_, "They sent it again"};
+    if (h.qrs) speed_change_ = std::max(speed_change_ - 4, -30);
+    if (h.qrq) speed_change_ = std::min(speed_change_ + 4, 20);
+    const bool speed_only = (h.qrs || h.qrq) && !h.has_content() && h.asks.empty() && !h.cq;
+    if ((h.again || speed_only) && !last_.empty() && h.calls.empty() && !h.has_content() && h.asks.empty()) {
+        const std::string pre = h.qrs ? "QRS " : h.qrq ? "QRQ " : "";
+        return {pre + last_, h.qrs   ? "They slowed down and sent it again"
+                             : h.qrq ? "They sped up and sent it again"
+                                     : "They sent it again"};
+    }
 
     if (stage_ == Stage::CallCq) {
+        if (h.qrl && !h.cq) return {"", "Nobody answered: the frequency is clear. Now call CQ"};
         if (!h.cq) return {"", "Nobody heard a CQ. " + start_hint()};
         if (h.calls.empty()) return {"", "They need your call. " + start_hint()};
-        mycall_ = h.calls.front();
+        mycall_ = !h.de_call.empty() ? h.de_call : h.calls.front();
         last_ = mycall_ + " DE " + p_.call + " " + p_.call + (rnd(rng_, 0, 1) ? " K" : " <AR>");
         stage_ = Stage::Answer;
-        return {last_, "Answer: their call DE yours, then RST, NAME, QTH and KN"};
+        return {last_, "Answer: their call DE yours, then RST, NAME, QTH and KN" + call_note()};
     }
-    if (stage_ == Stage::Answer) return first_over(h);
+    if (stage_ == Stage::Answer) {
+        // Only calls, no report: you are sending your call again (to put
+        // right how they copied it), or calling CQ again.
+        const bool names_them = std::find(h.calls.begin(), h.calls.end(), p_.call) != h.calls.end();
+        if ((h.cq || (!names_them && !h.has_content() && h.asks.empty())) && !h.calls.empty()) {
+            std::string mine = h.de_call;
+            if (mine.empty()) {
+                for (const auto &c : h.calls) {
+                    if (c != p_.call) mine = c;
+                }
+            }
+            if (mine.empty()) mine = mycall_;
+            const bool changed = mine != mycall_;
+            mycall_ = mine;
+            last_ = (changed ? "R R " : "") + mycall_ + " DE " + p_.call + " " + p_.call + " K";
+            return {last_, (changed ? "They copied your call again. " : "") +
+                               std::string("Answer: their call DE yours, then RST, NAME, QTH and KN") + call_note()};
+        }
+        return first_over(h);
+    }
+    if (!h.asks.empty() && !h.has_content()) return answer_asks(h);
     if (stage_ == Stage::Ragchew) return h.closing ? closing_over(h) : second_over(h);
     return closing_over(h);
+}
+
+std::string QsoSim::call_note() const {
+    if (mycall_.empty() || me_.call == "N0CALL" || mycall_ == me_.call) return "";
+    return ". They copied your call as " + mycall_ + ": send DE " + me_.call + " " + me_.call + " to put it right";
+}
+
+std::string QsoSim::call_fixes(const HeardOver &h) {
+    std::string out;
+    // You sent your call again after DE: they take the new copy.
+    if (!h.de_call.empty() && h.de_call != mycall_ && h.de_call != p_.call) {
+        mycall_ = h.de_call;
+        out += " <BT> SRI R UR CALL " + mycall_ + " " + mycall_;
+    }
+    // You called them by another call: they send theirs again.
+    if (!h.to_call.empty() && h.to_call != p_.call) {
+        out += " <BT> MY CALL " + p_.call + " " + p_.call;
+    } else if (!h.to_call.empty()) {
+        call_right_ = true;
+    }
+    return out;
+}
+
+QsoSim::Reply QsoSim::answer_asks(const HeardOver &h) {
+    std::string s = mycall_ + " DE " + p_.call + call_fixes(h) + " R R";
+    for (const auto &a : h.asks) {
+        if (a == "NAME") s += " <BT> NAME " + p_.name + " " + p_.name + " " + p_.name;
+        if (a == "QTH") s += " <BT> QTH " + p_.city + " " + p_.state + " " + p_.city + " " + p_.state;
+        if (a == "RST") s += " <BT> UR RST " + p_.rst + " " + p_.rst;
+    }
+    s += " <BT> " + mycall_ + " DE " + p_.call + " KN";
+    last_ = s;
+    return {s, "They sent it again. Carry on" + call_note()};
 }
 
 QsoSim::Reply QsoSim::first_over(const HeardOver &h) {
@@ -221,7 +303,12 @@ QsoSim::Reply QsoSim::first_over(const HeardOver &h) {
     heard_qth_ = h.qth;
     heard_rst_ = h.rst;
     heard_rig_ = h.rig;
-    std::string s = mycall_ + " DE " + p_.call;
+    std::string fixes;
+    if (!h.de_call.empty() && h.de_call != mycall_ && h.de_call != p_.call) {
+        mycall_ = h.de_call;
+        fixes = " <BT> R R UR CALL " + mycall_;
+    }
+    std::string s = mycall_ + " DE " + p_.call + fixes;
     if (!call_right_) s += " <BT> MY CALL " + p_.call + " " + p_.call;
     s += " <BT> R " + greeting() + " " + you() + " TNX FER CALL <BT> UR RST " + p_.rst + " " + p_.rst;
     s += " <BT> NAME " + p_.name + " " + p_.name + " <BT> QTH " + p_.city + " " + p_.state + " " + p_.city + " " +
@@ -230,28 +317,42 @@ QsoSim::Reply QsoSim::first_over(const HeardOver &h) {
         s += "UR NAME? ";
         asked_name_ = true;
     }
+    if (heard_rst_.empty()) {
+        s += "MY RST? ";
+        asked_rst_ = true;
+    }
+    if (!heard_qth_.empty() && rnd(rng_, 0, 1)) {
+        std::stringstream q(heard_qth_);
+        std::string town;
+        q >> town;
+        s += "FB " + town + " ";
+    }
     s += "HW CPY? " + mycall_ + " DE " + p_.call + " KN";
     last_ = s;
     stage_ = Stage::Ragchew;
-    return {s, "Your turn: R TNX, then RIG, ANT, WX and HW? KN. Or 73 <SK> to end"};
+    return {s, "Your turn: R TNX, then RIG, ANT, WX and HW? KN. Or 73 <SK> to end. NAME? QTH? RST? or AGN? if you missed it" +
+                   call_note()};
 }
 
 QsoSim::Reply QsoSim::second_over(const HeardOver &h) {
     if (heard_name_.empty() && !h.name.empty()) heard_name_ = h.name;
+    if (heard_rst_.empty() && !h.rst.empty()) heard_rst_ = h.rst;
+    if (heard_qth_.empty() && !h.qth.empty()) heard_qth_ = h.qth;
     if (heard_rig_.empty()) heard_rig_ = h.rig;
-    std::string s = mycall_ + " DE " + p_.call + " R FB " + you();
+    std::string s = mycall_ + " DE " + p_.call + call_fixes(h) + " R FB " + you();
+    if (asked_rst_ && !h.rst.empty()) s += " <BT> R RST " + h.rst;
     if (!h.rig.empty()) s += " <BT> FB ON UR " + h.rig;
     s += " <BT> RIG HR " + p_.rig + " " + p_.pwr + "W ES ANT " + p_.ant;
     s += " <BT> WX " + p_.wx + " TEMP " + p_.temp + "F <BT> " + p_.extra + " <BT> HW? " + mycall_ + " DE " + p_.call +
          " KN";
     last_ = s;
     stage_ = Stage::Close;
-    return {s, "Wrap up: TNX FER QSO, 73 and <SK>"};
+    return {s, "Wrap up: TNX FER QSO, 73 and <SK>" + call_note()};
 }
 
 QsoSim::Reply QsoSim::closing_over(const HeardOver &h) {
     if (heard_name_.empty() && !h.name.empty()) heard_name_ = h.name;
-    std::string s = mycall_ + " DE " + p_.call + " R";
+    std::string s = mycall_ + " DE " + p_.call + call_fixes(h) + " R";
     if (h.closing) {
         s += " TNX FER FB QSO " + you() + " ES HPE CUL <BT> 73 73 <SK> " + mycall_ + " DE " + p_.call + " TU EE";
     } else {

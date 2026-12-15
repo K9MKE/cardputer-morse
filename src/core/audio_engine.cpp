@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <sstream>
 
 namespace morse {
 
@@ -60,6 +61,29 @@ void AudioEngine::play_text_at(const std::string &text, double wpm) {
     }
     tp.char_wpm = tp.effective_wpm = std::clamp(wpm, 5.0, 60.0);
     play_elements(render_text(text, compute_timing(tp)));
+}
+
+void AudioEngine::play_words_as(const std::string &text, int hz_offset, double char_wpm, double effective_wpm,
+                                int first_marker) {
+    TimingParams tp;
+    double hz;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        tp = timing_;
+        hz = std::clamp(base_hz_ + hz_offset, 300.0, 1200.0);
+    }
+    tp.char_wpm = std::clamp(char_wpm, 5.0, 60.0);
+    tp.effective_wpm = std::clamp(effective_wpm, 5.0, tp.char_wpm);
+    const Timing t = compute_timing(tp);
+    std::stringstream ss(text);
+    std::string w;
+    int i = 0;
+    while (ss >> w) {
+        if (i > 0) play_silence(t.word_gap_ms);
+        play_marker(first_marker + i);
+        play_elements(render_text(w, t), hz);
+        ++i;
+    }
 }
 
 void AudioEngine::play_elements(const std::vector<Element> &elems, double hz) {
