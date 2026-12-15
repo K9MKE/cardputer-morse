@@ -76,6 +76,9 @@ public:
     const std::string &data_dir() const { return data_dir_; }
     // Characters of the current Koch lesson.
     std::vector<std::string> koch_pool() const;
+    // Characters for the current focus lesson (Pool::Focus).
+    const std::vector<std::string> &focus() const { return focus_; }
+    void set_focus(std::vector<std::string> f) { focus_ = std::move(f); }
 
     // Queue the spoken name of a character, or a word. `force` speaks even
     // when Speak answers is Off (for audio-only modes). Returns false if
@@ -116,7 +119,7 @@ private:
     std::string progress_path_;
     std::string data_dir_;
     morse::Picker picker_;
-    std::vector<std::string> common_words_, ham_words_;
+    std::vector<std::string> common_words_, ham_words_, focus_;
     std::string audio_name_ = "Speaker";
     std::string paddle_status_;
     uint32_t save_due_ms_ = 0;
@@ -134,9 +137,13 @@ std::unique_ptr<Screen> make_about_screen();
 
 // Training screens (training.cpp)
 enum class DrillMode { HearPress, HearKey, HearSay, MorseVoice, NewChar, HeadCopy, Send };
-enum class Pool { Koch, Letters, Common, Ham };
+enum class Pool { Koch, Letters, Common, Ham, Focus };
 std::unique_ptr<Screen> make_drill_screen(DrillMode mode, Pool pool);
-std::unique_ptr<Screen> make_copy_screen();
+std::unique_ptr<Screen> make_copy_screen(Pool pool = Pool::Koch);
+// Menu of focus drills for app->focus().
+std::unique_ptr<Screen> make_focus_menu();
+// Work out the weak characters from progress and open the focus menu.
+std::unique_ptr<Screen> make_focus_from_progress();
 std::unique_ptr<Screen> make_lesson_picker();
 std::unique_ptr<Screen> make_progress_screen();
 // Adds text to a free keying screen (used for screenshots).

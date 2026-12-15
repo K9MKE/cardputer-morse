@@ -12,13 +12,20 @@ next; see the roadmap below.
 
 **Learn (Koch method, LCWO order)**
 - **Lesson picker:** 40 lessons, from K M up to all 41 characters.
-- **New character:** hear the lesson's new character three times with its
-  name, then drill it.
+- **New character:** hear the lesson's new character with its name, with a
+  pause between plays (count and pause are in Settings), then drill it.
 - **Hear and press:** a character plays, you press its key. Reaction time
   is scored, and misses replay and are spoken. Passing a lesson (90% over 25
   answers by default) offers the next one.
 - **Hear and key:** a character plays, you key it back on the paddle or
   keyboard, then it is shown and spoken.
+- **Even, random order:** drills draw from a shuffled bag, so every
+  character comes up about equally often (more if it is weak), never in a
+  fixed back-and-forth pattern.
+- **Focus review (on by default):** if you keep missing a character during
+  a drill or copy practice, the app offers a focus lesson on just those
+  characters: hear and press, copy groups, hear and key, and send practice.
+  "Focus on weak letters" in Learn builds one from your long-term progress.
 - **Progress:** accuracy and average response time for every character,
   weakest first. Weak and slow characters come up more often in drills.
 
@@ -58,15 +65,15 @@ next; see the roadmap below.
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.2.0/cardputer-morse_0.2.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.2.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.2.1/cardputer-morse_0.2.1-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.2.1-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.2.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.2.0-1_arm64.deb'
+scp cardputer-morse_0.2.1-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.2.1-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.

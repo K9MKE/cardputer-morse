@@ -2,6 +2,7 @@
 #include "trainer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -78,28 +79,103 @@ double pick_weight(const CharStat *s) {
     return 1.0 + 6.0 * miss + slow;
 }
 
-std::string Picker::pick(const std::vector<std::string> &pool, const Progress *progress,
-                         const std::string &avoid) {
+void Picker::refill(const std::vector<std::string> &pool, const Progress *progress) {
+    bag_.clear();
+    // Two copies of an ordinary item, more of a weak or new one. With
+    // adaptive weights of 1 to 10 this keeps the bag small enough to cycle
+    // often, so the weights track progress.
+    for (const auto &sym : pool) {
+        int copies = 2;
+        if (progress) copies = std::clamp(static_cast<int>(std::lround(pick_weight(progress->get(sym)) * 1.5)), 2, 12);
+        for (int i = 0; i < copies; ++i) bag_.push_back(sym);
+    }
+    std::shuffle(bag_.begin(), bag_.end(), rng_);
+}
+
+std::string Picker::pick(const std::vector<std::string> &pool, const Progress *progress) {
     if (pool.empty()) return "";
     if (pool.size() == 1) return pool[0];
-    std::vector<double> w;
-    w.reserve(pool.size());
-    for (const auto &sym : pool) {
-        double x = progress ? pick_weight(progress->get(sym)) : 1.0;
-        if (sym == avoid) x *= 0.1;
-        w.push_back(x);
+    if (pool != bag_pool_) {
+        bag_pool_ = pool;
+        bag_.clear();
+        recent_.clear();
     }
-    std::discrete_distribution<size_t> d(w.begin(), w.end());
-    return pool[d(rng_)];
+    if (bag_.empty()) refill(pool, progress);
+
+    // Take from the back, but not a fourth of the same in a row.
+    size_t i = bag_.size() - 1;
+    const bool three = recent_.size() >= 3 && recent_[0] == recent_[1] && recent_[1] == recent_[2];
+    if (three && bag_[i] == recent_.back()) {
+        for (size_t j = 0; j < bag_.size(); ++j) {
+            if (bag_[j] != recent_.back()) {
+                i = j;
+                break;
+            }
+        }
+    }
+    std::string out = bag_[i];
+    bag_.erase(bag_.begin() + static_cast<long>(i));
+    recent_.push_back(out);
+    if (recent_.size() > 3) recent_.erase(recent_.begin());
+    return out;
 }
 
 std::string Picker::group(const std::vector<std::string> &pool, int n, const Progress *progress) {
-    std::string out, last;
-    for (int i = 0; i < n; ++i) {
-        last = pick(pool, progress, last);
-        out += last;
+    std::string out;
+    for (int i = 0; i < n; ++i) out += pick(pool, progress);
+    return out;
+}
+
+void SessionTracker::record(const std::string &symbol, bool correct) {
+    auto &s = stats_[symbol];
+    ++s.attempts;
+    if (correct) ++s.correct;
+}
+
+std::vector<std::string> SessionTracker::struggling(int min_misses, double below, size_t max) const {
+    std::vector<std::pair<int, std::string>> v;
+    for (const auto &[sym, s] : stats_) {
+        const int misses = s.attempts - s.correct;
+        if (misses >= min_misses && s.accuracy() < below) v.push_back({misses, sym});
+    }
+    std::stable_sort(v.begin(), v.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    std::vector<std::string> out;
+    for (const auto &p : v) {
+        if (out.size() >= max) break;
+        out.push_back(p.second);
     }
     return out;
+}
+
+std::vector<std::string> weak_symbols(const Progress &progress, const std::vector<std::string> &pool, size_t max) {
+    std::vector<std::pair<double, std::string>> v;
+    for (const auto &sym : pool) {
+        const CharStat *s = progress.get(sym);
+        if (!s || s->attempts < 5) continue;
+        if (s->accuracy() < 0.85 || s->avg_ms > 1500.0) v.push_back({pick_weight(s), sym});
+    }
+    std::stable_sort(v.begin(), v.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    std::vector<std::string> out;
+    for (const auto &p : v) {
+        if (out.size() >= max) break;
+        out.push_back(p.second);
+    }
+    return out;
+}
+
+std::vector<std::string> focus_pool(std::vector<std::string> weak, const std::vector<std::string> &fallback,
+                                    const Progress &progress) {
+    if (weak.size() >= 2) return weak;
+    std::vector<std::pair<double, std::string>> others;
+    for (const auto &sym : fallback) {
+        if (std::find(weak.begin(), weak.end(), sym) == weak.end()) others.push_back({pick_weight(progress.get(sym)), sym});
+    }
+    std::stable_sort(others.begin(), others.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    for (const auto &o : others) {
+        if (weak.size() >= 2) break;
+        weak.push_back(o.second);
+    }
+    return weak;
 }
 
 bool koch_lesson_passed(const SessionScore &s, int pass_percent, int min_attempts) {

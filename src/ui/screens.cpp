@@ -78,7 +78,7 @@ public:
             case platform::K_UP: select(sel_ - 1); return true;
             case platform::K_DOWN: select(sel_ + 1); return true;
             case platform::K_ENTER:
-                if (items_[sel_].open) app->push(items_[sel_].open());
+                if (!items_.empty() && items_[sel_].open) app->push(items_[sel_].open());
                 return true;
             default: break;
         }
@@ -94,7 +94,7 @@ public:
         return false;
     }
 
-private:
+protected:
     void select(int i) {
         if (items_.empty()) return;
         sel_ = std::clamp(i, 0, static_cast<int>(items_.size()) - 1);
@@ -243,6 +243,15 @@ std::vector<Setting> all_settings() {
     v.push_back(num("Repeat on miss", &Settings::repeat_on_miss, 1, "x"));
     v.push_back(num("Koch pass mark", &Settings::koch_pass_percent, 5, "%"));
     v.push_back(flag("Show character", &Settings::show_character));
+    v.push_back(num("New char: plays", &Settings::intro_repeats, 1, "x"));
+    v.push_back({"New char: pause",
+                 [](const Settings &s) {
+                     char b[16];
+                     snprintf(b, sizeof(b), "%.1f s", s.intro_pause_tenths / 10.0);
+                     return std::string(b);
+                 },
+                 [](Settings &s, int d) { s.intro_pause_tenths += d * 5; }});
+    v.push_back(flag("Focus review", &Settings::focus_review));
     v.push_back(flag("Debug logging", &Settings::debug_logging));
     v.push_back({"Speak answers", [](const Settings &s) { return std::string(morse::to_string(s.speech)); },
                  [](Settings &s, int d) {
@@ -494,6 +503,66 @@ void free_keying_append(Screen *s, const std::string &text) {
     if (auto *f = dynamic_cast<FreeKeyingScreen *>(s)) f->append(text);
 }
 
+namespace {
+
+// Drills for the characters in app->focus(). With `from_progress`, works
+// them out from long-term progress first.
+class FocusMenuScreen : public MenuScreen {
+public:
+    explicit FocusMenuScreen(bool from_progress) : MenuScreen("Focus", {}), from_progress_(from_progress) {}
+
+    std::string title() const override { return "Focus: " + names_; }
+
+    void build(lv_obj_t *c) override {
+        if (from_progress_ && !computed_) {
+            computed_ = true;
+            auto pool = app->koch_pool();
+            auto weak = morse::weak_symbols(app->progress(), pool);
+            if (weak.empty()) {
+                // Nothing weak in the lesson yet; look at everything tried.
+                std::vector<std::string> all;
+                for (const auto &[sym, st] : app->progress().all()) all.push_back(sym);
+                weak = morse::weak_symbols(app->progress(), all);
+            }
+            if (weak.empty()) {
+                lv_obj_t *t = label(c, "No weak letters yet", font::large(), color::text());
+                lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 24);
+                lv_obj_t *d = label(c,
+                                    "Letters you miss or are slow on show up here after a few drills. "
+                                    "Try Hear and press.",
+                                    font::body(), color::muted());
+                lv_label_set_long_mode(d, LV_LABEL_LONG_WRAP);
+                lv_obj_set_width(d, 280);
+                lv_obj_set_style_text_align(d, LV_TEXT_ALIGN_CENTER, 0);
+                lv_obj_align(d, LV_ALIGN_TOP_MID, 0, 60);
+                return;
+            }
+            app->set_focus(morse::focus_pool(weak, pool, app->progress()));
+        }
+        names_.clear();
+        for (const auto &s : app->focus()) names_ += (names_.empty() ? "" : " ") + s;
+        auto drill = [](DrillMode m) { return [m] { return make_drill_screen(m, Pool::Focus); }; };
+        items_ = {
+            {"Hear and press", "keyboard", drill(DrillMode::HearPress)},
+            {"Copy groups", "type", [] { return make_copy_screen(Pool::Focus); }},
+            {"Hear and key", "paddle", drill(DrillMode::HearKey)},
+            {"Send practice", "paddle", drill(DrillMode::Send)},
+        };
+        MenuScreen::build(c);
+        app->refresh_status();
+    }
+
+private:
+    bool from_progress_;
+    bool computed_ = false;
+    std::string names_;
+};
+
+}  // namespace
+
+std::unique_ptr<Screen> make_focus_menu() { return std::make_unique<FocusMenuScreen>(false); }
+std::unique_ptr<Screen> make_focus_from_progress() { return std::make_unique<FocusMenuScreen>(true); }
+
 std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
     std::vector<MenuItem> items;
     std::string name;
@@ -505,6 +574,7 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
             {"New character", "", drill(DrillMode::NewChar, Pool::Koch)},
             {"Hear and press", "keyboard", drill(DrillMode::HearPress, Pool::Koch)},
             {"Hear and key", "paddle", drill(DrillMode::HearKey, Pool::Koch)},
+            {"Focus on weak letters", "", [] { return make_focus_from_progress(); }},
             {"Progress", "", [] { return make_progress_screen(); }},
         };
     } else if (which == "practice") {

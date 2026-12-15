@@ -77,6 +77,8 @@ void Settings::sanitize() {
     volume = std::clamp(volume, 0, 100);
     answer_timeout_s = std::clamp(answer_timeout_s, 0, 10);
     repeat_on_miss = std::clamp(repeat_on_miss, 0, 3);
+    intro_repeats = std::clamp(intro_repeats, 1, 10);
+    intro_pause_tenths = std::clamp(intro_pause_tenths, 5, 80);
     koch_pass_percent = std::clamp(koch_pass_percent, 70, 100);
     koch_lesson = std::clamp(koch_lesson, 2, 60);
     keyboard_keying = std::clamp(keyboard_keying, 0, 3);
@@ -105,6 +107,9 @@ std::string Settings::to_json() const {
       << "  \"koch_pass_percent\": " << koch_pass_percent << ",\n"
       << "  \"koch_lesson\": " << koch_lesson << ",\n"
       << "  \"show_character\": " << (show_character ? 1 : 0) << ",\n"
+      << "  \"intro_repeats\": " << intro_repeats << ",\n"
+      << "  \"intro_pause_tenths\": " << intro_pause_tenths << ",\n"
+      << "  \"focus_review\": " << (focus_review ? 1 : 0) << ",\n"
       << "  \"speech\": " << static_cast<int>(speech) << "\n"
       << "}\n";
     return o.str();
@@ -175,6 +180,9 @@ bool Settings::from_json(const std::string &json) {
     get("koch_pass_percent", koch_pass_percent);
     get("koch_lesson", koch_lesson);
     getb("show_character", show_character);
+    get("intro_repeats", intro_repeats);
+    get("intro_pause_tenths", intro_pause_tenths);
+    getb("focus_review", focus_review);
     get("speech", speech_i);
     spacing = spacing_i == 1 ? SpacingStyle::Wordsworth : SpacingStyle::Farnsworth;
     keyer = static_cast<KeyerMode>(std::clamp(keyer_i, 0, 3));

@@ -365,16 +365,47 @@ static void test_trainer() {
     std::map<std::string, int> counts;
     for (int i = 0; i < 2000; ++i) counts[pk.pick({"K", "M"}, &p)]++;
     CHECK(counts["M"] > counts["K"] * 2);
-    // Avoids immediate repeats.
-    int repeats = 0;
-    std::string last;
-    for (int i = 0; i < 1000; ++i) {
-        std::string c = pk.pick({"K", "M", "U"}, nullptr, last);
-        if (c == last) ++repeats;
-        last = c;
+    // Uniform: even counts, random order (not alternating), runs of at most 3.
+    {
+        Picker u(7);
+        std::map<std::string, int> c2;
+        std::string prev;
+        int run = 0, max_run = 0, switches = 0;
+        for (int i = 0; i < 1000; ++i) {
+            std::string c = u.pick({"K", "M"}, nullptr);
+            c2[c]++;
+            if (c == prev) {
+                ++run;
+            } else {
+                run = 1;
+                if (!prev.empty()) ++switches;
+            }
+            max_run = std::max(max_run, run);
+            prev = c;
+        }
+        CHECK(std::abs(c2["K"] - c2["M"]) <= 4);
+        CHECK(max_run <= 3);
+        CHECK(max_run >= 2);
+        CHECK(switches < 900);  // strict alternation would be 999
     }
-    CHECK(repeats < 100);
     CHECK(pk.group({"K", "M"}, 5, nullptr).size() == 5);
+
+    // Focus review: who is struggling this session, and long term.
+    {
+        SessionTracker t;
+        for (int i = 0; i < 5; ++i) t.record("K", true);
+        t.record("M", false);
+        t.record("M", true);
+        CHECK(t.struggling().empty());
+        t.record("M", false);
+        t.record("U", false);
+        auto s = t.struggling();
+        CHECK(s.size() == 1 && s[0] == "M");
+        auto w = weak_symbols(p, {"K", "M", "U"});
+        CHECK(w.size() == 1 && w[0] == "M");
+        auto f = focus_pool(w, {"K", "M", "U"}, p);
+        CHECK(f.size() == 2 && f[0] == "M" && f[1] == "U");  // U is new, so weaker than K
+    }
 
     // Save and load.
     const std::string path = "/tmp/cm_test_progress.txt";

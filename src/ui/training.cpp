@@ -100,6 +100,18 @@ public:
 
     bool on_key(const KeyEvent &ev) override {
         const uint32_t now = App::millis();
+        if (!focus_offer_.empty() && (ev.key == platform::K_TAB || ev.key == platform::K_ENTER)) {
+            auto offer = std::move(focus_offer_);
+            focus_offer_.clear();
+            if (ev.key == platform::K_ENTER) {
+                app->set_focus(morse::focus_pool(offer, pool_, app->progress()));
+                app->push(make_focus_menu());
+            } else {
+                set_status("");
+                next();
+            }
+            return true;
+        }
         if (ev.key == platform::K_TAB) {
             if (lesson_passed_) {
                 lesson_passed_ = false;  // keep going on this lesson
@@ -213,17 +225,20 @@ public:
                     break;
                 }
                 if (!feedback_until_) feedback_until_ = now + (last_ok_ ? 500 : 900);
-                if (now >= feedback_until_ && !lesson_passed_) next();
+                if (now >= feedback_until_ && !lesson_passed_ && focus_offer_.empty()) next();
                 break;
 
             case State::Intro:
                 if (eng.playing()) break;
                 if (intro_left_ > 0) {
                     --intro_left_;
+                    // A pause before each play (after the first) so the
+                    // character can sink in. Adjustable in Settings.
+                    if (!intro_first_) eng.play_silence(app->settings().intro_pause_tenths * 100);
+                    intro_first_ = false;
                     play_item();
-                    eng.play_silence(250);
+                    eng.play_silence(600);
                     app->speak(item_, true);
-                    eng.play_silence(700);
                 } else {
                     set_status("Enter to drill it");
                 }
@@ -247,6 +262,7 @@ private:
                 break;
             case Pool::Common: pool_ = app->common_words(); break;
             case Pool::Ham: pool_ = app->ham_words(); break;
+            case Pool::Focus: pool_ = app->focus(); break;
         }
         if (pool_.empty()) pool_ = {"E", "T"};
         words_ = pool_kind_ == Pool::Common || pool_kind_ == Pool::Ham;
@@ -255,6 +271,8 @@ private:
             info = "Lesson " + std::to_string(app->settings().koch_lesson) + ": " + join(pool_, " ");
         } else if (pool_kind_ == Pool::Letters) {
             info = "Letters and numbers";
+        } else if (pool_kind_ == Pool::Focus) {
+            info = "Focus: " + join(pool_, " ");
         } else {
             info = pool_kind_ == Pool::Common ? "Common words" : "Ham words and Q codes";
         }
@@ -263,12 +281,13 @@ private:
     }
 
     // Adaptive picking for characters; words are uniform.
-    std::string pick() { return app->picker().pick(pool_, words_ ? nullptr : &app->progress(), item_); }
+    std::string pick() { return app->picker().pick(pool_, words_ ? nullptr : &app->progress()); }
 
     void start_intro() {
         item_ = pool_.back();  // the newest Koch character
         state_ = State::Intro;
-        intro_left_ = 3;
+        intro_left_ = app->settings().intro_repeats;
+        intro_first_ = true;
         lv_label_set_text(big_, item_.c_str());
         lv_obj_set_style_text_color(big_, color::accent(), 0);
         lv_label_set_text(result_, pattern_text(item_).c_str());
@@ -360,6 +379,7 @@ private:
         if (!words_) {
             app->progress().record(item_, ok, ms);
             app->save_progress();
+            session_.record(item_, ok);
         }
         morse::log::debug_line("drill %s: %s given '%s' %s %u ms", title().c_str(), item_.c_str(), given.c_str(),
                                ok ? "ok" : "miss", ms);
@@ -400,6 +420,16 @@ private:
             app->settings().koch_lesson < static_cast<int>(morse::koch_lcwo().chars.size())) {
             lesson_passed_ = true;
             set_status("Lesson passed!  Enter: next lesson   Tab: keep going");
+        } else if (!words_ && pool_kind_ != Pool::Focus && app->settings().focus_review && score_.attempts % 10 == 0 &&
+                   (mode_ == DrillMode::HearPress || mode_ == DrillMode::HearKey || mode_ == DrillMode::Send)) {
+            // Every ten answers, offer a focus lesson on anything missed
+            // repeatedly this session.
+            auto weak = session_.struggling();
+            if (!weak.empty()) {
+                session_.clear();
+                focus_offer_ = weak;
+                set_status(("Trouble with " + join(weak, " ") + ".  Enter: focus  Tab: go on").c_str());
+            }
         }
     }
 
@@ -430,6 +460,9 @@ private:
     State state_ = State::Playing;
     uint32_t answer_from_ = 0, feedback_until_ = 0;
     int intro_left_ = 0;
+    bool intro_first_ = true;
+    morse::SessionTracker session_;
+    std::vector<std::string> focus_offer_;
     int replays_left_ = 1;
     bool last_ok_ = false;
     bool paused_ = false;
@@ -443,7 +476,8 @@ private:
 // check.
 class CopyScreen : public Screen {
 public:
-    std::string title() const override { return "Copy practice"; }
+    explicit CopyScreen(Pool pool) : pool_kind_(pool) {}
+    std::string title() const override { return pool_kind_ == Pool::Focus ? "Focus copy" : "Copy practice"; }
     bool wants_text() const override { return true; }
     std::string hints() const override { return "Type it  Enter check/next  Tab replay  Esc"; }
 
@@ -460,18 +494,35 @@ public:
         lv_obj_set_style_pad_column(result_, 6, 0);
         status_ = label(c, "", font::small(), color::muted());
         lv_obj_align(status_, LV_ALIGN_BOTTOM_MID, 0, -4);
-        pool_ = app->koch_pool();
-        lv_label_set_text(info_, ("Lesson " + std::to_string(app->settings().koch_lesson) + ", groups of 5").c_str());
+        if (pool_kind_ == Pool::Focus) {
+            pool_ = app->focus();
+            lv_label_set_text(info_, ("Focus: " + join(pool_, " ") + ", groups of 5").c_str());
+        } else {
+            pool_ = app->koch_pool();
+            lv_label_set_text(info_, ("Lesson " + std::to_string(app->settings().koch_lesson) + ", groups of 5").c_str());
+        }
+        if (pool_.empty()) pool_ = {"E", "T"};
         next();
     }
 
     bool on_key(const KeyEvent &ev) override {
         if (ev.key == platform::K_TAB) {
+            if (!focus_offer_.empty()) {
+                focus_offer_.clear();
+                next();
+                return true;
+            }
             app->engine().stop_playback();
             app->engine().play_text(group_);
             return true;
         }
         if (ev.key == platform::K_ENTER) {
+            if (!focus_offer_.empty()) {
+                app->set_focus(morse::focus_pool(focus_offer_, pool_, app->progress()));
+                focus_offer_.clear();
+                app->push(make_focus_menu());
+                return true;
+            }
             if (checked_) {
                 next();
             } else {
@@ -515,6 +566,7 @@ private:
             label(result_, sent_[i].c_str(), font::xlarge(), ok[i] ? color::good() : color::bad());
             if (ok[i]) ++right;
             app->progress().record(sent_[i], ok[i], 0);
+            session_.record(sent_[i], ok[i]);
         }
         app->save_progress();
         total_ += static_cast<int>(sent_.size());
@@ -523,12 +575,24 @@ private:
         std::snprintf(buf, sizeof(buf), "%d/%d  %d%%", correct_, total_, total_ ? 100 * correct_ / total_ : 0);
         lv_label_set_text(score_, buf);
         lv_label_set_text(status_, right == 5 ? "All five. Enter for the next group" : "Enter for the next group");
+        ++groups_;
+        if (pool_kind_ != Pool::Focus && app->settings().focus_review && groups_ % 4 == 0) {
+            auto weak = session_.struggling();
+            if (!weak.empty()) {
+                session_.clear();
+                focus_offer_ = weak;
+                lv_label_set_text(status_, ("Trouble with " + join(weak, " ") + ".  Enter: focus  Tab: go on").c_str());
+            }
+        }
     }
 
     std::vector<std::string> pool_, sent_;
     std::string group_, typed_text_;
     bool checked_ = false;
-    int total_ = 0, correct_ = 0;
+    int total_ = 0, correct_ = 0, groups_ = 0;
+    Pool pool_kind_;
+    morse::SessionTracker session_;
+    std::vector<std::string> focus_offer_;
     lv_obj_t *info_ = nullptr, *score_ = nullptr, *typed_ = nullptr, *result_ = nullptr, *status_ = nullptr;
 };
 
@@ -669,7 +733,7 @@ std::unique_ptr<Screen> make_drill_screen(DrillMode mode, Pool pool) {
     auto s = std::make_unique<DrillScreen>(mode, pool);
     return s;
 }
-std::unique_ptr<Screen> make_copy_screen() { return std::make_unique<CopyScreen>(); }
+std::unique_ptr<Screen> make_copy_screen(Pool pool) { return std::make_unique<CopyScreen>(pool); }
 std::unique_ptr<Screen> make_lesson_picker() { return std::make_unique<LessonPicker>(); }
 std::unique_ptr<Screen> make_progress_screen() { return std::make_unique<ProgressScreen>(); }
 

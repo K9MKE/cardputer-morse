@@ -44,6 +44,12 @@ struct Settings {
     int koch_pass_percent = 90;
     int koch_lesson = 2;  // number of characters unlocked
     bool show_character = true;
+    // New character intro: how many times it plays, and the pause between
+    // plays, in tenths of a second.
+    int intro_repeats = 3;
+    int intro_pause_tenths = 25;
+    // Offer a focus lesson on characters you are missing during drills.
+    bool focus_review = true;
 
     // Speech
     SpeechStyle speech = SpeechStyle::Phonetic;

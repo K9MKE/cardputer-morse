@@ -38,14 +38,15 @@ private:
 // new, often missed, or slow to recognise.
 double pick_weight(const CharStat *s);
 
+// Draws from a shuffled bag so every item comes up about equally often
+// (or in proportion to its adaptive weight), in random order. Repeats can
+// happen, as in real copy, but never more than three in a row.
 class Picker {
 public:
     explicit Picker(unsigned seed = std::random_device{}()) : rng_(seed) {}
 
-    // Choose from `pool`, weighted by `progress` (adaptive) or uniformly.
-    // Avoids repeating `avoid` when the pool has other choices.
-    std::string pick(const std::vector<std::string> &pool, const Progress *progress,
-                     const std::string &avoid = "");
+    // Next item from `pool`, weighted by `progress` (adaptive) or uniform.
+    std::string pick(const std::vector<std::string> &pool, const Progress *progress);
 
     // A random group of `n` symbols from `pool`.
     std::string group(const std::vector<std::string> &pool, int n, const Progress *progress);
@@ -53,7 +54,12 @@ public:
     std::mt19937 &rng() { return rng_; }
 
 private:
+    void refill(const std::vector<std::string> &pool, const Progress *progress);
+
     std::mt19937 rng_;
+    std::vector<std::string> bag_pool_;  // the pool the bag was filled from
+    std::vector<std::string> bag_;
+    std::vector<std::string> recent_;    // last few picks
 };
 
 // Score for one session.
@@ -72,6 +78,32 @@ struct SessionScore {
     int percent() const { return attempts ? (100 * correct + attempts / 2) / attempts : 0; }
     double avg_ms() const { return correct ? total_ms / correct : 0.0; }
 };
+
+// Per-character results within one session, for spotting the characters
+// someone is struggling with right now.
+class SessionTracker {
+public:
+    void record(const std::string &symbol, bool correct);
+    // Characters with at least `min_misses` misses and session accuracy
+    // below `below`, most missed first, at most `max`.
+    std::vector<std::string> struggling(int min_misses = 2, double below = 0.8, size_t max = 4) const;
+    // Forget the misses so the same offer is not made again at once.
+    void clear() { stats_.clear(); }
+
+private:
+    std::map<std::string, CharStat> stats_;
+};
+
+// Characters from `pool` that long-term progress marks as weak (missed
+// often or slow), weakest first, at most `max`.
+std::vector<std::string> weak_symbols(const Progress &progress, const std::vector<std::string> &pool,
+                                      size_t max = 4);
+
+// The pool for a focus lesson: the weak characters, topped up to at least
+// two with the weakest others from `fallback` so there is something to
+// tell apart.
+std::vector<std::string> focus_pool(std::vector<std::string> weak, const std::vector<std::string> &fallback,
+                                    const Progress &progress);
 
 // True once a Koch session has enough answers at the pass mark to move on.
 bool koch_lesson_passed(const SessionScore &s, int pass_percent, int min_attempts = 25);

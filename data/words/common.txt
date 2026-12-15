@@ -1,5 +1,5 @@
 # The 100 most common English words, for head copy and word drills.
-THE
+THE|thee
 OF
 AND
 TO
