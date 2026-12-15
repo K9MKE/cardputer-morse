@@ -41,6 +41,10 @@ std::string fill(const std::string &tmpl, const Station &st, const MyStation &me
 // cut numbers (T for 0, N for 9) in numbers. One flag per field.
 std::vector<bool> check_copy(const ExchangeType &type, const Station &st, const std::string &typed);
 
+// Random pieces, for other practice that needs them.
+std::string random_us_call(std::mt19937 &rng);
+std::string random_state(std::mt19937 &rng);
+
 // Words that match, for sent text against what was expected (both in any
 // case): number right out of total.
 int count_matching_words(const std::string &expected, const std::string &sent, int *total);

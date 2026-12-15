@@ -4,6 +4,7 @@
 #include <dirent.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -162,7 +163,7 @@ void App::refresh_status() {
         out[0] = '\0';
     }
     // Compact, so the title on the left has room.
-    std::snprintf(buf, sizeof(buf), "%d/%d WPM  %d Hz%s%s%s", settings_.char_wpm,
+    std::snprintf(buf, sizeof(buf), "%s%d/%d WPM  %d Hz%s%s%s", fn_shown_ ? "Fn  " : "", settings_.char_wpm,
                   std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, out[0] ? "  " : "", out,
                   batt);
     lv_label_set_text(status_right_, buf);
@@ -186,8 +187,9 @@ void App::handle_key(const KeyEvent &in) {
     Screen *s = top();
 
     // Speed shortcuts work everywhere. Fn+Q and Fn+W: character speed down
-    // and up; Fn+E and Fn+R: effective (Farnsworth) speed. The bracket
-    // keys do the same, but on the CardputerZero they need Sym.
+    // and up; Fn+E and Fn+R: effective (Farnsworth) speed. On the
+    // CardputerZero, Fn is tapped (sticky), then the letter. The bracket
+    // keys do the same, but there they need Sym.
     {
         int *field = nullptr, step = 0;
         const int k = ev.key;
@@ -201,6 +203,11 @@ void App::handle_key(const KeyEvent &in) {
             if (k == ']') { field = &settings_.char_wpm; step = 1; }
             if (k == '{') { field = &settings_.effective_wpm; step = -1; }
             if (k == '}') { field = &settings_.effective_wpm; step = 1; }
+            // Outside typing, - and = need no modifier at all.
+            if (s && !s->wants_text()) {
+                if (k == '-') { field = &settings_.char_wpm; step = -1; }
+                if (k == '=') { field = &settings_.char_wpm; step = 1; }
+            }
         }
         if (field) {
             *field += step;
@@ -309,18 +316,22 @@ void App::update_esc_hold() {
     if (held >= 3300) quit_ = true;
 }
 
-bool App::route_audio(const std::string &addr) {
+bool App::route_audio(const std::string &addr, const morse::BtConnectResult &route) {
     if (!audio_out_) return false;
-    bool ok;
+    bool ok = false;
     if (addr.empty()) {
         ok = audio_out_->switch_to("", "Speaker");
-    } else {
-        // BlueALSA first (plain ALSA systems), then PulseAudio or PipeWire,
-        // which send "pulse" to the headphones once they connect.
-        ok = audio_out_->switch_to("bluealsa:DEV=" + addr + ",PROFILE=a2dp", "Bluetooth") ||
-             audio_out_->switch_to("pulse", "Bluetooth");
+    } else if (route.route == "bluealsa" && morse::valid_bt_addr(addr)) {
+        ok = audio_out_->switch_to("bluealsa:DEV=" + addr + ",PROFILE=a2dp", "Bluetooth");
+    } else if (route.route == "pulse" && !route.sink.empty()) {
+        // The sink name was checked to hold only safe characters.
+        const std::string cmd = "pactl set-default-sink '" + route.sink + "' >/dev/null 2>&1";
+        if (std::system(cmd.c_str()) == 0) {
+            ok = audio_out_->switch_to("pulse", "Bluetooth") || audio_out_->switch_to("default", "Bluetooth");
+        }
     }
-    morse::log::info("audio: route to %s: %s", addr.empty() ? "speaker" : addr.c_str(), ok ? "ok" : "failed");
+    morse::log::info("audio: route to %s (%s): %s", addr.empty() ? "speaker" : addr.c_str(),
+                     route.route.empty() ? "-" : route.route.c_str(), ok ? "ok" : "failed");
     audio_name_ = audio_out_->name();
     refresh_status();
     return ok;
@@ -335,9 +346,15 @@ void App::reconnect_bluetooth() {
 void App::tick() {
     const uint32_t now = millis();
     update_esc_hold();
+    if (keys_ && keys_->fn_pending() != fn_shown_) {
+        fn_shown_ = !fn_shown_;
+        refresh_status();
+    }
     if (bt_job_.finished()) {
-        if (bt_job_.output().find("OK") != std::string::npos) {
-            route_audio(settings_.bt_addr);
+        const auto r = morse::parse_bt_connect(bt_job_.output());
+        if (!r.detail.empty()) morse::log::info("bluetooth: %s", r.detail.c_str());
+        if (r.connected && !r.route.empty()) {
+            route_audio(settings_.bt_addr, r);
         } else {
             morse::log::info("bluetooth: %s not in reach, using the speaker", settings_.bt_addr.c_str());
         }

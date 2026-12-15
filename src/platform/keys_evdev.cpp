@@ -90,8 +90,24 @@ public:
         if (fd_ < 0) return false;
         input_event ev;
         while (read(fd_, &ev, sizeof(ev)) == static_cast<ssize_t>(sizeof(ev))) {
+            // The CardputerZero keyboard reports Fn and Sym taps only as
+            // scan codes 66 and 67 (no key event); its Fn is sticky, so a
+            // tap applies to the next key.
+            if (ev.type == EV_MSC && ev.code == MSC_SCAN) {
+                morse::log::debug_line("scan %d", ev.value);
+                if (ev.value == 66) {
+                    fn_latch_ = true;
+                    latch_ms_ = now_ms();
+                } else if (ev.value == 67) {
+                    sym_latch_ = true;
+                    latch_ms_ = now_ms();
+                }
+                continue;
+            }
             if (ev.type != EV_KEY) continue;
             morse::log::debug_line("key code %d value %d", ev.code, ev.value);
+            // A latch left unused for 5 s is dropped.
+            if ((fn_latch_ || sym_latch_) && now_ms() - latch_ms_ > 5000) fn_latch_ = sym_latch_ = false;
             const bool down = ev.value != 0;  // 1 press, 2 auto-repeat
             if (ev.code == KEY_ESC || ev.code == KEY_GRAVE) {
                 if (ev.value == 0) {
@@ -107,7 +123,8 @@ public:
                     continue;
                 default: break;
             }
-            if (!fn_) {
+            const bool fn = fn_ || fn_latch_;
+            if (!fn) {
                 // Keying keys: track press and release, ignore auto-repeat.
                 const bool saved = shift_;
                 shift_ = false;
@@ -119,16 +136,32 @@ public:
                 }
             }
             if (!down) continue;
+            const bool held_fn = fn_;
+            fn_ = fn;
             int k = translate(ev.code);
+            if (sym_latch_ && !fn) k = sym_translate(ev.code, k);
+            fn_ = held_fn;
             if (k == K_NONE) continue;
+            if (ev.value == 1) fn_latch_ = sym_latch_ = false;
             out.key = k;
-            out.fn = fn_;
+            out.fn = fn;
             return true;
         }
         return false;
     }
 
+    bool fn_pending() const override { return fn_latch_ || sym_latch_; }
+
 private:
+    // Sym layer for the keys the app uses (speed brackets).
+    static int sym_translate(int code, int k) {
+        switch (code) {
+            case KEY_LEFTBRACE: return '{';
+            case KEY_RIGHTBRACE: return '}';
+            default: return k;
+        }
+    }
+
     int translate(int code) const {
         // Fn plus ; , . / are the arrow keys on the Cardputer layout, in
         // case the keyboard driver does not translate them itself.
@@ -184,6 +217,8 @@ private:
     int fd_ = -1;
     bool shift_ = false;
     bool fn_ = false;
+    bool fn_latch_ = false, sym_latch_ = false;
+    uint32_t latch_ms_ = 0;
     uint32_t esc_since_ = 0;
     static uint32_t now_ms() {
         timespec ts;

@@ -19,7 +19,7 @@ namespace {
 class BluetoothScreen : public Screen {
 public:
     std::string title() const override { return "Bluetooth audio"; }
-    std::string hints() const override { return "Enter use/stop  Tab scan  Del forget  Esc"; }
+    std::string hints() const override { return "Enter use/stop  Tab scan  I install  Del forget"; }
 
     void build(lv_obj_t *c) override {
         list_ = box(c, 0, 0, kScreenW, kContentH - 30);
@@ -48,6 +48,12 @@ public:
                 if (!job_.busy()) run(morse::bt_scan_script(10), Job::List, "Scanning for 10 s. Put the headphones in pairing mode.");
                 return true;
             case platform::K_ENTER: activate(); return true;
+            case 'I':
+                if (!job_.busy()) {
+                    run(morse::bt_install_script(), Job::Install,
+                        "Installing Bluetooth audio (BlueALSA). Needs Wi-Fi; about a minute...");
+                }
+                return true;
             case platform::K_BACKSPACE:
                 if (job_.busy() || sel_ < 1 || sel_ >= n) return true;
                 target_ = devices_[sel_ - 1].addr;
@@ -61,14 +67,19 @@ public:
     void tick() override {
         if (!job_.finished()) return;
         const std::string &out = job_.output();
-        const bool ok = out.find("OK") != std::string::npos;
+        const bool ok = out.find("\nOK") != std::string::npos || out.rfind("OK", 0) == 0;
         switch (job_kind_) {
             case Job::List: {
                 bool missing = false;
                 devices_ = morse::parse_bt_status(out, &missing);
+                support_ = morse::parse_bt_support(out);
+                morse::log::info("bluetooth: bluez %d, bluealsa %d (installed %d), pulse %d", support_.bluez,
+                                 support_.bluealsa, support_.installed_bluealsa, support_.pulse);
                 fill();
-                if (missing) {
-                    message("bluetoothctl is not installed. Run: sudo apt install bluez bluez-alsa-utils");
+                if (keep_message_) {
+                    keep_message_ = false;
+                } else if (missing || !support_.ready()) {
+                    message("Bluetooth audio isn't set up on this device yet. Press I to install it (needs Wi-Fi).");
                 } else if (devices_.empty()) {
                     message("No devices yet. Put the headphones in pairing mode and press Tab to scan.");
                 } else {
@@ -76,15 +87,32 @@ public:
                 }
                 break;
             }
-            case Job::Connect:
-                if (!ok) {
-                    message("Could not connect. Is it in pairing mode and close by? Tab to scan again.");
-                } else if (use(target_)) {
-                    message("Playing through Bluetooth. Sidetone lags a little, so key by feel.");
+            case Job::Connect: {
+                const auto r = morse::parse_bt_connect(out);
+                morse::log::info("bluetooth: connect %s: connected %d, route %s %s; %s", target_.c_str(), r.connected,
+                                 r.route.c_str(), r.sink.c_str(), r.detail.c_str());
+                std::string m;
+                if (!r.connected) {
+                    m = "Could not connect. Put the headphones in pairing mode, keep them close, and try again.";
+                } else if (r.route.empty()) {
+                    m = support_.ready() ? "Connected, but the headphones offer no audio link. Turn them off and on, then try again."
+                                         : "Connected, but Bluetooth audio isn't set up. Press I to install it.";
+                } else if (use(target_, r)) {
+                    m = "Playing through Bluetooth. Sidetone lags a little, so key by feel.";
                 } else {
-                    message("Connected, but no Bluetooth audio route. Install bluez-alsa-utils, then try again.");
+                    m = "Connected, but the audio would not open. The log has details.";
                 }
                 run(morse::bt_status_script(), Job::List, "");
+                message(m);
+                keep_message_ = true;
+                break;
+            }
+            case Job::Install:
+                morse::log::info("bluetooth: install: %s", out.c_str());
+                run(morse::bt_status_script(), Job::List, "");
+                message(ok ? "Bluetooth audio installed. Pick your headphones (Tab to scan)."
+                           : "Install failed. Check Wi-Fi, or run: sudo apt install bluez-alsa-utils");
+                keep_message_ = true;
                 break;
             case Job::Disconnect:
             case Job::Forget:
@@ -94,7 +122,7 @@ public:
     }
 
 private:
-    enum class Job { List, Connect, Disconnect, Forget };
+    enum class Job { List, Connect, Disconnect, Forget, Install };
 
     std::string note() const {
         return app->audio_name() == "Bluetooth" ? "Playing through Bluetooth. Sidetone lags a little over Bluetooth."
@@ -162,18 +190,16 @@ private:
             run(morse::bt_disconnect_script(d.addr), Job::Disconnect, "Disconnected. Playing through the speaker.");
             return;
         }
-        if (d.connected) {
-            message(use(d.addr) ? "Playing through Bluetooth. Sidetone lags a little, so key by feel."
-                                : "No Bluetooth audio route. Install bluez-alsa-utils, then try again.");
-            fill();
+        if (!support_.ready()) {
+            message("Bluetooth audio isn't set up on this device yet. Press I to install it (needs Wi-Fi).");
             return;
         }
         run(morse::bt_connect_script(d.addr), Job::Connect, "Connecting to " + d.name + "... (up to 30 s)");
     }
 
     // Route sound and remember the choice for next start.
-    bool use(const std::string &addr) {
-        const bool ok = app->route_audio(addr);
+    bool use(const std::string &addr, const morse::BtConnectResult &route = {}) {
+        const bool ok = app->route_audio(addr, route);
         if (ok || addr.empty()) {
             app->settings().bt_addr = addr;
             app->settings_changed();
@@ -184,6 +210,8 @@ private:
 
     std::vector<morse::BtDevice> devices_;
     morse::AsyncCommand job_;
+    morse::BtSupport support_;
+    bool keep_message_ = false;
     Job job_kind_ = Job::List;
     std::string target_;
     std::vector<lv_obj_t *> rows_;

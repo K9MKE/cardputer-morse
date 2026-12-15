@@ -91,10 +91,11 @@ public:
     void set_key_source(platform::KeySource *k) { keys_ = k; }
     void set_audio_in(platform::AudioIn *a) { audio_in_ = a; }
     void set_audio_out(platform::AudioOut *a) { audio_out_ = a; }
-    // Send sound to Bluetooth headphones at `addr` (already connected), or
+    // Send sound to connected Bluetooth headphones at `addr` along `route`
+    // (from parse_bt_connect: BlueALSA, or a PulseAudio/PipeWire sink), or
     // back to the speaker with an empty addr. Returns false and keeps the
-    // old output if the Bluetooth audio route will not open.
-    bool route_audio(const std::string &addr);
+    // old output if the Bluetooth audio will not open.
+    bool route_audio(const std::string &addr, const morse::BtConnectResult &route = {});
     // Reconnect saved headphones at start-up (in the background).
     void reconnect_bluetooth();
     platform::AudioIn *audio_in() { return audio_in_; }
@@ -143,6 +144,7 @@ private:
     lv_obj_t *esc_box_ = nullptr, *esc_bar_ = nullptr, *esc_lbl_ = nullptr;
     int battery_ = -1;
     bool quit_ = false;
+    bool fn_shown_ = false;  // a tapped Fn is waiting (shown in the status bar)
 };
 
 // Screens (screens.cpp)
@@ -176,6 +178,8 @@ std::unique_ptr<Screen> make_book_search_screen();
 // "pota", or empty for a random type from Settings > Exchanges.
 std::unique_ptr<Screen> make_exchange_screen(bool send, const std::string &type);
 std::unique_ptr<Screen> make_exchange_types_screen();
+// Example POTA contacts to listen to and read along with.
+std::unique_ptr<Screen> make_pota_listen_screen();
 std::unique_ptr<Screen> make_station_screen();
 // Bluetooth headphones (bluetooth.cpp)
 std::unique_ptr<Screen> make_bluetooth_screen();

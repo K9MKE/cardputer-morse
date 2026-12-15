@@ -51,6 +51,8 @@ public:
     // How long Esc has been held down, in ms; 0 while it is up. The
     // CardputerZero launcher closes an app when Esc is held for 3 s.
     virtual uint32_t esc_held_ms() const { return 0; }
+    // True while a tapped Fn or Sym is waiting for the next key.
+    virtual bool fn_pending() const { return false; }
 };
 
 // Keyboard for this build. On desktop, Left and Right Ctrl are also a

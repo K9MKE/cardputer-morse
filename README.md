@@ -5,7 +5,7 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v0.5, training, decoding, news and books, POTA and contest practice.**
+**Status: v0.5.1, training, decoding, news and books, POTA and contest practice.**
 
 ## What works now
 
@@ -48,6 +48,14 @@ An open source Morse code trainer, keyer and decoder for the
 - **Morse + voice:** Morse, then the spoken letter, word or abbreviation, on
   a loop. Lesson characters, A-Z 0-9, common words, or ham words.
 
+- **POTA QSOs, read along:** whole park activations to listen to: a CQ,
+  three to five hunters (some repeats and park-to-parks), then QRT. Each
+  station has its own tone and speed, and the text appears as it plays
+  (Tab hides it for head copy). Activators and parks come from the live
+  POTA spot list when online (`api.pota.app`), and the app keeps up to 500
+  of them, most-spotted first, for offline use. POTA and contest copy are
+  in this menu too.
+
 **News and books in Morse** (Listen menu, needs Wi-Fi, all free with no account)
 - **News in Morse:** ARRL W1AW bulletins (general, propagation, DX), ARRL
   news, and any RSS or Atom feed. Play one story or all of them, W1AW
@@ -83,8 +91,10 @@ An open source Morse code trainer, keyer and decoder for the
 - PARIS timing, Farnsworth and Wordsworth spacing, extra gaps, weight,
   click-free tone. Iambic A/B, Ultimatic and straight keyer, sample-accurate.
 - **Bluetooth headphones** for silent practice: Settings > Bluetooth audio
-  scans, pairs and connects, and the app reconnects them at start. Needs
-  `bluez` and `bluez-alsa-utils` (or PipeWire). Sidetone lags a little over
+  scans, pairs and connects, and the app reconnects them at start. It needs
+  BlueALSA (or PipeWire); if it is missing, press I on that screen to
+  install it (`bluez-alsa-utils`, needs Wi-Fi). The app only switches to
+  Bluetooth once the headphones have a real audio link. Sidetone lags a little over
   Bluetooth, so use the speaker or wired headphones for fast keying.
 - Every setting is adjustable and saved. Spoken answers as letter names,
   phonetics, or off.
@@ -107,15 +117,15 @@ More detail in [ROADMAP.md](ROADMAP.md).
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.5.0/cardputer-morse_0.5.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.5.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.5.1/cardputer-morse_0.5.1-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.5.1-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.5.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.5.0-1_arm64.deb'
+scp cardputer-morse_0.5.1-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.5.1-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -135,8 +145,9 @@ in [docs/wiring.md](docs/wiring.md).
 | Esc (`) | Back |
 | Tab | Replay (training) or clear (free keying) |
 | 1 to 9 | Jump to a menu item |
-| Fn+Q and Fn+W | Character speed down and up, anywhere |
-| Fn+E and Fn+R | Effective (Farnsworth) speed down and up, anywhere |
+| Fn, then Q or W | Character speed down and up, anywhere. Fn is sticky on the CardputerZero: tap it, then the letter ("Fn" shows in the status bar while it waits) |
+| Fn, then E or R | Effective (Farnsworth) speed down and up, anywhere |
+| - and = | Character speed down and up, on screens where you are not typing |
 | [ ] and { } | The same speeds, if you have Sym handy |
 | Fn+A | Mute and unmute |
 | Fn+S and Fn+D | Volume down and up |

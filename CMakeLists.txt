@@ -30,6 +30,7 @@ add_library(morse_core STATIC
     src/core/text_source.cpp
     src/core/exchange.cpp
     src/core/bluetooth.cpp
+    src/core/pota.cpp
     src/core/key_decoder.cpp
     src/core/keyer.cpp
     src/core/koch.cpp

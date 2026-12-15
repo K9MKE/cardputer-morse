@@ -13,6 +13,8 @@
 
 #include "core/exchange.h"
 #include "core/log.h"
+#include "core/pota.h"
+#include "core/text_source.h"
 #include "ui/app.h"
 #include "ui/theme.h"
 
@@ -417,7 +419,167 @@ private:
     int sel_ = 0;
 };
 
+
+// ------------------------------------------------------------ POTA read-along
+// Whole POTA runs to listen to, with the text shown as it plays. Each
+// station has its own tone and speed, as on the air.
+class PotaListenScreen : public Screen {
+public:
+    PotaListenScreen() : rng_(std::random_device{}()) {}
+    std::string title() const override { return "POTA QSOs"; }
+    std::string hints() const override { return "Space pause  Tab hide  Z/C line  Enter next park"; }
+
+    void build(lv_obj_t *c) override {
+        head_ = label(c, "", font::small(), color::muted());
+        lv_label_set_long_mode(head_, LV_LABEL_LONG_DOT);
+        lv_obj_set_width(head_, kScreenW - 16);
+        lv_obj_align(head_, LV_ALIGN_TOP_LEFT, 8, 2);
+        list_ = box(c, 0, 18, kScreenW, kContentH - 18);
+        lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollbar_mode(list_, LV_SCROLLBAR_MODE_OFF);
+        lv_obj_set_style_pad_hor(list_, 8, 0);
+        lv_obj_set_style_pad_row(list_, 1, 0);
+        lv_obj_set_flex_flow(list_, LV_FLEX_FLOW_COLUMN);
+        if (!started_) {
+            started_ = true;
+            store_.load();
+            // Refresh the activator list from the live spots, if online.
+            fetch_.start(morse::pota_spots_url(), 15);
+            new_run();
+        } else {
+            show_lines();
+        }
+    }
+
+    bool on_key(const KeyEvent &ev) override {
+        switch (ev.key) {
+            case ' ':
+                paused_ = !paused_;
+                if (paused_) {
+                    app->engine().stop_playback();
+                } else {
+                    queue_from(std::max(0, current_));
+                }
+                update_head();
+                return true;
+            case platform::K_TAB:
+                hidden_ = !hidden_;
+                show_lines();
+                return true;
+            case platform::K_LEFT:
+                queue_from(std::max(0, current_ - 1));
+                return true;
+            case platform::K_RIGHT:
+                queue_from(std::min(static_cast<int>(run_.size()) - 1, current_ + 1));
+                return true;
+            case platform::K_ENTER:
+                new_run();
+                return true;
+            default: return false;
+        }
+    }
+
+    void tick() override {
+        if (fetch_.finished()) {
+            if (fetch_.ok()) {
+                auto spots = morse::parse_pota_spots(fetch_.body());
+                if (!spots.empty()) {
+                    store_.merge(spots);
+                    store_.save();
+                    morse::log::info("pota: %zu spots, %zu activators kept", spots.size(), store_.all().size());
+                }
+            } else {
+                morse::log::info("pota: spots not fetched: %s", fetch_.error().c_str());
+            }
+            update_head();
+        }
+        if (paused_) return;
+        auto &eng = app->engine();
+        const int m = eng.last_marker();
+        if (m >= 0 && m != current_) {
+            current_ = m;
+            show_lines();
+        }
+        if (!eng.playing() && current_ >= static_cast<int>(run_.size()) - 1) {
+            // A pause between parks, then the next one.
+            if (!gap_until_) gap_until_ = App::millis() + 3000;
+            if (App::millis() >= gap_until_) new_run();
+        }
+    }
+
+private:
+    void new_run() {
+        gap_until_ = 0;
+        paused_ = false;
+        const auto &all = store_.all();
+        live_ = !all.empty();
+        act_ = live_ ? all[std::uniform_int_distribution<size_t>(0, all.size() - 1)(rng_)]
+                     : morse::random_activator(rng_);
+        run_ = morse::make_pota_run(act_, rng_);
+        // Each hunter gets its own tone and speed.
+        voices_.clear();
+        for (int i = 0; i < 8; ++i) {
+            voices_.push_back({i == 0 ? 0 : std::uniform_int_distribution<int>(-150, 200)(rng_),
+                               i == 0 ? 0 : std::uniform_int_distribution<int>(-4, 3)(rng_)});
+        }
+        update_head();
+        queue_from(0);
+    }
+
+    void queue_from(int line) {
+        auto &eng = app->engine();
+        eng.stop_playback();
+        paused_ = false;
+        current_ = line;
+        eng.play_silence(400);
+        for (int i = line; i < static_cast<int>(run_.size()); ++i) {
+            const auto &l = run_[i];
+            const auto &v = voices_[std::min<size_t>(l.who, voices_.size() - 1)];
+            eng.play_marker(i);
+            eng.play_text_as(l.text, v.first, v.second);
+            eng.play_silence(l.who == 0 ? 900 : 700);
+        }
+        show_lines();
+    }
+
+    void update_head() {
+        std::string h = act_.call + " at " + act_.ref;
+        if (!act_.park.empty()) h += " " + act_.park;
+        if (!live_) h += " (made up; online for real parks)";
+        if (paused_) h = "Paused. " + h;
+        lv_label_set_text(head_, h.c_str());
+    }
+
+    void show_lines() {
+        lv_obj_clean(list_);
+        lv_obj_t *cur = nullptr;
+        for (int i = 0; i < static_cast<int>(run_.size()) && i <= std::max(current_, 0); ++i) {
+            const auto &l = run_[i];
+            std::string t = (l.who == 0 ? "A " : "H ") + l.call + ": " + (hidden_ && i == current_ ? "..." : l.text);
+            lv_obj_t *lb = label(list_, t.c_str(), font::body(),
+                                 i == current_ ? color::accent() : (l.who == 0 ? color::text() : color::muted()));
+            lv_label_set_long_mode(lb, LV_LABEL_LONG_WRAP);
+            lv_obj_set_width(lb, kScreenW - 16);
+            if (i == current_) cur = lb;
+        }
+        if (cur) lv_obj_scroll_to_view(cur, LV_ANIM_OFF);
+    }
+
+    std::mt19937 rng_;
+    morse::ActivatorStore store_;
+    morse::AsyncFetch fetch_;
+    morse::Activator act_;
+    std::vector<morse::QsoLine> run_;
+    std::vector<std::pair<int, int>> voices_;  // tone offset Hz, speed offset WPM
+    int current_ = -1;
+    uint32_t gap_until_ = 0;
+    bool started_ = false, paused_ = false, hidden_ = false, live_ = false;
+    lv_obj_t *head_ = nullptr, *list_ = nullptr;
+};
+
 }  // namespace
+
+std::unique_ptr<Screen> make_pota_listen_screen() { return std::make_unique<PotaListenScreen>(); }
 
 std::unique_ptr<Screen> make_exchange_screen(bool send, const std::string &type) {
     return std::make_unique<ExchangeScreen>(send, type);

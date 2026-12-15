@@ -49,7 +49,7 @@ bool valid_bt_addr(const std::string &a) {
 }
 
 std::string bt_status_script() {
-    return "command -v bluetoothctl >/dev/null 2>&1 || { echo BT_MISSING; exit 0; }; "
+    return bt_support_script() + "; command -v bluetoothctl >/dev/null 2>&1 || { echo BT_MISSING; exit 0; }; "
            "bluetoothctl power on >/dev/null 2>&1; "
            "for m in $(bluetoothctl devices 2>/dev/null | awk '/^Device/{print $2}'); do "
            "echo \"== $m\"; bluetoothctl info \"$m\" 2>/dev/null | grep -E 'Name:|Alias:|Paired:|Connected:|Icon:'; "
@@ -65,13 +65,83 @@ std::string bt_scan_script(int seconds) {
 }
 
 std::string bt_connect_script(const std::string &addr) {
-    if (!valid_bt_addr(addr)) return "echo FAIL";
+    if (!valid_bt_addr(addr)) return "echo RESULT FAIL";
+    const std::string a = addr;
+    std::string u = addr;
+    for (auto &c : u) c = c == ':' ? '_' : c;
+    // A device connected before BlueALSA started has no A2DP link:
+    // disconnect it so it comes back with audio.
     return "bluetoothctl power on >/dev/null 2>&1; "
-           "bluetoothctl info " + addr + " | grep -q 'Paired: yes' || "
-           "timeout 25 bluetoothctl --timeout 20 pair " + addr + " >/dev/null 2>&1; "
-           "bluetoothctl trust " + addr + " >/dev/null 2>&1; "
-           "timeout 20 bluetoothctl --timeout 15 connect " + addr + " >/dev/null 2>&1; "
-           "sleep 2; bluetoothctl info " + addr + " | grep -q 'Connected: yes' && echo OK || echo FAIL";
+           "if bluetoothctl info " + a + " | grep -q 'Connected: yes' && command -v bluealsa-aplay >/dev/null 2>&1 && "
+           "! bluealsa-aplay -L 2>/dev/null | grep -qi '" + a + "'; then "
+           "bluetoothctl disconnect " + a + " >/dev/null 2>&1; sleep 2; fi; "
+           "bluetoothctl info " + a + " | grep -q 'Paired: yes' || "
+           "timeout 25 bluetoothctl --timeout 20 pair " + a + " 2>&1 | tail -n 3 | sed 's/^/LOG /'; "
+           "bluetoothctl trust " + a + " >/dev/null 2>&1; "
+           "bluetoothctl info " + a + " | grep -q 'Connected: yes' || "
+           "timeout 20 bluetoothctl --timeout 15 connect " + a + " 2>&1 | tail -n 3 | sed 's/^/LOG /'; "
+           "sleep 3; "
+           "bluetoothctl info " + a + " | grep -q 'Connected: yes' && echo CONNECTED; "
+           "bluealsa-aplay -L 2>/dev/null | grep -qi '" + a + "' && echo ROUTE bluealsa; "
+           "S=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -i 'bluez.*" + u + "' | head -n 1); "
+           "[ -n \"$S\" ] && echo \"ROUTE pulse $S\"; "
+           "echo RESULT";
+}
+
+BtConnectResult parse_bt_connect(const std::string &text) {
+    BtConnectResult r;
+    std::stringstream ss(text);
+    std::string raw;
+    while (std::getline(ss, raw)) {
+        const std::string line = clean_line(raw);
+        if (line == "CONNECTED") {
+            r.connected = true;
+        } else if (line.rfind("ROUTE ", 0) == 0 && r.route.empty()) {
+            std::stringstream ls(line.substr(6));
+            ls >> r.route >> r.sink;
+            if (r.route != "bluealsa" && r.route != "pulse") r.route.clear();
+            // A sink name only of safe characters, as it goes to pactl.
+            if (r.sink.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-:") !=
+                std::string::npos) {
+                r.sink.clear();
+                if (r.route == "pulse") r.route.clear();
+            }
+        } else if (line.rfind("LOG ", 0) == 0) {
+            if (!r.detail.empty()) r.detail += " / ";
+            r.detail += line.substr(4);
+        }
+    }
+    if (!r.connected) r.route.clear();
+    return r;
+}
+
+std::string bt_support_script() {
+    return "command -v bluetoothctl >/dev/null 2>&1 && echo HAVE bluez; "
+           "command -v bluealsa >/dev/null 2>&1 && echo HAVE bluealsa-installed; "
+           "(pgrep -x bluealsa || pgrep -x bluealsad) >/dev/null 2>&1 && echo HAVE bluealsa; "
+           "pactl info >/dev/null 2>&1 && echo HAVE pulse; "
+           "true";
+}
+
+BtSupport parse_bt_support(const std::string &text) {
+    BtSupport s;
+    std::stringstream ss(text);
+    std::string raw;
+    while (std::getline(ss, raw)) {
+        const std::string line = clean_line(raw);
+        if (line == "HAVE bluez") s.bluez = true;
+        if (line == "HAVE bluealsa") s.bluealsa = true;
+        if (line == "HAVE bluealsa-installed") s.installed_bluealsa = true;
+        if (line == "HAVE pulse") s.pulse = true;
+    }
+    return s;
+}
+
+std::string bt_install_script() {
+    return "export DEBIAN_FRONTEND=noninteractive; S=''; [ \"$(id -u)\" = 0 ] || S='sudo -n'; "
+           "{ $S apt-get update -qq && $S apt-get install -y -qq bluez bluez-alsa-utils && "
+           "$S systemctl enable --now bluealsa && sleep 2; } 2>&1 | tail -n 4 | sed 's/^/LOG /'; "
+           "(pgrep -x bluealsa || pgrep -x bluealsad) >/dev/null 2>&1 && echo OK || echo FAIL";
 }
 
 std::string bt_disconnect_script(const std::string &addr) {

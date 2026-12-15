@@ -18,6 +18,7 @@
 #include "core/text_source.h"
 #include "core/exchange.h"
 #include "core/bluetooth.h"
+#include "core/pota.h"
 #include <fstream>
 #include <map>
 #include "core/key_decoder.h"
@@ -580,11 +581,62 @@ static void test_bluetooth() {
     parse_bt_status("BT_MISSING\n", &missing);
     CHECK(missing);
     CHECK(valid_bt_addr("AA:bb:01:02:03:04") && !valid_bt_addr("AA:BB:01:02:03") && !valid_bt_addr("AA;BB:01:02:03:04"));
-    CHECK(bt_connect_script("$(rm -rf /)") == "echo FAIL");
+    CHECK(bt_connect_script("$(rm -rf /)") == "echo RESULT FAIL");
+    auto r = parse_bt_connect("LOG Attempting to connect\nLOG Failed to connect: org.bluez.Error.Failed br-connection-profile-unavailable\nRESULT\n");
+    CHECK(!r.connected && r.route.empty() && r.detail.find("profile-unavailable") != std::string::npos);
+    r = parse_bt_connect("CONNECTED\nROUTE bluealsa\nRESULT\n");
+    CHECK(r.connected && r.route == "bluealsa");
+    r = parse_bt_connect("CONNECTED\nROUTE pulse bluez_output.AA_BB_CC_DD_EE_FF.1\nRESULT\n");
+    CHECK(r.route == "pulse" && r.sink == "bluez_output.AA_BB_CC_DD_EE_FF.1");
+    r = parse_bt_connect("CONNECTED\nROUTE pulse bad';rm\nRESULT\n");
+    CHECK(r.connected && r.route.empty());
+    r = parse_bt_connect("ROUTE bluealsa\nRESULT\n");
+    CHECK(r.route.empty());
+    auto sup = parse_bt_support("HAVE bluez\nHAVE bluealsa-installed\n");
+    CHECK(sup.bluez && sup.installed_bluealsa && !sup.bluealsa && !sup.ready());
+    CHECK(parse_bt_support("HAVE bluez\nHAVE pulse\n").ready());
     AsyncCommand c;
     c.start("echo hello");
     for (int i = 0; i < 200 && !c.finished(); ++i) usleep(10000);
     CHECK(c.output() == "hello\n");
+}
+
+static void test_pota() {
+    using namespace morse;
+    const std::string json =
+        "[{\"spotId\":1,\"activator\":\"w1aw\",\"frequency\":\"14062\",\"mode\":\"CW\",\"reference\":\"US-1234\","
+        "\"name\":\"Example State Park\",\"locationDesc\":\"US-CT\"},"
+        "{\"activator\":\"VE3XYZ\",\"mode\":\"SSB\",\"reference\":\"CA-0001\",\"parkName\":\"Some | Park\","
+        "\"locationDesc\":\"CA-ON\"},"
+        "{\"activator\":\"DL1ABC\",\"mode\":\"CW\",\"reference\":\"DE-0005\",\"name\":\"Wald\",\"locationDesc\":\"DE-BY\"},"
+        "{\"activator\":\"\",\"reference\":\"US-1\"}]";
+    auto spots = parse_pota_spots(json);
+    CHECK(spots.size() == 3);
+    CHECK(spots[0].call == "W1AW" && spots[0].ref == "US-1234" && spots[0].state == "CT" && spots[0].park == "Example State Park");
+    CHECK(spots[1].call == "DL1ABC" && spots[1].state.empty());
+    CHECK(spots[2].state == "ON" && spots[2].park.find('|') == std::string::npos);
+    CHECK(parse_pota_spots("not json").empty());
+
+    ActivatorStore st("/tmp/cm_test_pota/acts.txt");
+    if (std::system("rm -rf /tmp/cm_test_pota") != 0) printf("rm failed\n");
+    st.merge(spots);
+    st.merge({spots[2]});
+    CHECK(st.save());
+    ActivatorStore st2("/tmp/cm_test_pota/acts.txt");
+    st2.load();
+    CHECK(st2.all().size() == 3 && st2.all()[0].call == "VE3XYZ" && st2.all()[0].seen == 2);
+
+    std::mt19937 rng(3);
+    for (int r = 0; r < 50; ++r) {
+        Activator a = r % 2 ? random_activator(rng) : spots[r % 3];
+        auto run = make_pota_run(a, rng);
+        CHECK(run.size() >= 10);
+        CHECK(run.front().text.find(a.call) != std::string::npos && run.front().who == 0);
+        CHECK(run.back().text.find("QRT") != std::string::npos);
+        for (const auto &l : run) {
+            for (const auto &tok : tokenize(l.text)) CHECK(tok == " " || pattern_for(tok) != nullptr);
+        }
+    }
 }
 
 int main() {
@@ -601,6 +653,7 @@ int main() {
     test_text_sources();
     test_exchanges();
     test_bluetooth();
+    test_pota();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
