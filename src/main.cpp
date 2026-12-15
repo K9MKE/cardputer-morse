@@ -3,9 +3,9 @@
 //
 //   cardputer-morse                      run the app
 //   cardputer-morse --snapshot NAME FILE render one screen to a PPM image
-//                                        (home, learn, send, settings,
-//                                        freekey) without a display; used
-//                                        for docs and store screenshots.
+//                                        without a display; used for the
+//                                        user guide and store screenshots.
+//                                        Names: see run_snapshot().
 #include <unistd.h>
 
 #include <csignal>
@@ -65,7 +65,35 @@ int run_snapshot(const std::string &name, const char *path) {
     app.init();
     app.set_paddle_status("Paddle on Grove");
     app.push(ui::make_home_screen());
-    if (name == "learn" || name == "send") app.push(ui::make_menu_screen(name));
+    if (name == "learn" || name == "send" || name == "practice" || name == "listen" || name == "decode") {
+        app.push(ui::make_menu_screen(name));
+    }
+    if (name == "lessons") app.push(ui::make_lesson_picker());
+    if (name == "progress") {
+        // Sample answers, so the table has something to show.
+        const struct { const char *sym; int ok, miss, ms; } demo[] = {
+            {"K", 18, 1, 620}, {"M", 17, 2, 700}, {"U", 12, 4, 980}, {"R", 14, 1, 760}, {"E", 9, 0, 450}};
+        for (const auto &d : demo) {
+            for (int i = 0; i < d.ok; ++i) app.progress().record(d.sym, true, d.ms);
+            for (int i = 0; i < d.miss; ++i) app.progress().record(d.sym, false, d.ms * 2);
+        }
+        app.push(ui::make_progress_screen());
+    }
+    if (name == "copy") app.push(ui::make_copy_screen());
+    if (name == "hearpress") app.push(ui::make_drill_screen(ui::DrillMode::HearPress, ui::Pool::Koch));
+    if (name == "newchar") app.push(ui::make_drill_screen(ui::DrillMode::NewChar, ui::Pool::Koch));
+    if (name == "sendpractice") app.push(ui::make_drill_screen(ui::DrillMode::Send, ui::Pool::Common));
+    if (name == "decodenow") app.push(ui::make_decode_screen());
+    if (name == "potaqso") app.push(ui::make_pota_listen_screen());
+    if (name == "potacopy") app.push(ui::make_exchange_screen(false, "pota"));
+    if (name == "fist") app.push(ui::make_fist_screen());
+    if (name == "qso") app.push(ui::make_qso_sim_screen(true));
+    if (name == "sprint") app.push(ui::make_sprint_screen());
+    if (name == "lists") app.push(ui::make_custom_lists_screen("practice"));
+    if (name == "settingsound") app.push(ui::make_settings_group("Sound"));
+    if (name == "bluetooth") app.push(ui::make_bluetooth_screen());
+    if (name == "station") app.push(ui::make_station_screen());
+    if (name == "exchanges") app.push(ui::make_exchange_types_screen());
     if (name == "settings") app.push(ui::make_settings_screen());
     if (name == "freekey") {
         app.push(ui::make_menu_screen("send"));
