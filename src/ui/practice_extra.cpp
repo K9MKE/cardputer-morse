@@ -97,7 +97,7 @@ private:
             lv_label_set_text(cap_, "");
             lv_label_set_text(tip_, app->settings().keyer == morse::KeyerMode::Straight || app->settings().keyboard_keying == 3
                                         ? "Your real fist: every dit, dah and gap is yours."
-                                        : "Paddles time dits and dahs for you. Keyer mode Straight (Settings > Keyer and keys) shows your own.");
+                                        : "Paddles time dits and dahs for you. For your own timing, set Keyer mode: Straight.");
             return;
         }
         char b[200];
