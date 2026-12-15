@@ -1,0 +1,52 @@
+# Common on-air abbreviations and Q codes. Format: WORD|how it is spoken
+CQ|C Q
+DE|D E
+K|K
+KN|K N
+BK|B K
+TU|T U
+TNX|thanks
+TKS|thanks
+FB|fine business
+OM|old man
+YL|young lady
+XYL|X Y L, wife
+GM|good morning
+GA|good afternoon
+GE|good evening
+GN|good night
+UR|your
+RST|R S T
+QTH|Q T H, location
+QSL|Q S L, confirm
+QRZ|Q R Z, who is calling
+QRM|Q R M, interference
+QRN|Q R N, static
+QSB|Q S B, fading
+QRS|Q R S, send slower
+QRQ|Q R Q, send faster
+QRP|Q R P, low power
+QRT|Q R T, stopping
+QSO|Q S O, contact
+QSY|Q S Y, change frequency
+NAME|name
+RIG|rig
+ANT|antenna
+WX|weather
+HR|here
+ES|and
+PSE|please
+AGN|again
+HW|how
+CPY|copy
+SIG|signal
+PWR|power
+WPM|words per minute
+73|seventy three, best regards
+88|eighty eight, love and kisses
+599|five nine nine
+5NN|five nine nine
+TEST|test
+DX|D X, distance
+SOTA|summits on the air
+POTA|parks on the air

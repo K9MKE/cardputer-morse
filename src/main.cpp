@@ -61,6 +61,7 @@ int run_snapshot(const std::string &name, const char *path) {
     morse::Settings settings;
     morse::AudioEngine engine;
     ui::App app(engine, settings, "");
+    app.load_data("data", "");
     app.init();
     app.set_paddle_status("Paddle on Grove");
     app.push(ui::make_home_screen());
@@ -148,6 +149,7 @@ int main(int argc, char **argv) {
     app.set_audio_name(audio_ok ? audio->name() : "No audio");
     app.set_paddle_status(paddle_status);
     app.set_key_source(keys.get());
+    app.load_data(morse::find_data_dir(), morse::Progress::default_path());
     app.init();
     app.push(ui::make_home_screen());
 

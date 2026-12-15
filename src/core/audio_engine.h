@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "clips.h"
 #include "key_decoder.h"
 #include "keyer.h"
 #include "settings.h"
@@ -35,6 +36,8 @@ public:
     void play_elements(const std::vector<Element> &elems);
     // Insert silence into the playback queue.
     void play_silence(double ms);
+    // Queue a voice clip (already at the engine's sample rate).
+    void play_clip(PcmPtr clip);
     void stop_playback();
     bool playing() const { return playing_.load(); }
 
@@ -73,10 +76,18 @@ private:
     bool sidetone_ = true;
     double char_wpm_ = 20.0;
     TimingParams timing_;
-    std::deque<Element> queue_;
+    struct Item {
+        bool on;
+        double ms;
+        PcmPtr clip;  // set for voice clips; `on` and `ms` unused then
+    };
+    std::deque<Item> queue_;
     double element_left_ms_ = 0.0;
     bool element_on_ = false;
     bool in_element_ = false;
+    PcmPtr clip_;
+    size_t clip_pos_ = 0;
+    double clip_gain_ = 0.7;
     bool last_key_ = false;
     std::string decoded_;
 };

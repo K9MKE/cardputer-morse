@@ -8,7 +8,9 @@
 #include <vector>
 
 #include "core/audio_engine.h"
+#include "core/clips.h"
 #include "core/settings.h"
+#include "core/trainer.h"
 #include "lvgl.h"
 #include "platform/platform.h"
 
@@ -62,6 +64,24 @@ public:
     morse::AudioEngine &engine() { return engine_; }
     morse::Settings &settings() { return settings_; }
 
+    // ---- Training data ----
+    // Load voice clips, word lists and saved progress from `data_dir`.
+    void load_data(const std::string &data_dir, const std::string &progress_path);
+    morse::ClipLibrary &clips() { return clips_; }
+    morse::Progress &progress() { return progress_; }
+    void save_progress();
+    morse::Picker &picker() { return picker_; }
+    const std::vector<std::string> &common_words() const { return common_words_; }
+    const std::vector<std::string> &ham_words() const { return ham_words_; }
+    const std::string &data_dir() const { return data_dir_; }
+    // Characters of the current Koch lesson.
+    std::vector<std::string> koch_pool() const;
+
+    // Queue the spoken name of a character, or a word. `force` speaks even
+    // when Speak answers is Off (for audio-only modes). Returns false if
+    // there is nothing to say (speech off or no clip).
+    bool speak(const std::string &item, bool force = false);
+
     void set_audio_name(const std::string &n) { audio_name_ = n; }
     void set_paddle_status(const std::string &s) { paddle_status_ = s; }
     void set_key_source(platform::KeySource *k) { keys_ = k; }
@@ -91,6 +111,12 @@ private:
     lv_obj_t *hint_ = nullptr;
 
     platform::KeySource *keys_ = nullptr;
+    morse::ClipLibrary clips_;
+    morse::Progress progress_;
+    std::string progress_path_;
+    std::string data_dir_;
+    morse::Picker picker_;
+    std::vector<std::string> common_words_, ham_words_;
     std::string audio_name_ = "Speaker";
     std::string paddle_status_;
     uint32_t save_due_ms_ = 0;
@@ -105,6 +131,14 @@ std::unique_ptr<Screen> make_settings_screen();
 std::unique_ptr<Screen> make_free_keying_screen();
 std::unique_ptr<Screen> make_menu_screen(const std::string &which);
 std::unique_ptr<Screen> make_about_screen();
+
+// Training screens (training.cpp)
+enum class DrillMode { HearPress, HearKey, HearSay, MorseVoice, NewChar, HeadCopy, Send };
+enum class Pool { Koch, Letters, Common, Ham };
+std::unique_ptr<Screen> make_drill_screen(DrillMode mode, Pool pool);
+std::unique_ptr<Screen> make_copy_screen();
+std::unique_ptr<Screen> make_lesson_picker();
+std::unique_ptr<Screen> make_progress_screen();
 // Adds text to a free keying screen (used for screenshots).
 void free_keying_append(Screen *s, const std::string &text);
 

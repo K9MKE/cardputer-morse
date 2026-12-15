@@ -24,6 +24,7 @@ message(STATUS "Cardputer Morse target: ${CM_TARGET}")
 # ---------------------------------------------------------------- core
 add_library(morse_core STATIC
     src/core/audio_engine.cpp
+    src/core/clips.cpp
     src/core/key_decoder.cpp
     src/core/keyer.cpp
     src/core/koch.cpp
@@ -32,6 +33,7 @@ add_library(morse_core STATIC
     src/core/settings.cpp
     src/core/timing.cpp
     src/core/tone.cpp
+    src/core/trainer.cpp
 )
 target_include_directories(morse_core PUBLIC src)
 target_compile_options(morse_core PRIVATE -Wall -Wextra)
@@ -41,7 +43,7 @@ target_link_libraries(morse_core PUBLIC Threads::Threads)
 enable_testing()
 add_executable(test_core tests/test_core.cpp)
 target_link_libraries(test_core PRIVATE morse_core)
-add_test(NAME core COMMAND test_core)
+add_test(NAME core COMMAND test_core WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 if(NOT CM_BUILD_APP)
     return()
@@ -76,6 +78,7 @@ add_executable(cardputer-morse
     src/ui/app.cpp
     src/ui/screens.cpp
     src/ui/theme.cpp
+    src/ui/training.cpp
 )
 target_compile_options(cardputer-morse PRIVATE -Wall -Wextra)
 

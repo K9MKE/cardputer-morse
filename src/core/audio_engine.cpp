@@ -13,6 +13,7 @@ void AudioEngine::apply(const Settings &s) {
     synth_.set_frequency(s.tone_hz);
     synth_.set_rise_ms(s.rise_ms);
     synth_.set_volume(s.volume / 100.0);
+    clip_gain_ = (s.volume / 100.0) * (s.volume / 100.0);
     keyer_.set_params(s.keyer_params());
     sidetone_ = s.sidetone;
     timing_ = s.timing_params();
@@ -40,14 +41,21 @@ void AudioEngine::play_elements(const std::vector<Element> &elems) {
     std::lock_guard<std::mutex> lk(mu_);
     // Separate from anything already queued by a character gap of silence
     // is the caller's job (play_silence); just append.
-    queue_.insert(queue_.end(), elems.begin(), elems.end());
+    for (const auto &e : elems) queue_.push_back({e.on, e.ms, nullptr});
     playing_.store(true);
 }
 
 void AudioEngine::play_silence(double ms) {
     if (ms <= 0) return;
     std::lock_guard<std::mutex> lk(mu_);
-    queue_.push_back({false, ms});
+    queue_.push_back({false, ms, nullptr});
+    playing_.store(true);
+}
+
+void AudioEngine::play_clip(PcmPtr clip) {
+    if (!clip || clip->empty()) return;
+    std::lock_guard<std::mutex> lk(mu_);
+    queue_.push_back({false, 0.0, std::move(clip)});
     playing_.store(true);
 }
 
@@ -56,6 +64,7 @@ void AudioEngine::stop_playback() {
     queue_.clear();
     in_element_ = false;
     element_on_ = false;
+    clip_.reset();
 }
 
 std::string AudioEngine::take_decoded() {
@@ -102,24 +111,39 @@ void AudioEngine::render(int16_t *out, size_t frames) {
         decoder_.poll(now);
         decoded_ += decoder_.take();
 
-        // Playback (the app sending).
+        // Playback (the app sending, or speaking).
         bool play_on = false;
-        if (!in_element_ && !queue_.empty()) {
-            element_left_ms_ = queue_.front().ms;
-            element_on_ = queue_.front().on;
+        if (!in_element_ && !clip_ && !queue_.empty()) {
+            Item it = queue_.front();
             queue_.pop_front();
-            in_element_ = true;
+            if (it.clip) {
+                clip_ = it.clip;
+                clip_pos_ = 0;
+            } else {
+                element_left_ms_ = it.ms;
+                element_on_ = it.on;
+                in_element_ = true;
+            }
         }
         if (in_element_) {
             play_on = element_on_;
             element_left_ms_ -= n * ms_per_frame;
             if (element_left_ms_ <= 0) in_element_ = false;
         }
-        const bool busy = in_element_ || !queue_.empty();
-        playing_.store(busy);
 
         synth_.set_keyed(play_on || (key && sidetone_));
         synth_.render_add(out + done, n);
+
+        if (clip_) {
+            const size_t k = std::min(n, clip_->size() - clip_pos_);
+            for (size_t i = 0; i < k; ++i) {
+                const int v = out[done + i] + static_cast<int>((*clip_)[clip_pos_ + i] * clip_gain_);
+                out[done + i] = static_cast<int16_t>(std::clamp(v, -32768, 32767));
+            }
+            clip_pos_ += k;
+            if (clip_pos_ >= clip_->size()) clip_.reset();
+        }
+        playing_.store(in_element_ || clip_ != nullptr || !queue_.empty());
 
         now += n * ms_per_frame;
         done += n;

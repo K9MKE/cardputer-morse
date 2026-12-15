@@ -495,39 +495,45 @@ void free_keying_append(Screen *s, const std::string &text) {
 }
 
 std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
-    const std::string step3 = "Step 3";
     std::vector<MenuItem> items;
     std::string name;
+    auto drill = [](DrillMode m, Pool p) { return [m, p] { return make_drill_screen(m, p); }; };
     if (which == "learn") {
         name = "Learn";
         items = {
-            {"Lesson picker", step3, soon("Lesson picker", "Pick a Koch lesson. LCWO order, 41 characters.")},
-            {"New character", step3, soon("New character", "Hear the next Koch character a few times, then drill it.")},
-            {"Hear and press", step3, soon("Hear and press", "A character plays. Press its key. Reaction time is scored.")},
-            {"Hear and key", step3, soon("Hear and key", "A character plays. Key it back on the paddle, then it is shown and spoken.")},
-            {"Progress", step3, soon("Progress", "Accuracy and response time for every character.")},
+            {"Lesson picker", "", [] { return make_lesson_picker(); }},
+            {"New character", "", drill(DrillMode::NewChar, Pool::Koch)},
+            {"Hear and press", "keyboard", drill(DrillMode::HearPress, Pool::Koch)},
+            {"Hear and key", "paddle", drill(DrillMode::HearKey, Pool::Koch)},
+            {"Progress", "", [] { return make_progress_screen(); }},
         };
     } else if (which == "practice") {
         name = "Practice";
         items = {
-            {"Copy practice", step3, soon("Copy practice", "Groups, words or callsigns play. Type what you heard.")},
-            {"Head copy", step3, soon("Head copy", "Words play with no typing. Press a key to reveal the answer.")},
-            {"Hear and say", step3, soon("Hear and say", "A character plays, you say it aloud, then the app speaks it.")},
+            {"Copy practice", "groups", [] { return make_copy_screen(); }},
+            {"Head copy: common words", "", drill(DrillMode::HeadCopy, Pool::Common)},
+            {"Head copy: ham words", "", drill(DrillMode::HeadCopy, Pool::Ham)},
+            {"Hear and say", "lesson", drill(DrillMode::HearSay, Pool::Koch)},
+            {"Hear and press: all", "A-Z 0-9", drill(DrillMode::HearPress, Pool::Letters)},
             {"Callsign sprint", "v2", soon("Callsign sprint", "Speed rises with each correct callsign.")},
         };
     } else if (which == "listen") {
         name = "Listen";
         items = {
-            {"Morse + voice", step3, soon("Morse + voice", "Morse, then the spoken letter or word, on a loop.")},
-            {"Word lists", step3, soon("Word lists", "Common words, abbreviations and Q codes.")},
-            {"Phrase lists", "v2", soon("Phrase lists", "Common QSO phrases.")},
+            {"Morse + voice: lesson", "", drill(DrillMode::MorseVoice, Pool::Koch)},
+            {"Morse + voice: A-Z 0-9", "", drill(DrillMode::MorseVoice, Pool::Letters)},
+            {"Morse + voice: words", "", drill(DrillMode::MorseVoice, Pool::Common)},
+            {"Morse + voice: ham", "", drill(DrillMode::MorseVoice, Pool::Ham)},
+            {"Hear and say: A-Z 0-9", "", drill(DrillMode::HearSay, Pool::Letters)},
             {"Custom lists", "v2", soon("Custom lists", "Your own words, phrases and callsigns.")},
         };
     } else if (which == "send") {
         name = "Send";
         items = {
             {"Free keying", "", [] { return make_free_keying_screen(); }},
-            {"Send practice", step3, soon("Send practice", "Key a prompt; timing and spacing are scored.")},
+            {"Send practice: lesson", "", drill(DrillMode::Send, Pool::Koch)},
+            {"Send practice: words", "", drill(DrillMode::Send, Pool::Common)},
+            {"Send practice: ham", "", drill(DrillMode::Send, Pool::Ham)},
             {"Fist analysis", "v2", soon("Fist analysis", "Dit to dah ratio and gap charts from your sending.")},
         };
     } else if (which == "decode") {

@@ -5,42 +5,68 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: early skeleton (v0.1).** The Morse engine, keyer, settings and app
-layout work. Training modes arrive next; see the roadmap below.
+**Status: v0.2, training modes.** Decoding from the mic and line-in comes
+next; see the roadmap below.
 
 ## What works now
 
-- **Morse engine:** PARIS timing, Farnsworth and Wordsworth spacing, extra
-  character and word gaps, adjustable weight, click-free tone with adjustable
-  rise time.
-- **Keyer:** Iambic A, Iambic B, Ultimatic and straight key, paddle swap,
-  paddle memory. It runs inside the audio callback, so timing is
-  sample-accurate.
-- **Key decoder:** decodes what you send, adapting to your speed.
-- **App shell:** home screen, menus, full settings screen (saved to
-  `~/.config/cardputer-morse/settings.json`), status bar, hint bar, and
-  speed shortcuts everywhere.
-- **Keyboard keying:** key with two keyboard keys as a paddle, or Space as a
-  straight key.
-- **Send > Free keying:** key with the paddle and see it decoded, or type on
-  the keyboard to hear it sent.
+**Learn (Koch method, LCWO order)**
+- **Lesson picker:** 40 lessons, from K M up to all 41 characters.
+- **New character:** hear the lesson's new character three times with its
+  name, then drill it.
+- **Hear and press:** a character plays, you press its key. Reaction time
+  is scored, and misses replay and are spoken. Passing a lesson (90% over 25
+  answers by default) offers the next one.
+- **Hear and key:** a character plays, you key it back on the paddle or
+  keyboard, then it is shown and spoken.
+- **Progress:** accuracy and average response time for every character,
+  weakest first. Weak and slow characters come up more often in drills.
+
+**Practice**
+- **Copy practice:** five-character groups; type what you heard and see each
+  character marked.
+- **Head copy:** common words or ham abbreviations; copy in your head, then
+  Enter reveals and speaks the answer.
+- **Hear and say:** a character plays, you say it aloud, then the app says it.
+
+**Listen (screen-free, good with headphones)**
+- **Morse + voice:** Morse, then the spoken letter, word or abbreviation, on
+  a loop. Lesson characters, A-Z 0-9, common words, or ham words.
+
+**Send**
+- **Free keying:** key and see it decoded.
+- **Send practice:** key the prompt (characters, words or ham words); it is
+  decoded and checked.
+
+**Engine and settings**
+- PARIS timing, Farnsworth and Wordsworth spacing, extra gaps, weight,
+  click-free tone. Iambic A/B, Ultimatic and straight keyer, sample-accurate.
+- Every setting is adjustable and saved. Spoken answers as letter names,
+  phonetics, or off.
+- Voice clips are made with Piper using the LJ Speech voice (public-domain
+  recordings), by `tools/gen_voice.py`.
 
 ## Roadmap
 
 | Version | Adds |
 | --- | --- |
-| v0.2 | Koch lessons, Hear and press, Hear and key, Hear and say, Morse + voice, copy practice, head copy, send practice, progress tracking, recorded voice clips |
-| v0.3 | Mic and line-in decoding, phrase and callsign library, custom lists, callsign sprint |
-| Later | QSO simulator, games, two-device practice, radio keying output |
+| v0.3 | Mic and line-in decoding, callsign sprint, custom word and phrase lists, CW Academy lesson order |
+| Later | QSO simulator, fist analysis, games, two-device practice, radio keying output |
 
 ## Install on the CardputerZero
 
-Download the `.deb` from the latest build or release, copy it over, and
-install it:
+On the device, with a network connection, install the latest release:
 
 ```sh
-scp cardputer-morse_0.1.2-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.1.2-1_arm64.deb'
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.2.0/cardputer-morse_0.2.0-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.2.0-1_arm64.deb
+```
+
+Or download the `.deb` on a computer and copy it over:
+
+```sh
+scp cardputer-morse_0.2.0-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.2.0-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -91,6 +117,10 @@ cmake -S . -B build -DCM_TARGET=DEVICE
 cmake --build build -j
 bash packaging/pack-deb.sh build dist
 ```
+
+Voice clips are not kept in git. Generate them before running or packaging:
+`python3 tools/gen_voice.py --engine espeak` (quick) or
+`--engine piper --model en_US-ljspeech-high.onnx` (what releases use).
 
 Unit tests: `ctest --test-dir build`. GitHub Actions builds the arm64 `.deb`
 on every push.

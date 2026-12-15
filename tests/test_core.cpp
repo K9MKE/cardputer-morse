@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Unit tests for the Morse engine. No framework needed: run the binary,
 // it prints failures and exits non-zero if any check fails.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -9,6 +10,10 @@
 #include <vector>
 
 #include "core/audio_engine.h"
+#include "core/clips.h"
+#include "core/trainer.h"
+#include <fstream>
+#include <map>
 #include "core/key_decoder.h"
 #include "core/keyer.h"
 #include "core/koch.h"
@@ -304,6 +309,96 @@ static void test_engine() {
     CHECK_EQ_STR(e.take_decoded(), "I ");
 }
 
+static void write_test_wav(const std::string &path, int rate, int frames) {
+    std::ofstream f(path, std::ios::binary);
+    auto w32 = [&](uint32_t v) { f.write(reinterpret_cast<const char *>(&v), 4); };
+    auto w16 = [&](uint16_t v) { f.write(reinterpret_cast<const char *>(&v), 2); };
+    f.write("RIFF", 4); w32(36 + frames * 2); f.write("WAVE", 4);
+    f.write("fmt ", 4); w32(16); w16(1); w16(1); w32(rate); w32(rate * 2); w16(2); w16(16);
+    f.write("data", 4); w32(frames * 2);
+    for (int i = 0; i < frames; ++i) w16(static_cast<uint16_t>(i % 2 ? 1000 : -1000));
+}
+
+static void test_clips() {
+    CHECK_EQ_STR(clip_id("K"), "K");
+    CHECK_EQ_STR(clip_id("k"), "K");
+    CHECK_EQ_STR(clip_id("/"), "u2f");
+    CHECK_EQ_STR(clip_id("<AR>"), "pro_AR");
+    const std::string path = "/tmp/cm_test_clip.wav";
+    write_test_wav(path, 24000, 2400);  // 100 ms
+    auto pcm = load_wav(path, 48000);
+    CHECK(pcm != nullptr);
+    CHECK(pcm && pcm->size() >= 4790 && pcm->size() <= 4800);
+    CHECK(load_wav("/nonexistent.wav", 48000) == nullptr);
+
+    // Engine plays Morse then the clip, then stops.
+    AudioEngine e(48000);
+    Settings s;
+    e.apply(s);
+    e.play_text("E");
+    e.play_silence(100);
+    e.play_clip(pcm);
+    std::vector<int16_t> buf(480);
+    int ms = 0;
+    while (e.playing() && ms < 2000) {
+        e.render(buf.data(), buf.size());
+        ms += 10;
+    }
+    CHECK(ms >= 250 && ms <= 300);  // 60 + 100 + 100 ms
+
+    auto words = load_word_list("data/words/ham.txt");
+    CHECK(!words.empty());
+    CHECK(std::find(words.begin(), words.end(), "QTH") != words.end());
+}
+
+static void test_trainer() {
+    Progress p;
+    for (int i = 0; i < 10; ++i) p.record("K", true, 500);
+    for (int i = 0; i < 10; ++i) p.record("M", i < 3, 1500);
+    CHECK(p.get("K")->accuracy() == 1.0);
+    CHECK_NEAR(p.get("K")->avg_ms, 500, 1);
+    CHECK(pick_weight(p.get("M")) > pick_weight(p.get("K")));
+    CHECK(pick_weight(nullptr) > pick_weight(p.get("K")));
+
+    // Adaptive picking favours the weak character.
+    Picker pk(42);
+    std::map<std::string, int> counts;
+    for (int i = 0; i < 2000; ++i) counts[pk.pick({"K", "M"}, &p)]++;
+    CHECK(counts["M"] > counts["K"] * 2);
+    // Avoids immediate repeats.
+    int repeats = 0;
+    std::string last;
+    for (int i = 0; i < 1000; ++i) {
+        std::string c = pk.pick({"K", "M", "U"}, nullptr, last);
+        if (c == last) ++repeats;
+        last = c;
+    }
+    CHECK(repeats < 100);
+    CHECK(pk.group({"K", "M"}, 5, nullptr).size() == 5);
+
+    // Save and load.
+    const std::string path = "/tmp/cm_test_progress.txt";
+    CHECK(p.save(path));
+    Progress q;
+    CHECK(q.load(path));
+    CHECK(q.get("M")->attempts == 10);
+    CHECK(q.get("M")->correct == 3);
+
+    SessionScore sc;
+    for (int i = 0; i < 24; ++i) sc.add(true, 400);
+    CHECK(!koch_lesson_passed(sc, 90));
+    sc.add(true, 400);
+    CHECK(koch_lesson_passed(sc, 90));
+    for (int i = 0; i < 5; ++i) sc.add(false, 0);
+    CHECK(sc.percent() == 83);
+    CHECK(!koch_lesson_passed(sc, 90));
+
+    auto ok = compare_copy({"K", "M", "R"}, "kxr");
+    CHECK(ok.size() == 3 && ok[0] && !ok[1] && ok[2]);
+    auto shortc = compare_copy({"K", "M"}, "K");
+    CHECK(shortc[0] && !shortc[1]);
+}
+
 int main() {
     test_table();
     test_timing();
@@ -313,6 +408,8 @@ int main() {
     test_koch();
     test_tone();
     test_engine();
+    test_clips();
+    test_trainer();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

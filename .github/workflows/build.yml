@@ -30,8 +30,34 @@ jobs:
       - run: cmake -S . -B build -DCM_TARGET=DESKTOP
       - run: cmake --build build -j"$(nproc)"
 
+  voice:
+    name: Voice clips (Piper, LJ Speech voice)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate clips with Piper
+        id: piper
+        continue-on-error: true
+        run: |
+          pip install piper-tts
+          base=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high
+          curl -sSfL -o voice.onnx "$base/en_US-ljspeech-high.onnx"
+          curl -sSfL -o voice.onnx.json "$base/en_US-ljspeech-high.onnx.json"
+          python3 tools/gen_voice.py --engine piper --model voice.onnx
+      - name: Fall back to espeak-ng if Piper failed
+        if: steps.piper.outcome == 'failure'
+        run: |
+          sudo apt-get update && sudo apt-get install -y espeak-ng
+          python3 tools/gen_voice.py --engine espeak
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: data/voice/*.wav
+          if-no-files-found: error
+
   device:
     name: CardputerZero .deb (arm64)
+    needs: voice
     runs-on: ubuntu-24.04-arm
     # Debian bookworm keeps glibc at or below the device image's.
     container: debian:bookworm
@@ -42,6 +68,11 @@ jobs:
       - run: cmake -S . -B build -DCM_TARGET=DEVICE
       - run: cmake --build build -j"$(nproc)"
       - run: ctest --test-dir build --output-on-failure
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice
+          path: data/voice
+      - run: ls data/voice | wc -l
       - run: bash packaging/pack-deb.sh build dist
       - uses: actions/upload-artifact@v4
         with:

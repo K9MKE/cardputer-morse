@@ -7,7 +7,9 @@
 #include <ctime>
 #include <fstream>
 
+#include "core/koch.h"
 #include "core/log.h"
+#include "core/morse_table.h"
 #include "ui/theme.h"
 
 namespace ui {
@@ -49,6 +51,46 @@ void App::init() {
     lv_obj_align(hint_, LV_ALIGN_CENTER, 0, 0);
 
     engine_.apply(settings_);
+}
+
+void App::load_data(const std::string &data_dir, const std::string &progress_path) {
+    data_dir_ = data_dir;
+    clips_.set_dir(data_dir + "/voice", engine_.sample_rate());
+    common_words_ = morse::load_word_list(data_dir + "/words/common.txt");
+    ham_words_ = morse::load_word_list(data_dir + "/words/ham.txt");
+    progress_path_ = progress_path;
+    if (!progress_path_.empty()) progress_.load(progress_path_);
+    morse::log::info("data: %s, %d voice clips, %zu + %zu words, %zu characters of progress", data_dir.c_str(),
+                     clips_.count(), common_words_.size(), ham_words_.size(), progress_.all().size());
+}
+
+void App::save_progress() {
+    if (!progress_path_.empty() && !progress_.save(progress_path_)) {
+        morse::log::info("progress: could not save %s", progress_path_.c_str());
+    }
+}
+
+std::vector<std::string> App::koch_pool() const {
+    return morse::koch_chars(morse::koch_lcwo(), settings_.koch_lesson);
+}
+
+bool App::speak(const std::string &item, bool force) {
+    morse::SpeechStyle style = settings_.speech;
+    if (style == morse::SpeechStyle::Off) {
+        if (!force) return false;
+        style = morse::SpeechStyle::LetterName;
+    }
+    morse::PcmPtr clip;
+    if (morse::code_for_symbol(item)) {
+        const std::string id = morse::clip_id(item);
+        if (style == morse::SpeechStyle::Phonetic) clip = clips_.get("phon_" + id);
+        if (!clip) clip = clips_.get("char_" + id);
+    } else {
+        clip = clips_.get("word_" + item);
+    }
+    if (!clip) return false;
+    engine_.play_clip(clip);
+    return true;
 }
 
 void App::push(std::unique_ptr<Screen> s) {
