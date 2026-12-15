@@ -23,11 +23,16 @@ public:
     const KeyerParams &params() const { return p_; }
 
     // `left` is the dit paddle (tip), `right` the dah paddle (ring), before
-    // any swap. For a straight key, wire it to `left`.
+    // any swap. For a straight key, wire it to `left`. In Straight mode
+    // either contact keys (so a sideswiper works), and a contact closed for
+    // longer than kStuckMs is ignored until it opens: a mono plug in the
+    // stereo jack grounds the ring for good, and the key must still work.
     // Returns the key-down state.
     bool update(double now_ms, bool left, bool right);
 
     bool key_down() const { return key_down_; }
+
+    static constexpr double kStuckMs = 2000.0;
     void reset();
 
 private:
@@ -49,6 +54,8 @@ private:
     bool prev_dah_ = false;
     El last_pressed_ = El::None;  // for Ultimatic
     bool key_down_ = false;
+    double left_since_ = -1.0;   // Straight mode: when each contact closed
+    double right_since_ = -1.0;
 };
 
 }  // namespace morse

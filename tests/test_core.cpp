@@ -216,6 +216,17 @@ static void test_keyer() {
     k.set_params(kp);
     CHECK(k.update(0, true, false));
     CHECK(!k.update(1, false, false));
+    // A mono plug grounds the ring for good: after a short tone the stuck
+    // contact is ignored and the tip still keys.
+    Keyer km;
+    km.set_params(kp);
+    CHECK(km.update(0, false, true));
+    CHECK(!km.update(Keyer::kStuckMs + 1, false, true));
+    CHECK(km.update(Keyer::kStuckMs + 50, true, true));
+    CHECK(!km.update(Keyer::kStuckMs + 100, false, true));
+    // Once the ring opens it counts again.
+    CHECK(!km.update(Keyer::kStuckMs + 150, false, false));
+    CHECK(km.update(Keyer::kStuckMs + 200, false, true));
     // Swapped paddles: holding left now sends dahs.
     Settings s;
     s.swap_paddles = true;

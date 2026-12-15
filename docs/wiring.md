@@ -1,5 +1,9 @@
 # Paddle and straight key wiring
 
+For a protected, boxed adapter (PCB, case and build guide), see
+[hardware/key-adapter](../hardware/key-adapter/README.md). The plain wiring
+below works too.
+
 A Grove cable and a 3.5 mm stereo jack connect any standard paddle or
 straight key. The key contacts short each pin to ground; the app turns on
 the internal pull-up resistors, so no other parts are needed.
@@ -14,6 +18,10 @@ the internal pull-up resistors, so no other parts are needed.
 **Never connect the red 5 V wire to the key.** The GPIO pins are 3.3 V only.
 
 Left-handed? Turn on **Settings > Swap paddles** instead of rewiring.
+
+Straight keys and bugs often have a mono plug, which shorts the ring to
+ground. In **Straight key** mode the app ignores any contact closed for more
+than 2 seconds, so the key works after a short tone at plug-in.
 
 ## Freeing the Grove pins
 
