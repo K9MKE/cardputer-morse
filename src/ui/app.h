@@ -88,6 +88,8 @@ public:
     void set_audio_name(const std::string &n) { audio_name_ = n; }
     void set_paddle_status(const std::string &s) { paddle_status_ = s; }
     void set_key_source(platform::KeySource *k) { keys_ = k; }
+    void set_audio_in(platform::AudioIn *a) { audio_in_ = a; }
+    platform::AudioIn *audio_in() { return audio_in_; }
     const std::string &paddle_status() const { return paddle_status_; }
     const std::string &audio_name() const { return audio_name_; }
     std::string key_status() const { return keys_ ? keys_->describe() : "none"; }
@@ -114,6 +116,7 @@ private:
     lv_obj_t *hint_ = nullptr;
 
     platform::KeySource *keys_ = nullptr;
+    platform::AudioIn *audio_in_ = nullptr;
     morse::ClipLibrary clips_;
     morse::Progress progress_;
     std::string progress_path_;
@@ -124,6 +127,7 @@ private:
     std::string paddle_status_;
     uint32_t save_due_ms_ = 0;
     uint32_t battery_next_ms_ = 0;
+    uint32_t vol_shown_until_ = 0;
     int battery_ = -1;
     bool quit_ = false;
 };
@@ -146,6 +150,10 @@ std::unique_ptr<Screen> make_focus_menu();
 std::unique_ptr<Screen> make_focus_from_progress();
 std::unique_ptr<Screen> make_lesson_picker();
 std::unique_ptr<Screen> make_progress_screen();
+// Decoding (decode.cpp)
+std::unique_ptr<Screen> make_decode_screen();
+std::unique_ptr<Screen> make_saved_decodes_screen();
+
 // Adds text to a free keying screen (used for screenshots).
 void free_keying_append(Screen *s, const std::string &text);
 

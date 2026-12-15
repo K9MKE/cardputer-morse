@@ -3,6 +3,7 @@
 
 #include <dirent.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -147,9 +148,17 @@ void App::refresh_status() {
     char buf[96];
     char batt[16] = "";
     if (battery_ >= 0) std::snprintf(batt, sizeof(batt), "   %d%%", battery_);
+    // After a volume key, show the volume for a moment; show Muted always.
+    char out[32];
+    if (settings_.muted) {
+        std::snprintf(out, sizeof(out), "Muted");
+    } else if (vol_shown_until_ && millis() < vol_shown_until_) {
+        std::snprintf(out, sizeof(out), "Vol %d%%", settings_.volume);
+    } else {
+        std::snprintf(out, sizeof(out), "%s", audio_name_.c_str());
+    }
     std::snprintf(buf, sizeof(buf), "%d/%d WPM   %d Hz   %s%s", settings_.char_wpm,
-                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz,
-                  audio_name_.c_str(), batt);
+                  std::min(settings_.effective_wpm, settings_.char_wpm), settings_.tone_hz, out, batt);
     lv_label_set_text(status_right_, buf);
 }
 
@@ -203,10 +212,29 @@ void App::handle_key(const KeyEvent &in) {
     }
     morse::log::debug_line("key %s%s", ev.fn ? "Fn+" : "", platform::key_name(ev.key).c_str());
 
+    // Volume works everywhere: Fn+A mute, Fn+S down, Fn+D up (or the
+    // keyboard's own volume keys, if the driver sends them).
+    int vol_step = 0;
+    bool mute = false;
+    if (ev.key == platform::K_MUTE || (ev.fn && ev.key == 'A')) mute = true;
+    if (ev.key == platform::K_VOLDOWN || (ev.fn && ev.key == 'S')) vol_step = -5;
+    if (ev.key == platform::K_VOLUP || (ev.fn && ev.key == 'D')) vol_step = 5;
+    if (mute || vol_step) {
+        if (mute) {
+            settings_.muted = !settings_.muted;
+        } else {
+            settings_.muted = false;
+            settings_.volume = std::clamp(settings_.volume + vol_step, 0, 100);
+        }
+        vol_shown_until_ = millis() + 2000;
+        settings_changed();
+        return;
+    }
+
     if (ev.fn) {
         bool handled = true;
         switch (ev.key) {
-            case 'S':
+            case 'G':  // Fn+G: settings from anywhere
                 push(make_settings_screen());
                 return;
             case 'V': {
@@ -232,6 +260,10 @@ void App::tick() {
         if (!settings_path_.empty() && !settings_.save(settings_path_)) {
             std::fprintf(stderr, "settings: could not save %s\n", settings_path_.c_str());
         }
+    }
+    if (vol_shown_until_ && now >= vol_shown_until_) {
+        vol_shown_until_ = 0;
+        refresh_status();
     }
     if (now >= battery_next_ms_) {
         battery_next_ms_ = now + 30000;

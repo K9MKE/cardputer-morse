@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -26,6 +27,9 @@ enum Key : int {
     K_DOWN,
     K_LEFT,
     K_RIGHT,
+    K_MUTE,
+    K_VOLDOWN,
+    K_VOLUP,
 };
 
 struct KeyEvent {
@@ -82,6 +86,28 @@ public:
 };
 
 std::unique_ptr<AudioOut> make_audio_out(morse::AudioEngine &engine);
+
+// ---------------------------------------------------------------- capture
+// Audio input for the decoder: the built-in mic, or the headset jack's mic
+// contact (a radio's audio through a suitable cable).
+class AudioIn {
+public:
+    // Called on the capture thread with interleaved samples in -1..1.
+    using Callback = std::function<void(const float *samples, size_t frames, int channels)>;
+    virtual ~AudioIn() = default;
+    virtual bool start(Callback cb) = 0;
+    virtual void stop() = 0;
+    virtual int rate() const = 0;
+    virtual int channels() const = 0;
+    // What is being read, for the About screen and the log.
+    virtual std::string describe() const = 0;
+};
+
+// The capture device for this build. If CM_CAPTURE_WAV names a WAV file,
+// it is played in a loop instead, at real-time pace (for testing).
+std::unique_ptr<AudioIn> make_audio_in();
+// The WAV file player behind CM_CAPTURE_WAV.
+std::unique_ptr<AudioIn> make_wav_audio_in(const std::string &path);
 
 // ---------------------------------------------------------------- paddle
 class PaddleIn {

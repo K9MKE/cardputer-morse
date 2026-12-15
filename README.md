@@ -5,8 +5,7 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v0.2, training modes.** Decoding from the mic and line-in comes
-next; see the roadmap below.
+**Status: v0.3, training and audio decoding.**
 
 ## What works now
 
@@ -45,6 +44,14 @@ next; see the roadmap below.
 - **Send practice:** key the prompt (characters, words or ham words); it is
   decoded and checked.
 
+**Decode**
+- **Decode now:** copy Morse from the built-in mic or a radio on the
+  headset jack. Automatic tone lock, speed tracking (5 to 45 WPM), drift and
+  fading tracking, squelch, both mic channels watched at once. See
+  [docs/decoding.md](docs/decoding.md).
+- **Decode log:** press L to save what you copy, with times, to
+  `~/morse-decodes`. Read saved logs under Decode > Saved decodes.
+
 **Engine and settings**
 - PARIS timing, Farnsworth and Wordsworth spacing, extra gaps, weight,
   click-free tone. Iambic A/B, Ultimatic and straight keyer, sample-accurate.
@@ -57,7 +64,7 @@ next; see the roadmap below.
 
 | Version | Adds |
 | --- | --- |
-| v0.3 | Mic and line-in decoding, callsign sprint, custom word and phrase lists, CW Academy lesson order |
+| v0.4 | Callsign sprint, custom word and phrase lists, CW Academy lesson order, decode from the jack into training |
 | Later | QSO simulator, fist analysis, games, two-device practice, radio keying output |
 
 ## Install on the CardputerZero
@@ -65,15 +72,15 @@ next; see the roadmap below.
 On the device, with a network connection, install the latest release:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.2.1/cardputer-morse_0.2.1-1_arm64.deb
-sudo dpkg -i cardputer-morse_0.2.1-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v0.3.0/cardputer-morse_0.3.0-1_arm64.deb
+sudo dpkg -i cardputer-morse_0.3.0-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_0.2.1-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.2.1-1_arm64.deb'
+scp cardputer-morse_0.3.0-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_0.3.0-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -95,7 +102,9 @@ in [docs/wiring.md](docs/wiring.md).
 | 1 to 9 | Jump to a menu item |
 | [ and ] | Character speed down and up, anywhere |
 | { and } | Effective (Farnsworth) speed down and up, anywhere |
-| Fn+S | Settings |
+| Fn+A | Mute and unmute |
+| Fn+S and Fn+D | Volume down and up |
+| Fn+G | Settings, from anywhere |
 
 **Keyboard keying.** On keying screens you can key without a paddle. Pick
 the keys in **Settings > Keyboard keying**: a paddle on **Q** (dit) and
@@ -143,6 +152,10 @@ Headless screenshots (also used for the App Store listing):
 | `CM_GPIO_CHIP` | `/dev/gpiochip0` | GPIO chip for the paddle |
 | `CM_GPIO_DIT` / `CM_GPIO_DAH` | `14` / `15` | Paddle GPIO lines |
 | `CM_INPUT_DEV` | auto | Keyboard evdev device |
+| `CM_CAPTURE_DEVICE` | `default` | ALSA capture device for the decoder |
+| `CM_CAPTURE_WAV` | none | Decode a WAV file in a loop instead of the mic |
+| `CM_MIXER_CARD` | `default` | Mixer whose capture controls are logged |
+| `CM_DECODE_DIR` | `~/morse-decodes` | Where decode logs go |
 | `CM_DEBUG_KEYS` | off | `1` logs raw key codes (same as Settings > Debug logging) |
 
 ## About and logs

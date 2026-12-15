@@ -25,6 +25,7 @@ struct Settings {
     int tone_hz = 600;
     int rise_ms = 5;
     int volume = 70;  // percent
+    bool muted = false;
     bool sidetone = true;
 
     // Keyer
@@ -50,6 +51,11 @@ struct Settings {
     int intro_pause_tenths = 25;
     // Offer a focus lesson on characters you are missing during drills.
     bool focus_review = true;
+
+    // Decoder
+    int decode_channel = 0;      // 0 auto, 1 left, 2 right
+    int decode_squelch_db = 4;
+    bool decode_log = false;     // save decoded text to ~/morse-decodes
 
     // Speech
     SpeechStyle speech = SpeechStyle::Phonetic;

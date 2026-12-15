@@ -52,6 +52,9 @@ std::string key_name(int key) {
         case K_DOWN: return "Down";
         case K_LEFT: return "Left";
         case K_RIGHT: return "Right";
+        case K_MUTE: return "Mute";
+        case K_VOLDOWN: return "VolDown";
+        case K_VOLUP: return "VolUp";
         case ' ': return "Space";
         default: break;
     }

@@ -25,6 +25,8 @@ message(STATUS "Cardputer Morse target: ${CM_TARGET}")
 add_library(morse_core STATIC
     src/core/audio_engine.cpp
     src/core/clips.cpp
+    src/core/cw_decoder.cpp
+    src/core/decode_log.cpp
     src/core/key_decoder.cpp
     src/core/keyer.cpp
     src/core/koch.cpp
@@ -44,6 +46,9 @@ enable_testing()
 add_executable(test_core tests/test_core.cpp)
 target_link_libraries(test_core PRIVATE morse_core)
 add_test(NAME core COMMAND test_core WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+add_executable(test_cw tests/test_cw.cpp)
+target_link_libraries(test_cw PRIVATE morse_core)
+add_test(NAME cw_decoder COMMAND test_cw)
 
 if(NOT CM_BUILD_APP)
     return()
@@ -79,6 +84,7 @@ add_executable(cardputer-morse
     src/ui/screens.cpp
     src/ui/theme.cpp
     src/ui/training.cpp
+    src/ui/decode.cpp
 )
 target_compile_options(cardputer-morse PRIVATE -Wall -Wextra)
 
@@ -104,6 +110,8 @@ if(CM_TARGET STREQUAL "DEVICE")
     find_package(ALSA REQUIRED)
     target_sources(cardputer-morse PRIVATE
         src/platform/audio_alsa.cpp
+        src/platform/capture_alsa.cpp
+        src/platform/capture_wav.cpp
         src/platform/keys_evdev.cpp
         src/platform/paddle_gpio.cpp
     )
@@ -115,6 +123,8 @@ else()
     target_include_directories(lvgl PUBLIC ${SDL2_INCLUDE_DIRS})
     target_sources(cardputer-morse PRIVATE
         src/platform/audio_sdl.cpp
+        src/platform/capture_sdl.cpp
+        src/platform/capture_wav.cpp
         src/platform/keys_sdl.cpp
     )
     target_link_libraries(lvgl PUBLIC ${SDL2_LIBRARIES})

@@ -137,6 +137,7 @@ int main(int argc, char **argv) {
     auto audio = platform::make_audio_out(engine);
     const bool audio_ok = audio->start();
 
+    auto capture = platform::make_audio_in();  // opened by the decode screen
     auto keys = platform::make_key_source(engine);
     auto paddle = platform::make_paddle_in(engine);
     std::string paddle_status = "Paddle: Ctrl keys";
@@ -149,6 +150,7 @@ int main(int argc, char **argv) {
     app.set_audio_name(audio_ok ? audio->name() : "No audio");
     app.set_paddle_status(paddle_status);
     app.set_key_source(keys.get());
+    app.set_audio_in(capture.get());
     app.load_data(morse::find_data_dir(), morse::Progress::default_path());
     app.init();
     app.push(ui::make_home_screen());
@@ -165,6 +167,7 @@ int main(int argc, char **argv) {
     settings.save(settings_path);
     morse::log::info("exiting");
     if (paddle) paddle->stop();
+    capture->stop();
     audio->stop();
     return 0;
 }

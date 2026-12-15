@@ -12,8 +12,9 @@ void AudioEngine::apply(const Settings &s) {
     std::lock_guard<std::mutex> lk(mu_);
     synth_.set_frequency(s.tone_hz);
     synth_.set_rise_ms(s.rise_ms);
-    synth_.set_volume(s.volume / 100.0);
-    clip_gain_ = (s.volume / 100.0) * (s.volume / 100.0);
+    const double vol = s.muted ? 0.0 : s.volume / 100.0;
+    synth_.set_volume(vol);
+    clip_gain_ = vol * vol;
     keyer_.set_params(s.keyer_params());
     sidetone_ = s.sidetone;
     timing_ = s.timing_params();

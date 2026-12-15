@@ -125,7 +125,7 @@ const Tile kTiles[] = {
     {"Practice", "Copy drills", "practice"},
     {"Listen", "Screen-free", "listen"},
     {"Send", "Keyer, practice", "send"},
-    {"Decode", "Coming in v2", "decode"},
+    {"Decode", "Mic or jack", "decode"},
     {"Settings", "Speed, tone", "settings"},
 };
 
@@ -479,6 +479,8 @@ private:
         line("GPL-3.0  github.com/K9MKE/cardputer-morse", font::small(), color::muted());
         line("Audio: " + app->audio_name(), font::small(), color::text());
         line("Paddle: " + app->paddle_status(), font::small(), color::text());
+        line("Decoder input: " + std::string(app->audio_in() ? app->audio_in()->describe() : "none"), font::small(),
+             color::text());
         line("Keyboard: " + app->key_status(), font::small(), color::text());
         line("Settings: " + app->settings_path(), font::small(), color::muted());
         line("Log: " + (morse::log::path().empty() ? std::string("not open") : morse::log::path()), font::small(),
@@ -609,8 +611,12 @@ std::unique_ptr<Screen> make_menu_screen(const std::string &which) {
     } else if (which == "decode") {
         name = "Decode";
         items = {
-            {"Microphone", "v2", soon("Microphone", "Decode Morse heard by the built-in microphone.")},
-            {"Line-in", "v2", soon("Line-in", "Decode Morse from a radio through the headset jack.")},
+            {"Decode now", "mic or jack", [] { return make_decode_screen(); }},
+            {"Saved decodes", "", [] { return make_saved_decodes_screen(); }},
+            {"Connecting a radio", "", soon("Connecting a radio",
+                                            "Hold the Cardputer near the speaker, or feed the radio's audio "
+                                            "into the jack's mic contact through a TRRS cable with about "
+                                            "20 dB of attenuation. See docs/wiring.md.")},
         };
     }
     return std::make_unique<MenuScreen>(name, items);

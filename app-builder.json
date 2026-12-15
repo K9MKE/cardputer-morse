@@ -1,12 +1,12 @@
 {
   "package_name": "cardputer-morse",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "app_name": "Morse",
   "bin_name": "cardputer-morse",
   "description": "Morse code trainer, keyer and decoder",
   "store": {
     "summary": "Learn, practise and send Morse code with Koch, ICR and a paddle keyer",
-    "description": "Open source Morse code trainer for the CardputerZero. Koch lessons, Farnsworth and Wordsworth spacing, hear-and-press and hear-and-key drills, audio-only practice with spoken answers, and an iambic keyer for a paddle or straight key on the Grove port.",
+    "description": "Open source Morse code trainer for the CardputerZero. Koch lessons, Farnsworth and Wordsworth spacing, hear-and-press and hear-and-key drills, audio-only practice with spoken answers, an iambic keyer for a paddle or straight key on the Grove port, and a decoder that copies Morse from the microphone or a radio on the headset jack, with logging.",
     "categories": ["Radio & Comms", "Education"],
     "screenshots": [
       "docs/screenshots/home.png",

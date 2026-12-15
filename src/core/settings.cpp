@@ -78,6 +78,8 @@ void Settings::sanitize() {
     answer_timeout_s = std::clamp(answer_timeout_s, 0, 10);
     repeat_on_miss = std::clamp(repeat_on_miss, 0, 3);
     intro_repeats = std::clamp(intro_repeats, 1, 10);
+    decode_channel = std::clamp(decode_channel, 0, 2);
+    decode_squelch_db = std::clamp(decode_squelch_db, 0, 20);
     intro_pause_tenths = std::clamp(intro_pause_tenths, 5, 80);
     koch_pass_percent = std::clamp(koch_pass_percent, 70, 100);
     koch_lesson = std::clamp(koch_lesson, 2, 60);
@@ -96,6 +98,7 @@ std::string Settings::to_json() const {
       << "  \"tone_hz\": " << tone_hz << ",\n"
       << "  \"rise_ms\": " << rise_ms << ",\n"
       << "  \"volume\": " << volume << ",\n"
+      << "  \"muted\": " << (muted ? 1 : 0) << ",\n"
       << "  \"sidetone\": " << (sidetone ? 1 : 0) << ",\n"
       << "  \"keyer\": " << static_cast<int>(keyer) << ",\n"
       << "  \"swap_paddles\": " << (swap_paddles ? 1 : 0) << ",\n"
@@ -110,6 +113,9 @@ std::string Settings::to_json() const {
       << "  \"intro_repeats\": " << intro_repeats << ",\n"
       << "  \"intro_pause_tenths\": " << intro_pause_tenths << ",\n"
       << "  \"focus_review\": " << (focus_review ? 1 : 0) << ",\n"
+      << "  \"decode_channel\": " << decode_channel << ",\n"
+      << "  \"decode_squelch_db\": " << decode_squelch_db << ",\n"
+      << "  \"decode_log\": " << (decode_log ? 1 : 0) << ",\n"
       << "  \"speech\": " << static_cast<int>(speech) << "\n"
       << "}\n";
     return o.str();
@@ -169,6 +175,7 @@ bool Settings::from_json(const std::string &json) {
     get("tone_hz", tone_hz);
     get("rise_ms", rise_ms);
     get("volume", volume);
+    getb("muted", muted);
     getb("sidetone", sidetone);
     get("keyer", keyer_i);
     getb("swap_paddles", swap_paddles);
@@ -183,6 +190,9 @@ bool Settings::from_json(const std::string &json) {
     get("intro_repeats", intro_repeats);
     get("intro_pause_tenths", intro_pause_tenths);
     getb("focus_review", focus_review);
+    get("decode_channel", decode_channel);
+    get("decode_squelch_db", decode_squelch_db);
+    getb("decode_log", decode_log);
     get("speech", speech_i);
     spacing = spacing_i == 1 ? SpacingStyle::Wordsworth : SpacingStyle::Farnsworth;
     keyer = static_cast<KeyerMode>(std::clamp(keyer_i, 0, 3));

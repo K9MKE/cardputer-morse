@@ -141,6 +141,9 @@ private:
             case KEY_DOWN: return K_DOWN;
             case KEY_LEFT: return K_LEFT;
             case KEY_RIGHT: return K_RIGHT;
+            case KEY_MUTE: return K_MUTE;
+            case KEY_VOLUMEDOWN: return K_VOLDOWN;
+            case KEY_VOLUMEUP: return K_VOLUP;
             case KEY_SPACE: return ' ';
             default: break;
         }
