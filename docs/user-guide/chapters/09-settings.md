@@ -3,9 +3,13 @@
 ![Settings](images/settings.png){.screen}
 
 Open **Settings** from the home screen, or press <kbd>Fn</kbd>+<kbd>G</kbd>
-from anywhere. Move with <kbd>F</kbd> and <kbd>X</kbd>, change a value
-with <kbd>Z</kbd> and <kbd>C</kbd>, and press <kbd>Enter</kbd> to hear
-"PARIS PARIS" with the new setting. Every change is saved at once.
+from anywhere. Settings come in groups: **Speed and spacing**, **Sound**,
+**Keyer and keys** and **Training**, then **Debug logging**, **Bluetooth
+audio**, **My station**, **Exchanges** and **About and log**. Press
+<kbd>Enter</kbd> to open a group. Inside, move with <kbd>F</kbd> and
+<kbd>X</kbd> (the list wraps around), change a value with <kbd>Z</kbd> and
+<kbd>C</kbd>, and press <kbd>Enter</kbd> to hear "PARIS PARIS" with the new
+setting. Every change is saved at once.
 
 ## Speed and spacing
 
@@ -18,8 +22,8 @@ with <kbd>Z</kbd> and <kbd>C</kbd>, and press <kbd>Enter</kbd> to hear
 | Extra word gap | 0 ms | 0 to 5000, steps of 50 | Adds time between words |
 | Weight (dah:dit) | 3.0 : 1 | 2.5 to 4.5 | Length of a dah compared with a dit. 3.0 is standard. |
 
-<kbd>[</kbd> <kbd>]</kbd> and <kbd>{</kbd> <kbd>}</kbd> change character
-and effective speed from any screen.
+<kbd>Fn</kbd>+<kbd>Q</kbd>/<kbd>W</kbd> and <kbd>Fn</kbd>+<kbd>E</kbd>/<kbd>R</kbd>
+change character and effective speed from any screen.
 
 **Suggested path:** start at 20/12 WPM. When copying gets easy, raise the
 effective speed a step at a time until it reaches the character speed.
@@ -27,7 +31,7 @@ Then raise both together.
 
 All timing uses the standard PARIS word: 50 dit units per word.
 
-## Tone and audio
+## Sound
 
 | Setting | Default | Range | What it does |
 | --- | --- | --- | --- |
@@ -35,8 +39,11 @@ All timing uses the standard PARIS word: 50 dit units per word.
 | Rise and fall | 5 ms | 2 to 10 | Shapes each element so it starts and stops without clicks |
 | Volume | 70% | 0 to 100, steps of 5 | Also <kbd>Fn</kbd>+<kbd>S</kbd> and <kbd>Fn</kbd>+<kbd>D</kbd>; <kbd>Fn</kbd>+<kbd>A</kbd> mutes |
 | Sidetone while keying | On | On, Off | The tone you hear as you key |
+| Audio buffer | Auto | Auto, 10, 20, 40, 80, 160 ms | How much sound is queued for the speaker. Auto uses 20 ms straight to the speaker, 60 ms through the sound server, 120 ms for Bluetooth, and doubles it by itself if the sound breaks up. Shorter keeps sidetone tight; longer is smoother. |
 
-## Keyer
+![Settings > Sound](images/settingsound.png){.screen}
+
+## Keyer and keys
 
 | Setting | Default | Choices |
 | --- | --- | --- |
@@ -59,6 +66,40 @@ See **Send** for what each keyer mode does.
 | New char: pause | 2.5 s | 0.5 to 8.0 | Pause between those plays |
 | Focus review | On | On, Off | Offers focus lessons on characters you keep missing |
 | Speak answers | Phonetic | Phonetic, Letter name, Off | How answers are spoken |
+
+## Bluetooth audio
+
+For silent practice with Bluetooth headphones:
+
+1. Put the headphones in pairing mode.
+2. Open **Settings > Bluetooth audio** and press <kbd>Tab</kbd> to scan.
+3. Pick the headphones and press <kbd>Enter</kbd>. Pairing and connecting
+   take up to 30 seconds.
+
+![Bluetooth audio](images/bluetooth.png){.screen}
+
+The app switches to the headphones only once they have a working audio
+link, and a Bluetooth icon appears in the top bar. When the headphones
+turn off, sound goes back to the speaker; when they come back, so does
+the sound. They reconnect by themselves next time you start the app.
+**Use the speaker** at the top of the list switches back by hand, and
+<kbd>Backspace</kbd> forgets a device.
+
+If the screen says Bluetooth audio isn't set up, press <kbd>I</kbd> to
+install it (needs Wi-Fi, about a minute).
+
+::: warning
+Bluetooth adds a delay, so sidetone lags behind your paddle. Use the
+speaker or wired headphones for fast keying.
+:::
+
+## My station and exchanges
+
+**My station** holds your call, name and state or section for the POTA
+and contest drills: type in each field, move with <kbd>F</kbd> and
+<kbd>X</kbd>, and press <kbd>Enter</kbd> to save. **Exchanges** turns each
+kind of contest exchange on or off for **Contest copy** and **Contest
+send**.
 
 ## Other
 

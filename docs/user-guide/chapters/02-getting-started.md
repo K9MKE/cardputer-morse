@@ -46,7 +46,7 @@ current screen. When in doubt, read the hint line.
 
 1. Press <kbd>6</kbd> for **Settings**. Check **Volume** and press
    <kbd>Enter</kbd> to hear a sample. Press <kbd>Esc</kbd>.
-2. Press <kbd>1</kbd> for **Learn**, then **New character**. You hear K and
+2. Press <kbd>1</kbd> for **Learn**, then **Start lesson 2**. You hear K and
    M, each with its name. Press <kbd>Enter</kbd> to start the drill.
 3. A character plays. Press its key on the keyboard. Keep going until the
    app tells you the lesson is passed, then take the next lesson.

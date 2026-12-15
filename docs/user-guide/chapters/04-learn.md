@@ -39,12 +39,15 @@ The lessons follow the LCWO order:
 | 21 to 30 | , V G 5 / Q 9 2 H 3 |
 | 31 to 41 | 8 B ? 4 7 C 1 D 6 0 X |
 
-## New character
+## Start lesson
 
-**Learn > New character** introduces the newest character of your lesson.
-It plays, then its name is spoken, several times with a pause between
-plays. **Settings > New char: plays** and **New char: pause** set how many
-and how long. Press <kbd>Enter</kbd> to go straight into a drill.
+The first row of the Learn menu is always your next step: **Start lesson
+N**, with the character it adds on the right (for example **new: R**).
+It introduces that character: it plays, then its name is spoken, several
+times with a pause between plays. **Settings > Training > New char:
+plays** and **New char: pause** set how many and how long. Press
+<kbd>Enter</kbd> to go straight into a drill. When you pass a lesson, the
+row moves on to the next one by itself.
 
 ![New character](images/newchar.png){.screen}
 
@@ -62,7 +65,7 @@ plays and the screen shows `?`. Press its key on the keyboard.
 
 ![Hear and press](images/hearpress.png){.screen}
 
-The time you have to answer is **Settings > Answer timeout** (3 seconds by
+The time you have to answer is **Settings > Training > Answer timeout** (3 seconds by
 default, or off). A short timeout trains instant recognition, which is what
 lets you copy at speed later.
 
@@ -75,7 +78,7 @@ your hand along with your ear.
 ## Passing a lesson
 
 After 25 answers in **Hear and press** or **Hear and key**, if you are at or
-above the pass mark (**Settings > Koch pass mark**, 90% by default), the
+above the pass mark (**Settings > Training > Koch pass mark**, 90% by default), the
 status line says **Lesson passed!** Press <kbd>Enter</kbd> to move to the
 next lesson, or <kbd>Tab</kbd> to keep drilling this one.
 
@@ -93,7 +96,7 @@ focus lesson: **Trouble with U R. Enter: focus, Tab: go on.**
 
 A focus lesson uses only those characters, plus a few you know well for
 contrast, and offers four drills: Hear and press, Copy groups, Hear and
-key, and Send practice. Turn the offers off with **Settings > Focus
+key, and Send practice. Turn the offers off with **Settings > Training > Focus
 review**.
 
 **Learn > Focus on weak letters** builds a focus lesson at any time, from

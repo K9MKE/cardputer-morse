@@ -33,9 +33,33 @@ TNX, FB, RST, QTH, QSL and QRZ, each spoken in full (for example
 ## Hear and say
 
 **Practice > Hear and say** plays a character from your lesson. Say it out
-loud, then the app says it. You get the time set in **Settings > Answer
+loud, then the app says it. You get the time set in **Settings > Training > Answer
 timeout** to say it (2 seconds if the timeout is off). There is nothing to press, so you can keep your
 eyes off the screen. <kbd>Space</kbd> pauses, <kbd>Tab</kbd> replays.
+
+## Callsign sprint
+
+**Practice > Callsign sprint** sends 20 callsigns, US and DX, at full
+speed with no extra spacing. Type each one and press <kbd>Enter</kbd>.
+Every call you get right makes the next one 2 WPM faster; a miss slows it
+down by 2 and shows the right call. <kbd>Tab</kbd> replays. At the end you
+see how many you got and the top speed you reached, and your best score
+is kept.
+
+![Callsign sprint](images/sprint.png){.screen}
+
+## Your lists: head copy
+
+**Practice > Your lists: head copy** is head copy with your own words,
+phrases or callsigns. See **Your own lists and books** in the Listen
+chapter for how to make a list.
+
+![Your lists](images/lists.png){.screen}
+
+## POTA and contest copy
+
+**POTA: copy the activator** and **Contest copy** are described in
+**Parks on the Air and contests**.
 
 ## Hear and press: all
 

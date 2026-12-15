@@ -17,9 +17,9 @@ app turns on the internal pull-up resistors, so no other parts are needed.
 **Never connect the red 5 V wire to the key.** The GPIO pins are 3.3 V only.
 :::
 
-For a straight key, set **Settings > Keyer mode** to **Straight key**. A bug
+For a straight key, set **Settings > Keyer and keys > Keyer mode** to **Straight key**. A bug
 makes its own dits, so use **Straight key** mode for a bug too.
-Left-handed? Turn on **Settings > Swap paddles** instead of rewiring.
+Left-handed? Turn on **Settings > Keyer and keys > Swap paddles** instead of rewiring.
 
 ### Test it
 

@@ -84,6 +84,15 @@ int run_snapshot(const std::string &name, const char *path) {
     if (name == "newchar") app.push(ui::make_drill_screen(ui::DrillMode::NewChar, ui::Pool::Koch));
     if (name == "sendpractice") app.push(ui::make_drill_screen(ui::DrillMode::Send, ui::Pool::Common));
     if (name == "decodenow") app.push(ui::make_decode_screen());
+    if (name == "potaqso") app.push(ui::make_pota_listen_screen());
+    if (name == "potacopy") app.push(ui::make_exchange_screen(false, "pota"));
+    if (name == "fist") app.push(ui::make_fist_screen());
+    if (name == "sprint") app.push(ui::make_sprint_screen());
+    if (name == "lists") app.push(ui::make_custom_lists_screen("practice"));
+    if (name == "settingsound") app.push(ui::make_settings_group("Sound"));
+    if (name == "bluetooth") app.push(ui::make_bluetooth_screen());
+    if (name == "station") app.push(ui::make_station_screen());
+    if (name == "exchanges") app.push(ui::make_exchange_types_screen());
     if (name == "settings") app.push(ui::make_settings_screen());
     if (name == "freekey") {
         app.push(ui::make_menu_screen("send"));

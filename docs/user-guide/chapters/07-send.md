@@ -32,14 +32,46 @@ your sending and marks it right or wrong, then speaks the answer.
 | **Send practice: words** | Common English words |
 | **Send practice: ham** | Ham abbreviations and Q codes |
 
+| **Send practice: your lists** | Your own words, phrases and callsigns |
+
 ![Send practice](images/sendpractice.png){.screen}
 
 A prompt is checked when you have keyed as many characters as it has, or
 when you leave a word gap. <kbd>Enter</kbd> skips a prompt.
 
+## Fist analysis
+
+**Send > Fist analysis** measures how even your sending is. Key anything:
+a CQ, your call, a sentence. Once it has five dits and five dahs it
+shows:
+
+- your speed, from the length of your dits;
+- the dah to dit ratio (3 : 1 is standard);
+- how even your dits and dahs are (100% is perfectly even);
+- your gaps inside letters, between letters and between words, in dits
+  (1, 3 and 7 are standard);
+- a chart of how long each mark was, with lines at 1 and 3 dits;
+- the biggest thing to work on, such as "Letters run together".
+
+<kbd>Tab</kbd> starts over.
+
+![Fist analysis](images/fist.png){.screen}
+
+::: tip
+A paddle's keyer times the dits and dahs for you, so only your gaps are
+your own. To measure your whole fist, use a straight key, or set
+**Settings > Keyer and keys > Keyer mode** to **Straight key**, or key
+with <kbd>Space</kbd> (Keyboard keying: Straight).
+:::
+
+## POTA and contest sending
+
+**POTA: hunt a park** and **Contest send** are described in **Parks on
+the Air and contests**.
+
 ## Keyer modes
 
-Choose in **Settings > Keyer mode**.
+Choose in **Settings > Keyer and keys > Keyer mode**.
 
 | Mode | How it behaves |
 | --- | --- |

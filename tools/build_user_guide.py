@@ -35,7 +35,8 @@ GUIDE = ROOT / "docs" / "user-guide"
 # Screenshot name -> --snapshot screen name. decodenow.png is a photo of a
 # live decode and is not rendered here.
 SNAPSHOTS = ["home", "learn", "practice", "listen", "send", "decode", "settings", "freekey", "about",
-             "lessons", "progress", "copy", "hearpress", "newchar", "sendpractice"]
+             "lessons", "progress", "copy", "hearpress", "newchar", "sendpractice",
+             "potaqso", "potacopy", "fist", "sprint", "lists", "settingsound", "bluetooth", "station", "exchanges"]
 
 
 def morse_table():

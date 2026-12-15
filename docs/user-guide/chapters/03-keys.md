@@ -4,21 +4,37 @@ These keys work everywhere in the app.
 
 | Key | What it does |
 | --- | --- |
-| <kbd>F</kbd> <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> | Up, left, down, right in menus and settings |
+| <kbd>F</kbd> <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> | Up, left, down, right in menus and settings. Lists wrap around: up from the top goes to the bottom. |
 | <kbd>Enter</kbd> | Open, next, or submit |
 | <kbd>Esc</kbd> (the <kbd>`</kbd> key) | Back |
 | <kbd>Tab</kbd> | Replay (training) or clear (free keying) |
 | <kbd>1</kbd> to <kbd>9</kbd> | Jump straight to a menu item |
-| <kbd>[</kbd> and <kbd>]</kbd> | Character speed down and up |
-| <kbd>{</kbd> and <kbd>}</kbd> | Effective (Farnsworth) speed down and up |
+| <kbd>Fn</kbd>+<kbd>Q</kbd> / <kbd>Fn</kbd>+<kbd>W</kbd> | Character speed down and up |
+| <kbd>Fn</kbd>+<kbd>E</kbd> / <kbd>Fn</kbd>+<kbd>R</kbd> | Effective (Farnsworth) speed down and up |
+| <kbd>-</kbd> and <kbd>=</kbd> | Character speed down and up, on screens where you are not typing |
 | <kbd>Fn</kbd>+<kbd>A</kbd> | Mute and unmute |
 | <kbd>Fn</kbd>+<kbd>S</kbd> / <kbd>Fn</kbd>+<kbd>D</kbd> | Volume down and up |
 | <kbd>Fn</kbd>+<kbd>G</kbd> | Open Settings from anywhere |
 
+::: tip
+**Fn is sticky** on the CardputerZero. Hold it while you press the letter,
+or tap it and then press the letter: **Fn** shows at the top right while
+it waits. Hold Fn and press Q or W again and again to change speed
+quickly. <kbd>[</kbd> <kbd>]</kbd> and <kbd>{</kbd> <kbd>}</kbd> also
+change the speeds, but on this keyboard they need Sym.
+:::
+
+## The status bar
+
+The left of the top bar shows where you are. The right shows the
+character and effective speeds, the tone, and icons: Bluetooth when sound
+goes to headphones, the speaker (crossed out when muted), and the battery.
+After a volume key it shows the volume for a moment.
+
 ## Keying from the keyboard
 
 You can key Morse without a paddle on any keying screen. Choose the keys in
-**Settings > Keyboard keying**:
+**Settings > Keyer and keys > Keyboard keying**:
 
 | Setting | Dit | Dah |
 | --- | --- | --- |
