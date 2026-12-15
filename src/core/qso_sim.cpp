@@ -237,7 +237,7 @@ QsoSim::Reply QsoSim::on_over(const std::string &sent) {
         mycall_ = !h.de_call.empty() ? h.de_call : h.calls.front();
         last_ = mycall_ + " DE " + p_.call + " " + p_.call + (rnd(rng_, 0, 1) ? " K" : " <AR>");
         stage_ = Stage::Answer;
-        return {last_, "Answer: their call DE yours, then RST, NAME, QTH and KN" + call_note()};
+        return {last_, "Answer: their call DE yours, RST, NAME, QTH, KN" + call_note()};
     }
     if (stage_ == Stage::Answer) {
         // Only calls, no report: you are sending your call again (to put
@@ -255,7 +255,7 @@ QsoSim::Reply QsoSim::on_over(const std::string &sent) {
             mycall_ = mine;
             last_ = (changed ? "R R " : "") + mycall_ + " DE " + p_.call + " " + p_.call + " K";
             return {last_, (changed ? "They copied your call again. " : "") +
-                               std::string("Answer: their call DE yours, then RST, NAME, QTH and KN") + call_note()};
+                               std::string("Answer: their call DE yours, RST, NAME, QTH, KN") + call_note()};
         }
         return first_over(h);
     }
@@ -266,7 +266,7 @@ QsoSim::Reply QsoSim::on_over(const std::string &sent) {
 
 std::string QsoSim::call_note() const {
     if (mycall_.empty() || me_.call == "N0CALL" || mycall_ == me_.call) return "";
-    return ". They copied your call as " + mycall_ + ": send DE " + me_.call + " " + me_.call + " to put it right";
+    return ". They have you as " + mycall_ + ": send DE " + me_.call;
 }
 
 std::string QsoSim::call_fixes(const HeardOver &h) {
@@ -330,7 +330,7 @@ QsoSim::Reply QsoSim::first_over(const HeardOver &h) {
     s += "HW CPY? " + mycall_ + " DE " + p_.call + " KN";
     last_ = s;
     stage_ = Stage::Ragchew;
-    return {s, "Your turn: R TNX, then RIG, ANT, WX and HW? KN. Or 73 <SK> to end. NAME? QTH? RST? or AGN? if you missed it" +
+    return {s, "Your turn: R TNX, RIG, ANT, WX, HW? KN, or 73 <SK>. NAME? QTH? AGN? repeat" +
                    call_note()};
 }
 

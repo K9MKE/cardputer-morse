@@ -777,11 +777,11 @@ static void test_qso_sim() {
     {
         QsoSim s2(me, 11, 9);
         auto r2 = s2.on_over("CQ CQ DE K9MKF K");
-        CHECK(s2.their_copy_of_my_call() == "K9MKF" && r2.hint.find("copied your call as K9MKF") != std::string::npos);
+        CHECK(s2.their_copy_of_my_call() == "K9MKF" && r2.hint.find("have you as K9MKF") != std::string::npos);
         r2 = s2.on_over("DE K9MKD K9MKD K");  // still wrong
         CHECK(s2.stage() == QsoSim::Stage::Answer && r2.text.find("K9MKD DE ") == 4);
         r2 = s2.on_over("K9MKE K9MKE K");  // right, no DE
-        CHECK(s2.their_copy_of_my_call() == "K9MKE" && r2.hint.find("copied your call as") == std::string::npos);
+        CHECK(s2.their_copy_of_my_call() == "K9MKE" && r2.hint.find("have you as") == std::string::npos);
         CHECK(r2.text.find("K9MKE DE " + s2.partner().call) != std::string::npos);
         // Now the real answer, without RST: they ask for it.
         const std::string c = s2.partner().call;
