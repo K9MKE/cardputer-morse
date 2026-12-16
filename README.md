@@ -5,7 +5,9 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v0.6, training, decoding, news and books, POTA and contest practice.**
+**Status: v1.0.1, in the CardputerZero app store as Morse (share code
+DITS).** Koch training, a keyer, a decoder, news and books in Morse, POTA
+and contest practice, and a QSO simulator.
 
 **[User guide (PDF)](https://github.com/K9MKE/cardputer-morse/releases/latest/download/cardputer-morse-user-guide.pdf)**
 covers every mode, key and setting. Its source is in
@@ -17,8 +19,9 @@ covers every mode, key and setting. Its source is in
 - **Copy groups:** five-character groups from the letters of your current
   lesson; type what you hear.
 - **Lesson picker:** 40 lessons, from K M up to all 41 characters.
-- **New character:** hear the lesson's new character with its name, with a
-  pause between plays (count and pause are in Settings), then drill it.
+- **Start lesson:** the first row of Learn is always your next lesson
+  ("Start lesson 5, new: R"). It plays the new character with its name, with
+  a pause between plays (count and pause are in Settings), then drills it.
 - **Hear and press:** a character plays, you press its key. Reaction time
   is scored, and misses replay and are spoken. Passing a lesson (90% over 25
   answers by default) offers the next one.
@@ -149,25 +152,28 @@ covers every mode, key and setting. Its source is in
 
 | Version | Adds |
 | --- | --- |
-| v1.0 | QSO simulator; first full release, then App Builder |
+| v1.0 | QSO simulator; first full release, in the app store |
 | Later | CW Academy lesson order, decode from the jack into training, live CW from a WebSDR, a GPIO touch-keyer cap, games, radio keying output |
 
 More detail in [ROADMAP.md](ROADMAP.md).
 
 ## Install on the CardputerZero
 
-On the device, with a network connection, install the latest release:
+Install **Morse** from the CardputerZero app store (share code DITS). Each
+new version replaces the old one in the store once it is published there.
+Or, on the device with a
+network connection, install a release by hand:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v1.0.0/cardputer-morse_1.0.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_1.0.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v1.0.1/cardputer-morse_1.0.1-1_arm64.deb
+sudo dpkg -i cardputer-morse_1.0.1-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_1.0.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_1.0.0-1_arm64.deb'
+scp cardputer-morse_1.0.1-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_1.0.1-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
@@ -185,15 +191,16 @@ in [docs/wiring.md](docs/wiring.md).
 | F, Z, X, C | Arrow keys (up, left, down, right) in menus and settings, as in the stock launcher; no Fn needed |
 | Enter | Open, next, or submit |
 | Esc (`) | Back |
-| Tab | Replay (training) or clear (free keying) |
+| Tab | Replay (training), clear (free keying), or hide and show the text (QSO simulator, POTA QSOs, books) |
 | 1 to 9 | Jump to a menu item |
-| Fn+Q and Fn+W | Character speed down and up, anywhere. Hold Fn, or tap it first (it is sticky on the CardputerZero; "Fn" shows in the status bar while it waits). Hold Fn and press Q or W again and again to change fast |
+| Fn+Q and Fn+W | Character speed down and up, anywhere. Hold Fn, tap it first (it is sticky on the CardputerZero; "Fn" shows in the status bar while it waits), or lock it with a double tap and press Q or W again and again |
 | Fn+E and Fn+R | Effective (Farnsworth) speed down and up, anywhere |
 | - and = | Character speed down and up, on screens where you are not typing |
 | [ ] and { } | The same speeds, if you have Sym handy |
 | Fn+A | Mute and unmute |
 | Fn+S and Fn+D | Volume down and up |
 | Fn+G | Settings, from anywhere |
+| Fn+V | Spoken answers: phonetics, letter names, or off |
 | Hold Esc 3 s | Leave the app (a pop-up shows the countdown) |
 
 **Keyboard keying.** On keying screens you can key without a paddle. Pick

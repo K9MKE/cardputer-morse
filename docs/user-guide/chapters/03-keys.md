@@ -19,8 +19,8 @@ These keys work everywhere in the app.
 ::: tip
 **Fn is sticky** on the CardputerZero. Hold it while you press the letter,
 or tap it and then press the letter: **Fn** shows at the top right while
-it waits. Hold Fn and press Q or W again and again to change speed
-quickly. <kbd>[</kbd> <kbd>]</kbd> and <kbd>{</kbd> <kbd>}</kbd> also
+it waits. To change speed quickly, hold Fn, or double-tap it to lock it
+on, and press Q or W again and again. <kbd>[</kbd> <kbd>]</kbd> and <kbd>{</kbd> <kbd>}</kbd> also
 change the speeds, but on this keyboard they need Sym.
 :::
 

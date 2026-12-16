@@ -129,6 +129,20 @@ public:
                     continue;
                 default: break;
             }
+            // Keys whose Fn layer the driver sends as another key code
+            // (Fn+Q arrives as KEY_PLAYPAUSE): Fn plus the key printed on
+            // the cap, whether Fn was tapped, held or locked.
+            if (const int base = fn_layer_key(ev.code)) {
+                if (ev.value != 0) {
+                    fn_used_ = true;
+                    fn_consumed_ = false;
+                    fn_latch_ = sym_latch_ = false;
+                }
+                if (ev.value == 0) continue;
+                out.key = base;
+                out.fn = true;
+                return true;
+            }
             bool fn = fn_ || fn_latch_;
             if (ev.value != 0 && mod_ok_) {
                 // The driver knows best: Fn held, one-shot or locked. A
@@ -139,7 +153,12 @@ public:
                 fn = fn_ || drv_fn_ != 0 || fn_consumed_;
                 fn_latch_ = false;
                 sym_latch_ = false;
-                if (ev.value == 1) fn_consumed_ = false;
+                if (ev.value == 1) {
+                    fn_consumed_ = false;
+                    // This key used up a tapped Fn: the Fn going off after
+                    // it must not carry over to the next key.
+                    if (fn) fn_used_ = true;
+                }
             }
             if (!fn) {
                 // Keying keys: track press and release, ignore auto-repeat.
@@ -187,7 +206,8 @@ private:
         }
         if (!mod_ok_) morse::log::info("keys: modifier state from the driver");
         mod_ok_ = true;
-        if (drv_fn_ != 0 && f == 0) {
+        if (drv_fn_ == 0 && f != 0) fn_used_ = false;  // a new Fn
+        if (drv_fn_ != 0 && f == 0 && !fn_used_) {
             fn_consumed_ = true;
             consumed_ms_ = t;
         }
@@ -207,6 +227,42 @@ private:
         fn = std::atoi(f + 3);
         sym = std::atoi(y + 4);
         return true;
+    }
+
+    // The driver's Fn layer (keymap2 of the device tree): the key codes it
+    // sends for Fn plus a key that has no code of its own there. Returns
+    // the letter or digit on the cap, or 0. Fn+A/S/D (mute and volume),
+    // Fn+F/Z/X/C (arrows) and Fn+Backspace keep their own meaning, and
+    // Fn+R, Fn+T, Fn+Y, Fn+G and Fn+V send the plain letter, which the
+    // modifier state marks as Fn.
+    static int fn_layer_key(int code) {
+        switch (code) {
+            case KEY_PLAYPAUSE: return 'Q';
+            case KEY_PREVIOUSSONG: return 'W';
+            case KEY_NEXTSONG: return 'E';
+            case KEY_BRIGHTNESSDOWN: return 'U';
+            case KEY_BRIGHTNESSUP: return 'I';
+            case KEY_F11: return 'O';
+            case KEY_F12: return 'P';
+            case KEY_HELP: return 'H';
+            case KEY_SYSRQ: return 'J';
+            case KEY_HOME: return 'K';
+            case KEY_PAGEUP: return 'L';
+            case KEY_INSERT: return 'B';
+            case KEY_END: return 'N';
+            case KEY_PAGEDOWN: return 'M';
+            case KEY_F1: return '1';
+            case KEY_F2: return '2';
+            case KEY_F3: return '3';
+            case KEY_F4: return '4';
+            case KEY_F5: return '5';
+            case KEY_F6: return '6';
+            case KEY_F7: return '7';
+            case KEY_F8: return '8';
+            case KEY_F9: return '9';
+            case KEY_F10: return '0';
+            default: return 0;
+        }
     }
 
     // Sym layer for the keys the app uses (speed brackets).
@@ -275,7 +331,7 @@ private:
     bool fn_ = false;
     bool fn_latch_ = false, sym_latch_ = false;
     int mod_fd_ = -1, drv_fn_ = 0, mod_fail_ = 0;
-    bool mod_ok_ = false, fn_consumed_ = false;
+    bool mod_ok_ = false, fn_consumed_ = false, fn_used_ = false;
     uint32_t mod_read_ms_ = 0, consumed_ms_ = 0;
     uint32_t latch_ms_ = 0;
     uint32_t esc_since_ = 0;
