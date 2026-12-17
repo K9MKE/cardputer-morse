@@ -141,8 +141,10 @@ static volatile uint8_t i2c_ptr, i2c_tx_ptr, i2c_wptr;
 static volatile bool i2c_first;
 
 // 16-bit registers are latched when their low byte is read, so the high
-// byte that follows comes from the same measurement.
+// byte that follows comes from the same measurement. A read that starts at
+// a high byte gets the current word.
 static uint16_t reg_latch;
+static uint8_t reg_latch_r = 0xFF;      // low-byte register of the latched word
 
 static uint8_t reg_read(uint8_t r) {
     uint16_t v;
@@ -164,8 +166,13 @@ static uint8_t reg_read(uint8_t r) {
     case 0x13: return cfg.thr_off;
     default: return 0;
     }
-    if (r & 1) return (uint8_t)(reg_latch >> 8);
+    if (r & 1) {
+        if (reg_latch_r == (uint8_t)(r - 1)) v = reg_latch;
+        reg_latch_r = 0xFF;
+        return (uint8_t)(v >> 8);
+    }
     reg_latch = v;
+    reg_latch_r = r;
     return (uint8_t)v;
 }
 
