@@ -6,6 +6,7 @@ This guide describes Cardputer Morse {{VERSION}}.
 
 | Version | Added |
 | --- | --- |
+| 1.1 | Key cap on the top header (Settings > Key input), speed keys on Fn+1 to Fn+4, Free keying word spaces that follow your own sending |
 | 1.0 | QSO simulator: call CQ and have a whole contact. It follows your corrections, matches your speed and shows its words as it sends them |
 | 0.6 | Fist analysis, callsign sprint, your own lists and books, settings in groups, status bar icons, clearer short words, prosign explanations, automatic audio buffer |
 | 0.5 | POTA and contest exchange practice, POTA QSOs to read along with, Bluetooth headphones, offline news and books, Fn speed keys |
