@@ -163,6 +163,9 @@ Print both parts top face down, without supports, in PETG or PLA.
   board to clear the joints. Two plain locating pins on its underside fit
   the device's LEGO holes closely (4.72 mm in a 4.85 mm hole), with no
   bead or split, so they stop the wobble but have nothing to snap off.
+  M5Stack's own caps have no posts and rely on the header and the two
+  back screws. `key-jack-cap-plate-noposts.stl` is that version
+  (`use_posts = false`).
 - **Cover:** a shell over the board that comes down to the device on three
   sides. The jack end is open just enough for the board edge and the jack,
   which stand 0.5 mm proud. Four posts inside press the board onto the

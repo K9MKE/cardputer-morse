@@ -62,6 +62,8 @@ lego_depth = 7.0;
 /* [Technic-style posts] */
 // Plain locating pins: a close sliding fit with no bead and no split, so they take out
 // the wobble without anything to snap. The header and the two back screws hold the cap.
+// M5Stack's own caps have no posts at all, so set use_posts = false to leave them off.
+use_posts  = true;
 post_d     = 4.72;   // bore is 4.85
 post_flats = 4.10;   // flats are 4.22 apart
 post_len   = 6.0;    // stops short of the bottom of the 7 mm hole
@@ -128,7 +130,7 @@ module plate() {
       translate([0, 0, -0.01]) cylinder(d1=m2_csk, d2=m2_clear, h=(m2_csk - m2_clear)/2);
     }
   }
-  for (x = lego_x) translate([x, lego_y, 0]) post();
+  if (use_posts) for (x = lego_x) translate([x, lego_y, 0]) post();
 }
 // Far end, between the board's end and the end wall; the bosses merge into the wall.
 function end_screws() = let(x = board_x0 + board_l + fit + boss_d/2) [[x, 5], [x, 17.5]];
