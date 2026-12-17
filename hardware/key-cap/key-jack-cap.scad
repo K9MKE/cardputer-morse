@@ -83,26 +83,27 @@ wall     = 1.2;
 end_wall = 1.6;      // jack end
 top      = 1.6;
 back_out = 1.2;      // the back wall sits just outside the back face (the board nearly reaches it)
-back_drop = 2.0;     // and runs this far down the back face
+back_drop = 1.5;     // and runs this far down the back face (clear of the screw heads)
 slip     = 0.25;     // plate to cover, all round (no clips: the screws hold them together)
 fit      = 0.2;      // board to cover
 web_t    = 1.0;      // floor under the board is thinner, to clear the solder joints underneath
 ledge    = 1.2;      // the board's edges rest on the full-thickness floor this far in
 /* [Screws] */
-// M5Stack's caps fix to the device with two thin tabs that drop from the cap's underside
-// into pockets in the top edge, 14 mm in from each end, set into the depth of the case.
-// A small screw goes in from the back, through the pocket and the tab, into the small
-// insert at the bottom of the pocket. These numbers come from M5Stack's Cap LoRa-1262
-// model; the hole is a short slot so a little error in height doesn't matter.
+// M5Stack's caps fix to the device with two tabs that drop into slots in the top edge.
+// From M5Stack's CardputerZero model: each slot is centred 14 mm in from its end, open
+// to the top and the back face, 4.56 mm wide at the back tapering to 4.2 mm, 5.65 mm
+// deep, and ends 11.85 mm in at a boss holding a small M2 insert 3.7 mm below the top.
+// The tab sits against that boss; an M2 x 6 screw goes in from the back, down the slot,
+// through the tab into the insert.
 pocket_tabs   = true;
 pocket_tab_x  = [14, 70];   // tab centres along the device
-pocket_tab_y  = 5.3;        // back face to the tab's back face
-pocket_tab_t  = 1.8;        // tab thickness (front to back)
-pocket_tab_w  = 4.5;        // tab width along the device
-pocket_tab_drop = 6.5;      // how far it reaches below the top edge
-pocket_tab_hole_z = -4.0;   // hole centre below the top edge
-pocket_tab_hole = 2.2;      // clears M2 or M1.6
-pocket_tab_slot = 1.0;      // extra hole height, up and down
+pocket_tab_y  = 8.6;        // back face to the tab's back face (it stops just short of the boss at 11.85)
+pocket_tab_t  = 3.0;        // tab thickness (front to back)
+pocket_tab_w  = 3.7;        // tab width along the device (slot is 4.2 here, rounding off at the bottom)
+pocket_tab_drop = 5.5;      // how far it reaches below the top edge (slot floor 5.65)
+pocket_tab_hole_z = -3.7;   // hole centre below the top edge
+pocket_tab_hole = 2.2;      // M2 clearance
+pocket_tab_slot = 0;        // extra hole height, if your holes land a little off
 // The device also has two large M2 brass inserts on the back face. Older versions of
 // this cap screwed tabs on the cover into those; set back_tabs = true to keep them.
 back_tabs   = false;
@@ -154,11 +155,11 @@ module plate() {
 }
 
 module pocket_tab(x) {
-  r = pocket_tab_w/2;
+  r = 1.6;   // rounded bottom corners, to follow the slot's rounded floor
   translate([x, pocket_tab_y, 0]) difference() {
     hull() {
-      translate([-r, 0, -0.01]) cube([pocket_tab_w, pocket_tab_t, 0.02]);
-      translate([0, 0, -pocket_tab_drop + r]) rotate([-90, 0, 0]) cylinder(r=r, h=pocket_tab_t);
+      translate([-pocket_tab_w/2, 0, -0.01]) cube([pocket_tab_w, pocket_tab_t, 0.02]);
+      for (sx = [-1, 1]) translate([sx*(pocket_tab_w/2 - r), 0, -pocket_tab_drop + r]) rotate([-90, 0, 0]) cylinder(r=r, h=pocket_tab_t);
     }
     // slotted hole, front to back
     hull() for (dz = [-pocket_tab_slot/2, pocket_tab_slot/2])

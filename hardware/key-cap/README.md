@@ -11,6 +11,7 @@ Files here:
 | --- | --- |
 | `images/protoboard-layout.png` | Where every part and wire goes |
 | `key-jack-cap-plate.stl` | The plate (bottom part) |
+| `key-jack-cap-plate-noposts.stl` | The plate without the LEGO-hole posts, like M5Stack's own caps |
 | `key-jack-cap-cover.stl` | The cover (top part) |
 | `key-jack-cap.scad` | OpenSCAD source for both, with the sizes to adjust |
 | `images/` | Step pictures. They are renders of a model, not photos, and part sizes are typical |
@@ -57,7 +58,7 @@ The full header, as M5Stack documents it:
 - C1, C2: 1 nF ceramic (1 to 10 nF; not 100 nF, which slows the edges)
 - Hookup wire, and a bare wire for the ground bus
 - The two printed parts
-- 2 M2 heat-set inserts (M2 x 3, 3.2 mm outside), 2 x M2 x 5 flat-head (countersunk) screws and 2 small screws to fit the device's own cap inserts (the ones the official caps use)
+- 2 M2 heat-set inserts (M2 x 3, 3.2 mm outside), 2 x M2 x 5 flat-head (countersunk) screws and 2 x M2 x 6 pan-head screws for the device's own cap inserts
 
 The circuit is the same as a Grove key adapter: 1 k in series with each
 contact and 1 nF to ground at the jack end. The app turns on the internal
@@ -95,7 +96,8 @@ clipping or wire from each leg to its hole.
 
 1. Cut 4 mm off the A end, leaving a 76 mm board.
 2. Power the CardputerZero off. M5Stack caps are not hot-swappable.
-3. Press the printed plate onto the device, posts in the two LEGO holes.
+3. Press the printed plate onto the device: its two tabs go into the slots
+   in the top edge, and the posts (if your plate has them) into the LEGO holes.
 4. Push the two 7-pin strips, long ends down, through the plate's slot into
    the header socket.
 5. Lay the board over them with the header at columns L to R, rows 2 and 3,
@@ -161,13 +163,16 @@ Print both parts top face down, without supports, in PETG or PLA.
 
 - **Plate:** a 2.4 mm floor that sits flat on the device's top edge, no
   thicker than the header's plastic spacer. It thins to 1 mm under the
-  board to clear the joints. Two plain locating pins on its underside fit
-  the device's LEGO holes closely (4.72 mm in a 4.85 mm hole), with no
-  bead or split, so they stop the wobble but have nothing to snap off.
-  M5Stack's own caps have no posts and rely on the header and the two
-  back screws. `key-jack-cap-plate-noposts.stl` is that version
-  (`use_posts = false`).
-  Two thin tabs hang from its underside into the device's cap pockets.
+  board to clear the joints. Underneath it has:
+  - **Two tabs** that drop into the slots in the device's top edge, 14 mm
+    in from each end. This is how M5Stack's own caps are held. Each slot
+    is open to the top and the back, and ends at a small M2 insert set
+    about 12 mm into the case, 3.7 mm below the top. The tab sits against
+    it, and a screw from the back holds it there.
+  - **Two posts** for the LEGO holes, plain close-fit pins (4.72 mm in a
+    4.85 mm hole) with no bead or split, so nothing can snap off. They're
+    optional: M5Stack's caps have none. `key-jack-cap-plate-noposts.stl`
+    leaves them off (`use_posts = false`).
 - **Cover:** a shell over the board that comes down to the device on three
   sides. The jack end is open just enough for the board edge and the jack,
   which stand 0.5 mm proud. Four posts inside press the board onto the
@@ -186,14 +191,11 @@ To assemble:
 3. Turn it over and drive the two M2 x 5 flat-head screws up through the
    plate into the inserts. Plate, board and cover are now one unit.
 4. With the device off, push the cap straight down. The header goes into
-   the socket and the posts click into the LEGO holes.
-5. The plate's two thin tabs drop into the pockets in the device's top
-   edge, 14 mm in from each end. From the back, put a small screw through
-   each pocket and tab into the insert at the bottom of the pocket. This
-   is how M5Stack's own caps are held. The tab positions come from
-   M5Stack's Cap LoRa-1262 model. Set `pocket_tabs = false` to leave them
-   off, or `back_tabs = true` to put the older cover tabs back on the
-   large brass inserts.
+   the socket and the tabs drop into the slots.
+5. From the back, put an M2 x 6 pan-head screw down each slot, through the
+   tab and into the insert. A long, thin screwdriver helps.
+
+![Tab in its slot, seen from the back](images/13-pocket-tab.png)
 
 To take it off, undo the two back screws and lift the cap straight up in
 one piece.
@@ -206,7 +208,7 @@ and export again: `header_gap`, `board_l` (76.4), `board_w` (19.0),
 `jack_front` (-2.0, the jack overhangs the board edge by 2 mm), `jack_proud`,
 `jack_body_w`/`jack_body_h`, `jack_axis_h`, `parts_h` (raise to 8 if your
 disc caps are taller than 5 mm), `post_d`/`post_flats` for the pin fit (lower them if the pins are
-tight), `insert_hole` for your inserts, `slip` for the plate-to-cover fit, and `jack_side` to mirror it.
+tight), `insert_hole` for your inserts, `pocket_tab_*` for the tabs, `slip` for the plate-to-cover fit, and `jack_side` to mirror it.
 
 ## 6. Use it
 
