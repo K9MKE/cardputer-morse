@@ -181,7 +181,32 @@ static void test_decoder() {
     p.char_wpm = 20;
     p.effective_wpm = 8;
     t = compute_timing(p);
+    // With a hint from the settings it is right from the first word.
     CHECK_EQ_STR(decode_elements(render_text("HI OM", t), 20, (t.char_gap_ms + t.word_gap_ms) / 2), "HI OM");
+    // Without one, it learns the operator's wide spacing within a few
+    // characters, as it learns their speed.
+    {
+        std::string out = decode_elements(render_text("VVV VVV CQ CQ DE K9MKE K9MKE", t), 20);
+        CHECK(out.size() >= 14);
+        CHECK_EQ_STR(out.substr(out.size() - 14), "DE K9MKE K9MKE");
+    }
+    // Standard spacing keyed while the settings use Farnsworth 20/12:
+    // a normal 7-dit word gap must give a space.
+    {
+        AudioEngine e(8000);
+        Settings s;
+        e.apply(s);
+        TimingParams std20;
+        std20.char_wpm = std20.effective_wpm = 20;
+        std::vector<int16_t> buf(8);
+        for (const auto &el : render_text("CQ DE K9MKE", compute_timing(std20))) {
+            e.set_straight(el.on);
+            for (double ms = 0; ms < el.ms; ms += 1.0) e.render(buf.data(), buf.size());
+        }
+        e.set_straight(false);
+        for (int i = 0; i < 2000; ++i) e.render(buf.data(), buf.size());
+        CHECK_EQ_STR(trim(e.take_decoded()), "CQ DE K9MKE");
+    }
     // Unknown pattern.
     std::vector<Element> bad = {{true, 60}, {false, 60}, {true, 180}, {false, 60},
                                 {true, 180}, {false, 60}, {true, 180}, {false, 60},

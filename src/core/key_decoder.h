@@ -13,9 +13,9 @@ public:
 
     void reset(double wpm);
 
-    // Gap (ms) above which a pause counts as a word space. 0 means
-    // 5 dits at the current speed estimate. Set this from the Farnsworth
-    // timing when the sender uses wide spacing.
+    // Smallest gap (ms) that counts as a word space. 0 (the default) lets
+    // the decoder judge from the operator's keyed speed and their own
+    // character spacing, which is what live keying wants.
     void set_word_gap_ms(double ms) { word_gap_ms_ = ms; }
 
     // Report a change of key state at time `now_ms`.
@@ -41,8 +41,10 @@ public:
 
 private:
     void finish_char();
+    double word_gap_threshold() const;
 
     double dit_ms_ = 60.0;
+    double char_gap_dits_ = 3.0;
     double word_gap_ms_ = 0.0;
     bool down_ = false;
     double edge_ms_ = 0.0;
@@ -50,6 +52,7 @@ private:
     std::string last_pattern_;
     std::string out_;
     bool word_done_ = true;
+    bool seen_mark_ = false;
 };
 
 }  // namespace morse

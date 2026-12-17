@@ -20,10 +20,8 @@ void AudioEngine::apply(const Settings &s) {
     keyer_.set_params(s.keyer_params());
     sidetone_ = s.sidetone;
     timing_ = s.timing_params();
-    {
-        const Timing t = compute_timing(timing_);
-        decoder_.set_word_gap_ms((t.char_gap_ms + t.word_gap_ms) / 2.0);
-    }
+    // Keying is decoded from the operator's own speed and spacing, not the
+    // Farnsworth/effective speed used for sending, so no word gap is forced.
     if (s.char_wpm != char_wpm_) {
         char_wpm_ = s.char_wpm;
         decoder_.reset(char_wpm_);
