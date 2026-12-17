@@ -1,0 +1,105 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='940' height='560' viewBox='0 0 940 560'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='30' y='38' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='22' fill='#1d2330' text-anchor='start' font-weight='bold'>Cardputer key adapter: schematic</text>
+<text x='30' y='62' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#6b7280' text-anchor='start' font-weight='normal'>One circuit per contact: 1 k series resistor, 1 nF filter to ground, ESD clamp at the jack.</text>
+<rect x='40' y='110' width='170' height='330' rx='6' fill='#f8fafc' stroke='#1d2330' stroke-width='2'/>
+<text x='125' y='100' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='15' fill='#1d2330' text-anchor='middle' font-weight='bold'>J2  Grove pigtail</text>
+<text x='125' y='460' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='middle' font-weight='normal'>to CardputerZero Grove port</text>
+<text x='56' y='165' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='normal'>Yellow</text>
+<text x='196' y='165' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='end' font-weight='bold'>G14</text>
+<polyline points='210,160 240,160' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='56' y='285' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='normal'>White</text>
+<text x='196' y='285' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='end' font-weight='bold'>G15</text>
+<polyline points='210,280 240,280' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='56' y='385' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='normal'>Black</text>
+<text x='196' y='385' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='end' font-weight='bold'>GND</text>
+<polyline points='210,380 240,380' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='56' y='425' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='normal'>Red</text>
+<text x='196' y='425' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='end' font-weight='bold'>5V</text>
+<polyline points='210,420 240,420' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='240,420 262,420' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='256,412 268,428' fill='none' stroke='#c2410c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='256,428 268,412' fill='none' stroke='#c2410c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='278' y='425' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#c2410c' text-anchor='start' font-weight='normal'>not connected</text>
+<polyline points='240,380 270,380' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='270,380 270,392' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='258,392 282,392' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='263,397 277,397' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='267,402 273,402' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<rect x='770' y='110' width='130' height='330' rx='6' fill='#f8fafc' stroke='#1d2330' stroke-width='2'/>
+<text x='835' y='100' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='15' fill='#1d2330' text-anchor='middle' font-weight='bold'>J1  3.5 mm stereo jack</text>
+<text x='835' y='460' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='middle' font-weight='normal'>CUI SJ1-3523N</text>
+<text x='786' y='165' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='bold'>Tip</text>
+<text x='786' y='285' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='bold'>Ring</text>
+<text x='786' y='385' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='bold'>Sleeve</text>
+<polyline points='740,380 770,380' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='740,380 740,392' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='728,392 752,392' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='733,397 747,397' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='737,402 743,402' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='240,160 770,160' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='300' y='150' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#c2410c' text-anchor='start' font-weight='bold'>DIT</text>
+<circle cx='360' cy='160' r='4' fill='#1d2330' stroke='#1d2330' stroke-width='0'/>
+<polyline points='360,160 360,190' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='346,190 374,190' fill='none' stroke='#1d2330' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='346,198 374,198' fill='none' stroke='#1d2330' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='360,198 360,220' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='360,220 360,232' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='348,232 372,232' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='353,237 367,237' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='357,242 363,242' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='380' y='192' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='bold'>C1</text>
+<text x='380' y='208' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='start' font-weight='normal'>1 nF C0G</text>
+<rect x='472' y='151' width='56' height='18' rx='0' fill='white' stroke='#1d2330' stroke-width='2'/>
+<text x='500' y='144' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='middle' font-weight='bold'>R1</text>
+<text x='500' y='190' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='middle' font-weight='normal'>1 k</text>
+<text x='640' y='150' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#c2410c' text-anchor='start' font-weight='bold'>TIP</text>
+<circle cx='690' cy='160' r='4' fill='#1d2330' stroke='#1d2330' stroke-width='0'/>
+<polyline points='690,160 690,178' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polygon points='680,178 700,178 690,191' fill='white' stroke='#1d2330' stroke-width='2'/>
+<polyline points='680,191 700,191' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polygon points='680,217 700,217 690,204' fill='white' stroke='#1d2330' stroke-width='2'/>
+<polyline points='680,204 700,204' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='690,191 690,204' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='690,217 690,230' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='690,230 690,242' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='678,242 702,242' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='683,247 697,247' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='687,252 693,252' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='708' y='196' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='bold'>D1a</text>
+<text x='708' y='212' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='start' font-weight='normal'></text>
+<polyline points='240,280 770,280' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='300' y='270' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#c2410c' text-anchor='start' font-weight='bold'>DAH</text>
+<circle cx='360' cy='280' r='4' fill='#1d2330' stroke='#1d2330' stroke-width='0'/>
+<polyline points='360,280 360,310' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='346,310 374,310' fill='none' stroke='#1d2330' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='346,318 374,318' fill='none' stroke='#1d2330' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='360,318 360,340' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='360,340 360,352' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='348,352 372,352' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='353,357 367,357' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='357,362 363,362' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='380' y='312' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='bold'>C2</text>
+<text x='380' y='328' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='start' font-weight='normal'>1 nF C0G</text>
+<rect x='472' y='271' width='56' height='18' rx='0' fill='white' stroke='#1d2330' stroke-width='2'/>
+<text x='500' y='264' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='middle' font-weight='bold'>R2</text>
+<text x='500' y='310' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='middle' font-weight='normal'>1 k</text>
+<text x='640' y='270' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#c2410c' text-anchor='start' font-weight='bold'>RING</text>
+<circle cx='690' cy='280' r='4' fill='#1d2330' stroke='#1d2330' stroke-width='0'/>
+<polyline points='690,280 690,298' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polygon points='680,298 700,298 690,311' fill='white' stroke='#1d2330' stroke-width='2'/>
+<polyline points='680,311 700,311' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polygon points='680,337 700,337 690,324' fill='white' stroke='#1d2330' stroke-width='2'/>
+<polyline points='680,324 700,324' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='690,311 690,324' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='690,337 690,350' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='690,350 690,362' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='678,362 702,362' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='683,367 697,367' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='687,372 693,372' fill='none' stroke='#1d2330' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='708' y='316' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#1d2330' text-anchor='start' font-weight='bold'>D1b</text>
+<text x='708' y='332' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='start' font-weight='normal'></text>
+<text x='500' y='445' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='start' font-weight='normal'>D1 = PESD5V0S2BT (dual, SOT-23)</text>
+<text x='30' y='510' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='start' font-weight='normal'>Pressing a paddle or key shorts Tip or Ring to Sleeve. The app enables the GPIO pull-ups and reads</text>
+<text x='30' y='528' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' fill='#6b7280' text-anchor='start' font-weight='normal'>a low line as pressed. Straight keys and bugs use Tip and Sleeve only. Never connect the red 5 V wire.</text>
+</svg>

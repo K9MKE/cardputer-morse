@@ -10,6 +10,7 @@ void Keyer::reset() {
     prev_dit_ = prev_dah_ = false;
     last_pressed_ = El::None;
     key_down_ = false;
+    left_since_ = right_since_ = -1.0;
 }
 
 void Keyer::start(El el, double now_ms) {
@@ -45,7 +46,17 @@ bool Keyer::update(double now_ms, bool left, bool right) {
     const bool dah = p_.swap_paddles ? left : right;
 
     if (p_.mode == KeyerMode::Straight) {
-        key_down_ = left || right;
+        auto live = [now_ms](bool closed, double &since) {
+            if (!closed) {
+                since = -1.0;
+                return false;
+            }
+            if (since < 0.0) since = now_ms;
+            return now_ms - since < kStuckMs;
+        };
+        const bool l = live(left, left_since_);
+        const bool r = live(right, right_since_);
+        key_down_ = l || r;
         prev_dit_ = dit;
         prev_dah_ = dah;
         return key_down_;

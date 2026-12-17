@@ -182,7 +182,8 @@ It appears in the launcher as **Morse**.
 
 Wire a 3.5 mm stereo jack to the Grove port: tip to G14 (dit), ring to G15
 (dah), sleeve to GND. Never connect the red 5 V wire. Details and checks are
-in [docs/wiring.md](docs/wiring.md).
+in [docs/wiring.md](docs/wiring.md). For a small protected adapter board with
+a printed case, see [hardware/key-adapter](hardware/key-adapter/README.md).
 
 ## Keys
 
