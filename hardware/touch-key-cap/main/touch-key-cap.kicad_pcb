@@ -363,7 +363,7 @@
     (at 6.3 11.55 -90)
     (descr "TRS 3.5mm, horizontal, through-hole, https://www.cuidevices.com/product/resource/pdf/sj1-352xn.pdf")
     (tags "TRS audio jack stereo horizontal")
-    (attr through_hole exclude_from_pos_files exclude_from_bom)
+    (attr through_hole)
     (fp_text reference "J2" (at 0 -8.8 -90) (layer "F.SilkS")
         (effects (font (size 0.7 0.7) (thickness 0.12)))
       (tstamp e3c31487-83ad-4eba-a550-8220b134ba17)

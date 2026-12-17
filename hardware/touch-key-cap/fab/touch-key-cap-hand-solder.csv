@@ -1,6 +1,0 @@
-Part,Designator,Footprint,Qty,Note
-EXT 2x7,J1,PinHeader_2x07_P2.54mm_Vertical,1,"Male 2x7, 2.54 mm, standard 2.5 mm spacer, on the underside"
-SJ1-3525N,J2,Jack_3.5mm_CUI_SJ1-3525N_Horizontal,1,"CUI SJ1-3525N, hand-soldered"
-Front pad (dit),J4,PinSocket_1x03_P2.54mm_Horizontal,1,"Right-angle female 1x3, 2.54 mm"
-Back pad (dah),J5,PinSocket_1x03_P2.54mm_Horizontal,1,"Right-angle female 1x3, 2.54 mm"
-"1x3 male header, 2.54 mm, SMD vertical",J1 on each touch pad board,PinHeader_1x03_P2.54mm_Vertical_SMD_Pin1Left,2,One per touch pad board

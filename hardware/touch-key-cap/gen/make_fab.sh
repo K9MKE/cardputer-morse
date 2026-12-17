@@ -13,4 +13,5 @@ for b in main/touch-key-cap pad/touch-pad; do
   rm -rf $out
 done
 kicad-cli pcb export pos --format csv --units mm --side both -o fab/touch-key-cap-pos-raw.csv main/touch-key-cap.kicad_pcb >/dev/null
+kicad-cli pcb export pos --format csv --units mm --side both -o fab/touch-pad-pos-raw.csv pad/touch-pad.kicad_pcb >/dev/null
 python3 gen/make_bom.py

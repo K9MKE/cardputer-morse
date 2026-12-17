@@ -71,6 +71,10 @@ def tidy(fp):
     r.SetTextSize(vec(0.7, 0.7))
     r.SetTextThickness(MM(0.12))
     fp.Value().SetVisible(False)
+    # the jack's library footprint opts out of the position and BOM files, but
+    # JLC fits it, so it has to be in both
+    if fp.GetReference() == "J2":
+        fp.SetAttributes(fp.GetAttributes() & ~(pcbnew.FP_EXCLUDE_FROM_POS_FILES | pcbnew.FP_EXCLUDE_FROM_BOM))
 
 
 def place(board):

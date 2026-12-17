@@ -24,6 +24,7 @@ def hdr_pin(n):
 # Touch boards: 1.0 mm thick, stand against the inside of the back and front
 # walls (cover wall 1.2 mm). Their 3-pin plugs go into right-angle sockets.
 PAD_BOARD_X0, PAD_BOARD_X1 = 57.5, 82.5
+PAD_HDR_LCSC = "C41432921"      # XFCN PZ254VS-11-03P-B01, SMD vertical 1x3 male, 2.54 mm
 PAD_HDR_FROM_END = 8.3           # header centre from the board's left end, seen from its plug side
 PAD_T = 1.0
 WALL = 1.2
@@ -93,7 +94,8 @@ hdr = {str(n): None for n in range(1, 15)}
 hdr.update({"1": "G26_DIT", "3": "G23_DAH", "4": "GND", "5": "G22_DET", "6": "+5V",
             "8": "SDA", "10": "SCL"})
 part("J1", "Connector_Generic:Conn_02x07_Odd_Even", "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical",
-     "EXT 2x7", hdr, (None, None, None), side="B", note="Male 2x7, 2.54 mm, standard 2.5 mm spacer, on the underside")
+     "EXT 2x7", hdr, (None, None, None), side="B", lcsc="C71397",
+     note="Male 2x7, 2.54 mm, standard 2.5 mm spacer, on the underside")
 
 # Outputs: open-drain from the MCU, 100 R in series
 part("R5", "Device:R", R0603, "100", {"1": "OUT_DIT", "2": "G26_DIT"}, (48.3, 17.6, 90), lcsc="C22775")
@@ -110,7 +112,7 @@ part("JP2", "Jumper:SolderJumper_2_Bridged", "Jumper:SolderJumper-2_P1.3mm_Bridg
 JX, JY = 6.3, 11.55
 part("J2", "Connector_Audio:AudioJack3_SwitchTR", "Connector_Audio:Jack_3.5mm_CUI_SJ1-3525N_Horizontal",
      "SJ1-3525N", {"T": "JACK_T", "TN": "JACK_TN", "R": "JACK_R", "RN": "JACK_RN", "S": "JACK_S"},
-     (JX, JY, 270), note="CUI SJ1-3525N, hand-soldered")
+     (JX, JY, 270), lcsc="C20182915", note="CUI SJ1-3525N stereo jack with tip and ring switches")
 part("U3", "Power_Protection:SRV05-4", "Package_TO_SOT_SMD:SOT-23-6", "SRV05-4",
      {"1": "JACK_T", "2": "GND", "3": "JACK_R", "4": "JACK_S", "5": "+3V3", "6": "JACK_TN"},
      (18.0, 11.5, 90), lcsc="C85364")
@@ -126,10 +128,10 @@ part("R12", "Device:R", R0603, "1k", {"1": "JACK_RN", "2": "JACK_RN_R"}, (22.4, 
 # --- Touch board sockets ----------------------------------------------
 part("J4", "Connector_Generic:Conn_01x03", "Connector_PinSocket_2.54mm:PinSocket_1x03_P2.54mm_Horizontal",
      "Front pad (dit)", {"1": "GND", "2": "TOUCH_DIT", "3": "GND"}, (None, None, None),
-     note="Right-angle female 1x3, 2.54 mm")
+     lcsc="C22373927", note="Right-angle female 1x3, 2.54 mm, 2.5 mm body")
 part("J5", "Connector_Generic:Conn_01x03", "Connector_PinSocket_2.54mm:PinSocket_1x03_P2.54mm_Horizontal",
      "Back pad (dah)", {"1": "GND", "2": "TOUCH_DAH", "3": "GND"}, (None, None, None),
-     note="Right-angle female 1x3, 2.54 mm")
+     lcsc="C22373927", note="Right-angle female 1x3, 2.54 mm, 2.5 mm body")
 
 # --- Programming and test --------------------------------------------
 part("J3", "Connector_Generic:Conn_01x06", "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
