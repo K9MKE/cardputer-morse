@@ -30,7 +30,8 @@ lego_y = 4.0;
 
 /* [Fit] */
 top       = 1.2;    // cover roof
-end_wall  = 1.6;    // jack end and far end
+end_wall  = 1.6;    // jack end
+far_wall  = 1.0;    // far (touch pad) end: leaves 0.4 mm past the main board
 inner_h   = 11.8;   // inside height of the cover above the device's top edge
 slip      = 0.15;   // plate to cover
 fit       = 0.2;    // boards to their pockets
@@ -75,7 +76,7 @@ $fn = 48;
 
 z_btop = header_gap + board_t;
 cov_h  = inner_h + top;
-ix0 = end_wall;          ix1 = dev_l - end_wall;
+ix0 = end_wall;          ix1 = dev_l - far_wall;
 iy0 = wall;              iy1 = dev_t - wall;
 
 module real() translate([0, dev_t, 0]) mirror([0, 1, 0]) children();

@@ -132,6 +132,10 @@ static volatile uint8_t cmd_pending;
 static volatile uint8_t i2c_ptr, i2c_tx_ptr, i2c_wptr;
 static volatile bool i2c_first;
 
+// 16-bit registers are latched when their low byte is read, so the high
+// byte that follows comes from the same measurement.
+static uint16_t reg_latch;
+
 static uint8_t reg_read(uint8_t r) {
     uint16_t v;
     switch (r) {
@@ -152,7 +156,9 @@ static uint8_t reg_read(uint8_t r) {
     case 0x13: return cfg.thr_off;
     default: return 0;
     }
-    return (r & 1) ? (uint8_t)(v >> 8) : (uint8_t)v;
+    if (r & 1) return (uint8_t)(reg_latch >> 8);
+    reg_latch = v;
+    return (uint8_t)v;
 }
 
 static void reg_write(uint8_t r, uint8_t v) {
