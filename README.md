@@ -194,7 +194,7 @@ in [docs/wiring.md](docs/wiring.md).
 | Tab | Replay (training), clear (free keying), or hide and show the text (QSO simulator, POTA QSOs, books) |
 | 1 to 9 | Jump to a menu item |
 | Fn+Q and Fn+W | Character speed down and up, anywhere. Hold Fn, tap it first (it is sticky on the CardputerZero; "Fn" shows in the status bar while it waits), or lock it with a double tap and press Q or W again and again |
-| Fn+E and Fn+R | Effective (Farnsworth) speed down and up, anywhere |
+| Fn+E and Fn+R | Effective (Farnsworth) speed down and up, anywhere. When effective already matches character speed, Fn+R raises both |
 | - and = | Character speed down and up, on screens where you are not typing |
 | [ ] and { } | The same speeds, if you have Sym handy |
 | Fn+A | Mute and unmute |

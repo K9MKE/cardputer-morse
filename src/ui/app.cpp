@@ -200,7 +200,8 @@ void App::handle_key(const KeyEvent &in) {
 
     // Speed shortcuts work everywhere. Fn+Q and Fn+W: character speed down
     // and up; Fn+E and Fn+R: effective (Farnsworth) speed. On the
-    // CardputerZero, Fn is tapped (sticky), then the letter. The bracket
+    // CardputerZero, Fn is tapped (sticky), then the letter. Fn+R at the
+    // top of effective speed raises both. The bracket
     // keys do the same, but there they need Sym.
     {
         int *field = nullptr, step = 0;
@@ -220,6 +221,11 @@ void App::handle_key(const KeyEvent &in) {
                 if (k == '-') { field = &settings_.char_wpm; step = -1; }
                 if (k == '=') { field = &settings_.char_wpm; step = 1; }
             }
+        }
+        if (field == &settings_.effective_wpm && step > 0 && settings_.effective_wpm >= settings_.char_wpm) {
+            // Effective speed can't pass character speed, so at the top
+            // raise both rather than doing nothing.
+            field = &settings_.char_wpm;
         }
         if (field) {
             *field += step;
