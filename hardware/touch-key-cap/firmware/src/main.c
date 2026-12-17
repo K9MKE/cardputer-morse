@@ -189,6 +189,7 @@ static void reg_write(uint8_t r, uint8_t v) {
 
 static void i2c_preload(void) {
     I2C1_ISR = I2C_ISR_TXE;                 // flush, then load the first byte of a read
+    reg_latch_r = 0xFF;                     // a new read never uses an older read's latch
     I2C1_TXDR = reg_read(i2c_ptr);
     i2c_tx_ptr = (uint8_t)(i2c_ptr + 1);
 }
