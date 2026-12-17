@@ -134,7 +134,7 @@ const Tile kTiles[] = {
 class HomeScreen : public Screen {
 public:
     std::string title() const override { return "Cardputer Morse"; }
-    std::string hints() const override { return "Arrows move  Enter open  Fn+Q/W speed"; }
+    std::string hints() const override { return "Arrows move  Enter open  Fn+1-4 speed"; }
 
     void build(lv_obj_t *c) override {
         tiles_.clear();

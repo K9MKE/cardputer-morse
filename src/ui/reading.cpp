@@ -105,7 +105,7 @@ public:
     }
 
     std::string title() const override { return name_; }
-    std::string hints() const override { return "Space pause  Z/C back/skip  Tab hide  Fn+Q/W speed"; }
+    std::string hints() const override { return "Space pause  Z/C back/skip  Tab hide  Fn+1-4 speed"; }
 
     void build(lv_obj_t *c) override {
         info_ = label(c, "", font::small(), color::muted());

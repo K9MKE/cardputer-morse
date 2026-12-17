@@ -147,14 +147,10 @@ public:
             if (ev.value != 0 && mod_ok_) {
                 // The driver knows best: Fn held, one-shot or locked. A
                 // one-shot Fn may already read as off by the time its key
-                // arrives, so a Fn that just went off still counts. Keys
-                // whose Fn layer is the plain letter (R, T, Y, G, V) rely
-                // on this alone, and the driver can drop a tapped Fn before
-                // the next key if that key comes slowly, so a Fn tap seen
-                // as scan code 66 (and not yet used) counts too.
+                // arrives, so a Fn that just went off still counts.
                 poll_modifiers(true);
                 if (fn_consumed_ && now_ms() - consumed_ms_ > 300) fn_consumed_ = false;
-                fn = fn_ || drv_fn_ != 0 || fn_consumed_ || fn_latch_;
+                fn = fn_ || drv_fn_ != 0 || fn_consumed_;
                 fn_latch_ = false;
                 sym_latch_ = false;
                 if (ev.value == 1) {
