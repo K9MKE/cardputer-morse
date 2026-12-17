@@ -6,8 +6,8 @@
 // sleeve to GND. Grove port: G14/G15. Key cap on the top header: G26/G23.
 // Contacts pull the line to ground; we enable the internal pull-ups and
 // treat a low line as "pressed". Edges are debounced: levels are read once
-// the lines have been quiet for kSettleMs, so contact bounce and the blips
-// a plug makes going in or out don't key anything.
+// the lines have been quiet for kSettleMs. That filters contact bounce and
+// the short blips of a plug going in or out; a longer short still keys.
 //
 // Overrides: CM_GPIO_CHIP (default /dev/gpiochip0), CM_GPIO_DIT,
 // CM_GPIO_DAH.

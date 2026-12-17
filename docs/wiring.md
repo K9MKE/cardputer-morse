@@ -33,8 +33,9 @@ reads G26/G23. Switch it back to **Grove port** for the Grove cable. The
 change takes effect right away. G26 and G23 are plain GPIO unless the
 CardputerZero's header USB switch is turned on, which nothing here does.
 
-The app debounces both inputs by 2 ms, so contact bounce and the blips a plug
-makes going in or out don't key anything.
+The app debounces both inputs by 2 ms. That filters contact bounce and the
+short blips a plug makes going in or out (about 0.5 ms when measured), but a
+plug held half in, shorting tip or ring to the sleeve for longer, can still key.
 
 ## Freeing the Grove pins
 
