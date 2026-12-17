@@ -1,12 +1,12 @@
 {
   "package_name": "cardputer-morse",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "app_name": "Morse",
   "bin_name": "cardputer-morse",
   "description": "Morse code trainer, keyer and decoder",
   "store": {
     "summary": "Koch Morse trainer, QSO simulator, paddle keyer and CW decoder",
-    "description": "Open source Morse code trainer, keyer and decoder for the CardputerZero. Koch lessons with spoken answers, hear-and-press and hear-and-key drills, copy practice, head copy, callsign sprint, and focus lessons on the letters you miss. A QSO simulator: call CQ and work a station that copies your sending, matches your speed and answers AGN?, QRS, NAME? and more. POTA and contest exchange practice, and real POTA QSOs to read along with. Fist analysis of your timing. Farnsworth and Wordsworth spacing and full speed control. An iambic keyer for a paddle or straight key on the Grove port, or key with the keyboard. A decoder that copies Morse from the microphone or a radio on the headset jack, with logging. News bulletins and public-domain books in Morse, kept for offline use. Bluetooth headphones for silent practice.",
+    "description": "Open source Morse code trainer, keyer and decoder for the CardputerZero. Koch lessons with spoken answers, hear-and-press and hear-and-key drills, copy practice, head copy, callsign sprint, and focus lessons on the letters you miss. A QSO simulator: call CQ and work a station that copies your sending, matches your speed and answers AGN?, QRS, NAME? and more. POTA and contest exchange practice, and real POTA QSOs to read along with. Fist analysis of your timing. Farnsworth and Wordsworth spacing and full speed control. An iambic keyer for a paddle or straight key on the Grove port or a key cap on the top header, or key with the keyboard. A decoder that copies Morse from the microphone or a radio on the headset jack, with logging. News bulletins and public-domain books in Morse, kept for offline use. Bluetooth headphones for silent practice.",
     "categories": [
       "Radio & Comms",
       "Education"
