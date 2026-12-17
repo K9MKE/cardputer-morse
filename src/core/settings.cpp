@@ -35,6 +35,18 @@ const char *to_string(SpeechStyle s) {
     return "?";
 }
 
+const char *key_input_name(int input) { return input == 1 ? "Key cap" : "Grove port"; }
+
+void key_input_lines(int input, int &dit, int &dah) {
+    if (input == 1) {
+        dit = 26;
+        dah = 23;
+    } else {
+        dit = 14;
+        dah = 15;
+    }
+}
+
 const char *keyboard_keying_name(int mode) {
     switch (mode) {
         case 1: return "Paddle: Q and P";
@@ -100,6 +112,7 @@ void Settings::sanitize() {
     koch_pass_percent = std::clamp(koch_pass_percent, 70, 100);
     koch_lesson = std::clamp(koch_lesson, 2, 60);
     keyboard_keying = std::clamp(keyboard_keying, 0, 3);
+    key_input = std::clamp(key_input, 0, 1);
 }
 
 std::string Settings::to_json() const {
@@ -120,6 +133,7 @@ std::string Settings::to_json() const {
       << "  \"swap_paddles\": " << (swap_paddles ? 1 : 0) << ",\n"
       << "  \"paddle_memory\": " << (paddle_memory ? 1 : 0) << ",\n"
       << "  \"keyboard_keying\": " << keyboard_keying << ",\n"
+      << "  \"key_input\": " << key_input << ",\n"
       << "  \"debug_logging\": " << (debug_logging ? 1 : 0) << ",\n"
       << "  \"answer_timeout_s\": " << answer_timeout_s << ",\n"
       << "  \"repeat_on_miss\": " << repeat_on_miss << ",\n"
@@ -220,6 +234,7 @@ bool Settings::from_json(const std::string &json) {
     getb("swap_paddles", swap_paddles);
     getb("paddle_memory", paddle_memory);
     get("keyboard_keying", keyboard_keying);
+    get("key_input", key_input);
     getb("debug_logging", debug_logging);
     get("answer_timeout_s", answer_timeout_s);
     get("repeat_on_miss", repeat_on_miss);

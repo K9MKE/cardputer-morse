@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Paddle or straight key on the Grove port, read through the Linux GPIO
-// character device (uAPI v2), with no extra libraries.
+// Paddle or straight key, read through the Linux GPIO character device
+// (uAPI v2), with no extra libraries.
 //
-// Wiring (see docs/wiring.md): tip/dit -> G14, ring/dah -> G15,
-// sleeve -> GND. Contacts pull the line to ground; we enable the internal
-// pull-ups and treat a low line as "pressed".
+// Wiring (see docs/wiring.md): tip/dit and ring/dah to two GPIO lines,
+// sleeve to GND. Grove port: G14/G15. Key cap on the top header: G26/G23.
+// Contacts pull the line to ground; we enable the internal pull-ups and
+// treat a low line as "pressed". Edges are debounced: levels are read once
+// the lines have been quiet for kSettleMs, so contact bounce and the blips
+// a plug makes going in or out don't key anything.
 //
-// Overrides: CM_GPIO_CHIP (default /dev/gpiochip0), CM_GPIO_DIT (14),
-// CM_GPIO_DAH (15).
+// Overrides: CM_GPIO_CHIP (default /dev/gpiochip0), CM_GPIO_DIT,
+// CM_GPIO_DAH.
 #include <fcntl.h>
 #include <linux/gpio.h>
 #include <poll.h>
@@ -28,6 +31,8 @@
 namespace platform {
 namespace {
 
+constexpr int kSettleMs = 2;
+
 int env_int(const char *name, int def) {
     const char *v = std::getenv(name);
     return (v && *v) ? std::atoi(v) : def;
@@ -38,11 +43,17 @@ public:
     explicit GpioPaddle(morse::AudioEngine &e) : engine_(e) {}
     ~GpioPaddle() override { stop(); }
 
+    void set_lines(int dit, int dah, const std::string &where) override {
+        cfg_dit_ = dit;
+        cfg_dah_ = dah;
+        where_ = where;
+    }
+
     bool start() override {
         const char *chip = std::getenv("CM_GPIO_CHIP");
         if (!chip || !*chip) chip = "/dev/gpiochip0";
-        dit_line_ = env_int("CM_GPIO_DIT", 14);
-        dah_line_ = env_int("CM_GPIO_DAH", 15);
+        dit_line_ = env_int("CM_GPIO_DIT", cfg_dit_);
+        dah_line_ = env_int("CM_GPIO_DAH", cfg_dah_);
 
         int chip_fd = open(chip, O_RDONLY | O_CLOEXEC);
         if (chip_fd < 0) {
@@ -61,7 +72,7 @@ public:
         int rc = ioctl(chip_fd, GPIO_V2_GET_LINE_IOCTL, &req);
         close(chip_fd);
         if (rc < 0) {
-            status_ = std::string("Grove pins busy: ") + std::strerror(errno);
+            status_ = where_ + " pins busy: " + std::strerror(errno);
             morse::log::info("paddle: %s", status_.c_str());
             return false;
         }
@@ -69,7 +80,7 @@ public:
         read_levels();
         running_ = true;
         thread_ = std::thread([this] { loop(); });
-        status_ = "Paddle on Grove";
+        status_ = "Paddle on " + where_ + " (G" + std::to_string(dit_line_) + "/G" + std::to_string(dah_line_) + ")";
         morse::log::info("paddle: %s lines %d (dit) and %d (dah)", chip, dit_line_, dah_line_);
         return true;
     }
@@ -103,13 +114,19 @@ private:
             gpio_v2_line_event ev[16];
             ssize_t n = read(line_fd_, ev, sizeof(ev));
             if (n <= 0) continue;
-            // Re-read both levels after any edge: simple and bounce-safe at
-            // Morse speeds, because the keyer samples every ~0.7 ms anyway.
+            // Wait until the lines have been quiet for kSettleMs, then read
+            // both levels once. A glitch shorter than that never reaches the
+            // keyer.
+            while (running_ && ::poll(&p, 1, kSettleMs) > 0) {
+                if (read(line_fd_, ev, sizeof(ev)) <= 0) break;
+            }
             read_levels();
         }
     }
 
     morse::AudioEngine &engine_;
+    int cfg_dit_ = 14, cfg_dah_ = 15;
+    std::string where_ = "Grove";
     int dit_line_ = 14, dah_line_ = 15;
     int line_fd_ = -1;
     std::atomic<bool> running_{false};

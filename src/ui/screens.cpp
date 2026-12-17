@@ -249,6 +249,8 @@ std::vector<Setting> all_settings() {
                  }});
     v.push_back(flag("Swap paddles", &Settings::swap_paddles));
     v.push_back(flag("Paddle memory", &Settings::paddle_memory));
+    v.push_back({"Key input", [](const Settings &s) { return std::string(morse::key_input_name(s.key_input)); },
+                 [](Settings &s, int) { s.key_input = 1 - s.key_input; }});
     v.push_back({"Keyboard keying",
                  [](const Settings &s) { return std::string(morse::keyboard_keying_name(s.keyboard_keying)); },
                  [](Settings &s, int d) { s.keyboard_keying = (s.keyboard_keying + d + 4) % 4; }});
@@ -295,7 +297,7 @@ std::vector<Setting> all_settings() {
          {"Character speed", "Effective speed", "Spacing style", "Extra character gap", "Extra word gap",
           "Weight (dah:dit)"}},
         {"Sound", {"Tone", "Rise and fall", "Volume", "Sidetone while keying", "Audio buffer", "Speak answers"}},
-        {"Keyer and keys", {"Keyer mode", "Swap paddles", "Paddle memory", "Keyboard keying"}},
+        {"Keyer and keys", {"Keyer mode", "Swap paddles", "Paddle memory", "Key input", "Keyboard keying"}},
         {"Training",
          {"Answer timeout", "Repeat on miss", "Koch pass mark", "Show character", "New char: plays",
           "New char: pause", "Focus review"}},

@@ -247,7 +247,7 @@ Headless screenshots (also used for the App Store listing):
 | --- | --- | --- |
 | `CM_ALSA_DEVICE` | `default` | ALSA output device |
 | `CM_GPIO_CHIP` | `/dev/gpiochip0` | GPIO chip for the paddle |
-| `CM_GPIO_DIT` / `CM_GPIO_DAH` | `14` / `15` | Paddle GPIO lines |
+| `CM_GPIO_DIT` / `CM_GPIO_DAH` | from Settings > Key input (`14`/`15` Grove, `26`/`23` key cap) | Paddle GPIO lines |
 | `CM_INPUT_DEV` | auto | Keyboard evdev device |
 | `CM_CAPTURE_DEVICE` | `default` | ALSA capture device for the decoder |
 | `CM_CAPTURE_WAV` | none | Decode a WAV file in a loop instead of the mic |

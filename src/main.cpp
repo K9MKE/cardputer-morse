@@ -170,10 +170,15 @@ int main(int argc, char **argv) {
     auto keys = platform::make_key_source(engine);
     auto paddle = platform::make_paddle_in(engine);
     std::string paddle_status = "Paddle: Ctrl keys";
-    if (paddle) {
+    int paddle_input = settings.key_input;
+    auto start_paddle = [&] {
+        int dit = 14, dah = 15;
+        morse::key_input_lines(paddle_input, dit, dah);
+        paddle->set_lines(dit, dah, paddle_input == 1 ? "key cap" : "Grove");
         paddle->start();
         paddle_status = paddle->status();
-    }
+    };
+    if (paddle) start_paddle();
 
     ui::App app(engine, settings, settings_path);
     app.set_audio_name(audio_ok ? audio->name() : "No audio");
@@ -190,6 +195,14 @@ int main(int argc, char **argv) {
         platform::KeyEvent ev;
         while (keys->poll(ev)) app.handle_key(ev);
         app.tick();
+        // Settings > Key input changed: reopen the paddle on the new pins.
+        if (paddle && settings.key_input != paddle_input) {
+            paddle->stop();
+            engine.set_paddles(false, false);
+            paddle_input = settings.key_input;
+            start_paddle();
+            app.set_paddle_status(paddle_status);
+        }
         uint32_t idle = lv_timer_handler();
         if (idle > 5) idle = 5;
         usleep(idle * 1000);

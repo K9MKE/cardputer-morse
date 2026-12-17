@@ -128,12 +128,15 @@ std::unique_ptr<AudioIn> make_wav_audio_in(const std::string &path);
 class PaddleIn {
 public:
     virtual ~PaddleIn() = default;
+    // GPIO lines to read; call before start(). CM_GPIO_DIT / CM_GPIO_DAH
+    // still override them.
+    virtual void set_lines(int dit, int dah, const std::string &where) = 0;
     virtual bool start() = 0;
     virtual void stop() = 0;
     virtual std::string status() const = 0;
 };
 
-// Device: GPIO lines on the Grove port. Desktop: nullptr (the keyboard
+// Device: GPIO lines (Grove port or key cap). Desktop: nullptr (the keyboard
 // simulates the paddle instead).
 std::unique_ptr<PaddleIn> make_paddle_in(morse::AudioEngine &engine);
 

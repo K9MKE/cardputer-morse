@@ -249,6 +249,7 @@ static void test_settings() {
     a.keyer = KeyerMode::Ultimatic;
     a.spacing = SpacingStyle::Wordsworth;
     a.swap_paddles = true;
+    a.key_input = 1;
     a.speech = SpeechStyle::LetterName;
     Settings b;
     CHECK(b.from_json(a.to_json()));
@@ -257,6 +258,7 @@ static void test_settings() {
     CHECK(b.keyer == KeyerMode::Ultimatic);
     CHECK(b.spacing == SpacingStyle::Wordsworth);
     CHECK(b.swap_paddles);
+    CHECK(b.key_input == 1);
     CHECK(b.speech == SpeechStyle::LetterName);
     Settings c;
     CHECK(c.from_json("{\"char_wpm\": 999, \"effective_wpm\": 50, \"bogus\": 3}"));
