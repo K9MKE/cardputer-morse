@@ -89,7 +89,9 @@ double KeyDecoder::word_gap_threshold() const {
     // 3 and 7 units, Farnsworth stretches both in the same 3:7 ratio, so
     // the midpoint is 5/3 of the operator's own character gap, and never
     // less than 5 dits at their keyed speed.
-    return std::max({5.0 * dit_ms_, char_gap_dits_ * dit_ms_ * 5.0 / 3.0, word_gap_ms_});
+    // A hint from the settings (drills) is taken as given, as before.
+    if (word_gap_ms_ > 0.0) return std::max(5.0 * dit_ms_, word_gap_ms_);
+    return std::max(5.0 * dit_ms_, char_gap_dits_ * dit_ms_ * 5.0 / 3.0);
 }
 
 void KeyDecoder::poll(double now_ms) {

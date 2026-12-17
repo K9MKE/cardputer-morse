@@ -199,6 +199,24 @@ static void test_decoder() {
         d.poll(now + 5000);
         CHECK_EQ_STR(trim(d.take()), "E E E E E E E E E E E E");
     }
+    // A settings hint stays in charge: 20 WPM with a 100 ms extra letter
+    // gap (letter 280 ms, word 420 ms, hint 350 ms).
+    {
+        TimingParams xp;
+        xp.char_wpm = xp.effective_wpm = 20;
+        xp.extra_char_gap_ms = 100;
+        const Timing xt = compute_timing(xp);
+        KeyDecoder d(20);
+        d.set_word_gap_ms((xt.char_gap_ms + xt.word_gap_ms) / 2.0);
+        double now = 1000.0;
+        for (const auto &el : render_text("PARIS PARIS PARIS PARIS", xt)) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        CHECK_EQ_STR(trim(d.take()), "PARIS PARIS PARIS PARIS");
+    }
     // Free keying (no hint) with wide Farnsworth 20/12 spacing: after a few
     // gaps it learns that the long letter gaps are letter gaps.
     {
