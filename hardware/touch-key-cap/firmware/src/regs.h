@@ -71,6 +71,7 @@ typedef struct {
 #define I2C_ISR_BERR  (1u << 8)
 #define I2C_ISR_ARLO  (1u << 9)
 #define I2C_ISR_OVR   (1u << 10)
+#define I2C_ISR_BUSY  (1u << 15)
 #define I2C_ISR_DIR   (1u << 16)
 #define I2C1_IRQn 23
 

@@ -135,6 +135,7 @@ static jack_t jack;
 static touch_t touch_front, touch_back;
 static bool out_dit, out_dah;
 static volatile uint8_t cmd_pending;
+static volatile bool save_pending;      // 0x1F reads 0xA5 until the save is done
 
 // ------------------------------------------------------------------ I2C registers
 // 0x00 ID 'K'          0x01 firmware version   0x02 status          0x03 wiring
@@ -171,6 +172,7 @@ static uint8_t reg_read(uint8_t r) {
     case 0x11: return cfg.flags;
     case 0x12: return cfg.thr_on;
     case 0x13: return cfg.thr_off;
+    case 0x1F: return save_pending ? 0xA5 : 0;
     default: return 0;
     }
     if (r & 1) {
@@ -192,6 +194,16 @@ static void reg_write(uint8_t r, uint8_t v) {
     case 0x1F: cmd_pending = v; break;
     default: break;
     }
+}
+
+static void i2c_preload(void);
+
+// With no clock stretching, the first byte of a read must be in TXDR before
+// the address arrives. Reload it from the current value while the bus is idle.
+static void i2c_refresh(void) {
+    __asm volatile ("cpsid i" ::: "memory");
+    if (!(I2C1_ISR & I2C_ISR_BUSY)) i2c_preload();
+    __asm volatile ("cpsie i" ::: "memory");
 }
 
 static void i2c_preload(void) {
@@ -368,9 +380,14 @@ int main(void) {
     phase_begin(PH_PLUG);
     tsc_start();
 
+    uint32_t last_refresh = 0, last_active = 0;
     for (;;) {
         IWDG_KR = 0xAAAA;
         uint32_t ms = now_ms();
+        if (ms != last_refresh) {
+            last_refresh = ms;
+            i2c_refresh();
+        }
 
         if (jack.common != cfg.common || jack.swap != !!(cfg.flags & FLAG_JACK_SWAP))
             jack_init(&jack, cfg.common, cfg.flags & FLAG_JACK_SWAP);   // re-learns the plug
@@ -400,10 +417,19 @@ int main(void) {
         bool led = (cfg.flags & FLAG_LED_ON) && (out_dit || out_dah || (jack.plugged && (ms % 2000u) < 40u));
         pin_write(GPIOB, 1, !led);
 
+        if (out_dit || out_dah) last_active = ms;
+        // Erasing and programming flash stalls the CPU for up to ~40 ms (code
+        // runs from flash), so I2C and keying pause. Save only once nothing
+        // has been keyed for 300 ms; the host polls 0x1F until it reads 0.
+        if (save_pending && (uint32_t)(ms - last_active) >= 300u) {
+            cfg_save();
+            save_pending = false;
+        }
+
         uint8_t cmd = cmd_pending;
         if (cmd) {
             cmd_pending = 0;
-            if (cmd == 0xA5) cfg_save();
+            if (cmd == 0xA5) save_pending = true;
             else if (cmd == 0x5A) cfg = cfg_default;
             else if (cmd == 0xC1) {
                 touch_recalibrate(&touch_front);

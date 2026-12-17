@@ -218,7 +218,12 @@ i2ctransfer -y 1 w1@0x5b 0x04 r8     # touch counts and baselines, for tuning
 | 0x11 | Flags | Bit 0 swap jack dit/dah, 1 swap touch pads, 2 touch on, 3 jack on, 4 LED on. Default `0x1C` |
 | 0x12 | Touch on | Threshold, tenths of a percent of the baseline. Default 25 (2.5 %) |
 | 0x13 | Touch off | Release threshold. Default 15 (1.5 %) |
-| 0x1F | Command | `0xA5` save, `0x5A` back to defaults, `0xC1` recalibrate the pads |
+| 0x1F | Command | `0xA5` save, `0x5A` back to defaults, `0xC1` recalibrate the pads. Reads `0xA5` while a save is pending, `0` otherwise |
+
+Saving writes flash, which pauses the chip (I2C and keying) for up to about
+40 ms. So the cap waits until nothing has been keyed for 0.3 s before it
+saves. Read 0x1F until it returns 0, and expect a read during the pause
+itself to fail or repeat the last value; just retry it.
 
 A touch lowers the count. If touches are missed, lower register 0x12. If the
 pads key by themselves, raise it. The baseline follows slow drift
