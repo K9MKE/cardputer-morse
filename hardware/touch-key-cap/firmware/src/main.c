@@ -71,9 +71,17 @@ static void cfg_save(void) {
 }
 
 // ------------------------------------------------------------------ time
-static volatile uint32_t ticks;
-void SysTick_Handler(void) { ticks++; }
-static uint32_t now_ms(void) { return ticks / (TICK_HZ / 1000u); }
+// Both counters wrap; every comparison is a subtraction, so wrapping is harmless.
+static volatile uint32_t ticks, ms_count;
+void SysTick_Handler(void) {
+    static uint8_t sub;
+    ticks++;
+    if (++sub >= TICK_HZ / 1000u) {
+        sub = 0;
+        ms_count++;
+    }
+}
+static uint32_t now_ms(void) { return ms_count; }
 
 // ------------------------------------------------------------------ GPIO helpers
 static void pin_mode(gpio_t *g, unsigned pin, unsigned mode) {   // 0 in, 1 out, 2 AF, 3 analog

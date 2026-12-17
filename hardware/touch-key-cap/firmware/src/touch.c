@@ -32,6 +32,7 @@ bool touch_update(touch_t *t, uint16_t count, bool error, uint32_t now_ms,
     int32_t delta = base - (int32_t)count;          // > 0 when touched
     int32_t on = base * thr_on / 1000, off = base * thr_off / 1000;
     if (on < 2) on = 2;
+    if (off >= on) off = on - 1;   // release must sit below the touch threshold
     if (off < 1) off = 1;
 
     if (!t->touched) {

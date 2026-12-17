@@ -24,7 +24,7 @@ def hdr_pin(n):
 # Touch boards: 1.0 mm thick, stand against the inside of the back and front
 # walls (cover wall 1.2 mm). Their 3-pin plugs go into right-angle sockets.
 PAD_BOARD_X0, PAD_BOARD_X1 = 57.5, 82.5
-PAD_HDR_FROM_END = 8.3           # header centre from the board's left end (as seen from inside)
+PAD_HDR_FROM_END = 8.3           # header centre from the board's left end, seen from its plug side
 PAD_T = 1.0
 WALL = 1.2
 SOCKET_GAP = 0.1                 # between the plug's plastic and the socket face

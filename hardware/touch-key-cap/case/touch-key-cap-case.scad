@@ -93,6 +93,8 @@ module plate() {
     }
     // the jack end, where the board stops short of the wall
     translate([ix0 - 1, board_y0 + ledge, web_t]) cube([board_x0 - ix0 + 1 + ledge, board_y1 - board_y0 - 2*ledge, floor_t]);
+    // relief for every through-hole joint, even where the floor is kept thick
+    for (q = tht_pins) translate([q[0], q[1], web_t]) cylinder(d=2.6, h=floor_t);
     // header slot
     translate([hdr_x - 9.3, hdr_y - 2.95, -1]) cube([18.6, 5.9, floor_t + 2]);
     // grooves for the touch boards, against the walls

@@ -3,7 +3,9 @@
 
 PCB frame: X along the board, Y down from its top edge. F.Cu is the inner
 face (the side with the plug), B.Cu is the outer face (the electrode).
-Seen from the plug side, the plug sits PAD_HDR_FROM_END from the right end.
+Seen from the plug side, the plug sits PAD_HDR_FROM_END from the left end.
+(Back board, seen from inside: its left end is the jack end. Front board,
+seen from inside: its left end is the far end. Both match the sockets.)
 """
 import os
 import sys
@@ -53,7 +55,7 @@ def main():
         board.Add(ni)
         nets[n] = ni
 
-    hx = L - D.PAD_HDR_FROM_END
+    hx = D.PAD_HDR_FROM_END
     hy = H - D.PAD_PIN_FROM_BOTTOM
     fp = load_fp("Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical_SMD_Pin1Left")
     fp.SetReference("J1")
@@ -108,8 +110,8 @@ def main():
         tx.SetLayer(layer)
         tx.SetMirrored(mirror)
         board.Add(tx)
-    text("TOUCH PAD v1  plug side faces in", 9.0, 1.6, 0.8, pcbnew.F_SilkS)
-    text("THIS EDGE DOWN", 7.0, H - 1.4, 0.8, pcbnew.F_SilkS)
+    text("TOUCH PAD v1  plug side faces in", 12.5, 1.4, 0.8, pcbnew.F_SilkS)
+    text("THIS EDGE DOWN", 18.0, H - 1.4, 0.8, pcbnew.F_SilkS)
     text("TOUCH SIDE", L / 2, H / 2, 1.2, pcbnew.B_SilkS, True)
 
     board.Save(OUT)

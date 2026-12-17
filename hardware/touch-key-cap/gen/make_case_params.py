@@ -24,6 +24,18 @@ v("pad_x0", D.PAD_BOARD_X0); v("pad_x1", D.PAD_BOARD_X1)
 v("pad_t", D.PAD_T); v("pad_z0", D.PAD_BOTTOM_Z); v("pad_z1", D.PAD_TOP_Z)
 v("wall", D.WALL)
 v("holes", [list(h) for h in D.HOLES], "M2 screws, plate up through the board into the cover")
+# through-hole pins, whose joints stick out under the board (the plate clears them)
+import pcbnew
+brd = pcbnew.LoadBoard(os.path.join(os.path.dirname(__file__), "..", "main", "touch-key-cap.kicad_pcb"))
+pins = []
+for fp in brd.GetFootprints():
+    if fp.GetReference() == "J1":
+        continue   # the header goes through the plate's slot
+    for pad in fp.Pads():
+        if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
+            q = pad.GetPosition()
+            pins.append([round(pcbnew.ToMM(q.x), 2), round(pcbnew.ToMM(q.y), 2)])
+v("tht_pins", pins, "joint relief in the plate")
 led = D.P["D1"]["at"]
 v("led", [led[0], led[1]])
 open(os.path.join(os.path.dirname(__file__), "..", "case", "board-params.scad"), "w").write("\n".join(L) + "\n")

@@ -108,6 +108,18 @@ int main(void) {
     touch_update(&p, 16383, true, ms++, 25, 15);
     CHECK(!p.present && !p.touched);
 
+    // Release threshold set above the touch threshold: no chattering
+    touch_init(&p);
+    for (int i = 0; i < 40; i++) touch_update(&p, 2000, false, ms++, 10, 15);
+    int changes = 0;
+    bool prev = false;
+    for (int i = 0; i < 100; i++) {
+        touch_update(&p, 1975, false, ms++, 10, 15);
+        if (p.touched != prev) changes++;
+        prev = p.touched;
+    }
+    CHECK(changes == 1 && p.touched);
+
     printf(fails ? "%d checks failed\n" : "all key logic tests passed\n", fails);
     return fails != 0;
 }
