@@ -38,7 +38,7 @@ Key cap**, as for the protoboard cap.
 | --- | --- |
 | Paddle, stereo plug, sleeve common (the usual) | Tip = dit, ring = dah |
 | Paddle wired the other way round | Works; turn on **Swap paddles** in the app (or the jack swap bit below) |
-| Straight key, bug or sideswiper on a stereo plug | Works. Use the app's Straight key mode for a straight key and a paddle mode for a bug or sideswiper |
+| Straight key, bug or sideswiper on a stereo plug | Works. Use the app's **Straight key** mode for all three: it keys on either contact for as long as it is closed, which is what a bug's mechanical dits and a sideswiper need. The paddle modes would replace them with timed elements |
 | Straight key on a **mono** plug (ring shorted to sleeve) | Found when you plug in: the shorted ring is ignored and the tip keys |
 | Key wired across tip and ring only | Counts as dit |
 | A paddle held closed while you plug in | That contact is ignored until you let go, then works |
