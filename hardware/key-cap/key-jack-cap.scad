@@ -130,7 +130,7 @@ cov_h   = z_btop + parts_h + top;
 jack_x = board_x0 + jack_front;       // jack front face
 // The board's far end reaches about 80.7 mm, so the far end of the cover runs a little past
 // the device's end to make room for the two screw bosses.
-cx0 = jack_x + jack_proud;            cx1 = max(dev_l, end_screws()[0][0] + boss_d/2);
+cx0 = jack_x + jack_proud;            cx1 = max(dev_l, end_screws()[0][0] + boss_d/2 + wall - 0.2);   // wall clears the insert bores, plate covers the screw holes
 cy0 = -back_out;    cy1 = dev_t;
 ix0 = cx0 + end_wall;  ix1 = cx1 - wall;
 iy0 = board_y0 - fit;  iy1 = cy1 - wall;

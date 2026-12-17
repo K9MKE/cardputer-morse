@@ -51,7 +51,7 @@ The full header, as M5Stack documents it:
 
 ## Parts
 
-- 2 x 8 cm protoboard, 6 x 26 holes, lettered A to Z and numbered 1 to 6
+- 2 x 8 cm protoboard, 6 x 28 holes (lettered A to Z, then A, B), numbered 1 to 6. This guide calls the column by the cut edge A
 - A 5-pin 3.5 mm stereo jack
 - Two 7-pin strips of male header, side by side, to make the 2 x 7
 - R1, R2, R3: 1 k (470 to 2.2 k works)
@@ -105,7 +105,9 @@ clipping or wire from each leg to its hole.
    that the header's middle pin sits 14 holes in from the hole column nearest
    the cut edge (O here). If your board is lettered the other way, count from
    the cut end: on a 28-column A to Z, A, B board cut at the B end, that puts
-   the header at K to Q.
+   the header at K to Q. Mirror every other hole in this guide the same way
+   (on that board, ground is L3, not Q3), or just relabel the board so the
+   column by the cut edge is A.
 6. Tack one pin at each end, lift the board off, and solder the rest away
    from the device.
 
