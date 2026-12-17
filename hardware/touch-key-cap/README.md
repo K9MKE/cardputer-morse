@@ -64,16 +64,62 @@ Key cap**, as for the protoboard cap.
 
 ## Ordering the boards
 
-**Main board:** 2 layers, 1.6 mm, 80.45 x 17.9 mm. At JLCPCB, upload
-`fab/touch-key-cap-gerbers.zip`, turn on assembly for the top side, and upload
-the BOM and CPL files. Check the parts preview: JLC sometimes rotates the
-SOT-23 parts and the LQFP by 90 or 180 degrees, so line up each pin 1 dot
-before you order. JP1 and JP2 are solder jumpers (bare copper, nothing to
-fit).
+JLCPCB is the cheaper choice for this board. Its Economic assembly costs about
+$8 to set up plus $1.50 for the stencil, and every passive here is one of its
+"basic" parts, which carry no loading fee. PCBWay quotes assembly per job and
+usually comes out well above that for a board this small. Expect roughly $30
+to $45 at JLC for 5 main boards (2 of them assembled) plus 5 touch pad boards,
+before shipping and import duty. Check the live quote; prices move.
 
-**Touch pad boards:** 2 layers, **1.0 mm thick**, 25 x 11 mm, quantity 2 or
-more. No assembly needed. The thickness matters: the case and the sockets'
-position assume 1.0 mm.
+### Main board, with assembly (JLCPCB)
+
+1. Go to jlcpcb.com, sign in, and click **Order now**. Drop in
+   `fab/touch-key-cap-gerbers.zip`. It should read 2 layers, 80.45 x 17.9 mm.
+2. PCB options: leave the defaults (FR-4, **1.6 mm**, HASL, any colour; green
+   is cheapest). Quantity 5. Leave "Remove order number" at its default
+   unless you'd like it off the board (a small fee).
+3. Scroll down and switch on **PCB Assembly**. Choose **Economic**, **Top
+   side**, PCBA quantity **2** (or 5). Tooling holes: "Added by JLCPCB" is
+   fine. Click **Next**.
+4. Upload `fab/touch-key-cap-bom-jlc.csv` as the BOM and
+   `fab/touch-key-cap-cpl-jlc.csv` as the CPL. Click **Process BOM & CPL**.
+5. The parts list: all 27 parts across 13 lines should be matched and ticked.
+   U1 (STM32F042K6T6), U3 (SRV05-4) and possibly U2 are "extended" parts, at
+   about $3 each to load. If a part shows as out of stock, pick a
+   pin-compatible substitute, or reserve stock through Global Sourcing. Ask
+   me first if it's U1.
+6. Ignore any warning that J1, J2, J4, J5, JP1 or JP2 "are not in the BOM".
+   That's intended: you solder those yourself, and JP1/JP2 are jumper pads.
+7. **The placement preview: check this one carefully.** For each part, the
+   pin 1 marker on the part should line up with the pin 1 dot on the silk:
+   - U1 (LQFP-32): the dot on the chip goes to the silk dot by pin 1.
+   - U2 and U3 (SOT-23, SOT-23-6): the single-pin side faces as the silk shows.
+   - D1 (LED): the cathode mark faces the silk bar.
+   If one is off, click it and rotate it by 90 or 180 degrees. Passives can
+   go either way round.
+8. Add to cart. For product description choose something like "DIY /
+   Hobby > Electronic module". Pay with your card. JLC can take shipping and
+   US duties at checkout ("DDP"), which avoids a bill at the door.
+
+### Touch pad boards, no assembly (same cart)
+
+1. **Order now** again, drop in `fab/touch-pad-gerbers.zip` (25 x 11 mm,
+   2 layers).
+2. Change **PCB thickness to 1.0 mm**. That matters: the case slots and the
+   socket height assume 1.0 mm. Quantity 5. No assembly.
+3. Add to the same cart, so both ship together.
+
+You get 5 main boards (2 with the SMD parts on), and 5 pad boards. A build
+uses one main board and two pad boards.
+
+### Parts from Digi-Key, Mouser or LCSC
+
+Order the parts in the table below while the boards are made (a week or
+two), plus an ST-Link V2 clone and jumper wires for flashing the chip once.
+
+At JLC you can also add the headers and the jack to the assembly order
+as through-hole parts for a few dollars more ("hand-soldering labor").
+The sockets' height then isn't checked, so soldering them yourself is safer.
 
 **Parts to solder yourself** (`fab/touch-key-cap-hand-solder.csv`):
 
