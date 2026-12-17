@@ -22,7 +22,7 @@ setting. Every change is saved at once.
 | Extra word gap | 0 ms | 0 to 5000, steps of 50 | Adds time between words |
 | Weight (dah:dit) | 3.0 : 1 | 2.5 to 4.5 | Length of a dah compared with a dit. 3.0 is standard. |
 
-<kbd>Fn</kbd>+<kbd>Q</kbd>/<kbd>W</kbd> and <kbd>Fn</kbd>+<kbd>E</kbd>/<kbd>R</kbd>
+<kbd>Fn</kbd>+<kbd>1</kbd>/<kbd>2</kbd> and <kbd>Fn</kbd>+<kbd>3</kbd>/<kbd>4</kbd>
 change character and effective speed from any screen.
 
 **Suggested path:** start at 20/12 WPM. When copying gets easy, raise the
@@ -51,6 +51,7 @@ All timing uses the standard PARIS word: 50 dit units per word.
 | Swap paddles | Off | Swaps dit and dah |
 | Paddle memory | On | Remembers a tap made during an element |
 | Keyboard keying | Paddle: Q and P | Off; Paddle: Q and P; Paddle: A and L; Straight: Space |
+| Key input | Grove port | Grove port (G14/G15); Key cap (G26/G23, the top header). Takes effect at once. |
 
 See **Send** for what each keyer mode does.
 

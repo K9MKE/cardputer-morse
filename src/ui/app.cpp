@@ -199,11 +199,11 @@ void App::handle_key(const KeyEvent &in) {
     Screen *s = top();
 
     // Speed shortcuts work everywhere. Fn+1 and Fn+2: character speed down
-    // and up; Fn+3 and Fn+4: effective (Farnsworth) speed. Fn+Q/W/E/R do
-    // the same, but Fn+R reaches the app as a plain R, so it only works
-    // when the driver still shows Fn as on. On the
-    // CardputerZero, Fn is tapped (sticky), then the letter. The bracket
-    // keys do the same, but there they need Sym.
+    // and up; Fn+3 and Fn+4: effective (Farnsworth) speed. On the
+    // CardputerZero, Fn is tapped (sticky), then the digit; the driver sends
+    // these as F1..F4, so they never depend on reading the Fn state. (Fn+R
+    // arrives as a plain R, which is why the old Fn+Q/W/E/R keys went.) The
+    // bracket keys do the same, but there they need Sym.
     {
         int *field = nullptr, step = 0;
         const int k = ev.key;
@@ -214,10 +214,6 @@ void App::handle_key(const KeyEvent &in) {
             if (k == '2') { field = &settings_.char_wpm; step = 1; }
             if (k == '3') { field = &settings_.effective_wpm; step = -1; }
             if (k == '4') { field = &settings_.effective_wpm; step = 1; }
-            if (k == 'Q') { field = &settings_.char_wpm; step = -1; }
-            if (k == 'W') { field = &settings_.char_wpm; step = 1; }
-            if (k == 'E') { field = &settings_.effective_wpm; step = -1; }
-            if (k == 'R') { field = &settings_.effective_wpm; step = 1; }
         } else {
             if (k == '[') { field = &settings_.char_wpm; step = -1; }
             if (k == ']') { field = &settings_.char_wpm; step = 1; }

@@ -9,18 +9,18 @@ These keys work everywhere in the app.
 | <kbd>Esc</kbd> (the <kbd>`</kbd> key) | Back |
 | <kbd>Tab</kbd> | Replay (training) or clear (free keying) |
 | <kbd>1</kbd> to <kbd>9</kbd> | Jump straight to a menu item |
-| <kbd>Fn</kbd>+<kbd>Q</kbd> / <kbd>Fn</kbd>+<kbd>W</kbd> | Character speed down and up |
-| <kbd>Fn</kbd>+<kbd>E</kbd> / <kbd>Fn</kbd>+<kbd>R</kbd> | Effective (Farnsworth) speed down and up |
+| <kbd>Fn</kbd>+<kbd>1</kbd> / <kbd>Fn</kbd>+<kbd>2</kbd> | Character speed down and up |
+| <kbd>Fn</kbd>+<kbd>3</kbd> / <kbd>Fn</kbd>+<kbd>4</kbd> | Effective (Farnsworth) speed down and up |
 | <kbd>-</kbd> and <kbd>=</kbd> | Character speed down and up, on screens where you are not typing |
 | <kbd>Fn</kbd>+<kbd>A</kbd> | Mute and unmute |
 | <kbd>Fn</kbd>+<kbd>S</kbd> / <kbd>Fn</kbd>+<kbd>D</kbd> | Volume down and up |
 | <kbd>Fn</kbd>+<kbd>G</kbd> | Open Settings from anywhere |
 
 ::: tip
-**Fn is sticky** on the CardputerZero. Hold it while you press the letter,
-or tap it and then press the letter: **Fn** shows at the top right while
+**Fn is sticky** on the CardputerZero. Hold it while you press the key,
+or tap it and then press the key: **Fn** shows at the top right while
 it waits. To change speed quickly, hold Fn, or double-tap it to lock it
-on, and press Q or W again and again. <kbd>[</kbd> <kbd>]</kbd> and <kbd>{</kbd> <kbd>}</kbd> also
+on, and press 1 or 2 again and again. <kbd>[</kbd> <kbd>]</kbd> and <kbd>{</kbd> <kbd>}</kbd> also
 change the speeds, but on this keyboard they need Sym.
 :::
 
@@ -41,7 +41,7 @@ You can key Morse without a paddle on any keying screen. Choose the keys in
 | Paddle: Q and P (default) | <kbd>Q</kbd> | <kbd>P</kbd> |
 | Paddle: A and L | <kbd>A</kbd> | <kbd>L</kbd> |
 | Straight: Space | <kbd>Space</kbd> (hold for as long as the element) | |
-| Off | Paddle or key on the Grove port only | |
+| Off | Paddle or key only (Grove port or key cap) | |
 
 Hold a paddle key for a stream of dits or dahs, just as with a real paddle.
 The keyer mode in Settings (Iambic A, Iambic B, Ultimatic) applies to the

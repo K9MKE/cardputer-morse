@@ -184,6 +184,12 @@ Wire a 3.5 mm stereo jack to the Grove port: tip to G14 (dit), ring to G15
 (dah), sleeve to GND. Never connect the red 5 V wire. Details and checks are
 in [docs/wiring.md](docs/wiring.md).
 
+Or build the **key cap**, a 3.5 mm jack on a small board that plugs into the
+top header, in a 3D-printed case. It uses G26 (dit) and G23 (dah), because
+G14 and G15 don't reach that header. Set **Settings > Keyer and keys > Key
+input** to **Key cap**. Build guide, layout and STL files:
+[hardware/key-cap](hardware/key-cap/README.md).
+
 ## Keys
 
 | Key | What it does |
@@ -194,7 +200,7 @@ in [docs/wiring.md](docs/wiring.md).
 | Tab | Replay (training), clear (free keying), or hide and show the text (QSO simulator, POTA QSOs, books) |
 | 1 to 9 | Jump to a menu item |
 | Fn+1 and Fn+2 | Character speed down and up, anywhere. Hold Fn, tap it first (it is sticky on the CardputerZero; "Fn" shows in the status bar while it waits), or lock it with a double tap and press 1 or 2 again and again |
-| Fn+3 and Fn+4 | Effective (Farnsworth) speed down and up, anywhere. Fn+Q/W/E/R still work too, but Fn+R can be missed |
+| Fn+3 and Fn+4 | Effective (Farnsworth) speed down and up, anywhere |
 | - and = | Character speed down and up, on screens where you are not typing |
 | [ ] and { } | The same speeds, if you have Sym handy |
 | Fn+A | Mute and unmute |

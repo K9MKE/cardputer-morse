@@ -17,9 +17,13 @@ Left-handed? Turn on **Settings > Swap paddles** instead of rewiring.
 
 ## Key cap on the top header
 
-A key cap plugs into the 14-pin header on top of the CardputerZero. On some
-units G14 and G15 work on the Grove port but never reach that header, so the
-cap uses two other pins:
+A key cap plugs into the 14-pin header on top of the CardputerZero. Build
+instructions, the board layout and the printable case are in
+[hardware/key-cap](../hardware/key-cap/README.md).
+
+G14 and G15 work on the Grove port but never reach that header (nor does
+G9), even when shorted to ground right in the socket, so the cap uses other
+pins:
 
 | Header pin | GPIO | Jack | Paddle |
 | --- | --- | --- | --- |
@@ -28,7 +32,7 @@ cap uses two other pins:
 | 4 | GND | Sleeve | Common |
 | 5 | G22 | Tip switch (optional) | Plug detect |
 
-Turn on **Settings > Keyer and keys > Key input > Key cap** and the app
+Set **Settings > Keyer and keys > Key input** to **Key cap** and the app
 reads G26/G23. Switch it back to **Grove port** for the Grove cable. The
 change takes effect right away. G26 and G23 are plain GPIO unless the
 CardputerZero's header USB switch is turned on, which nothing here does.

@@ -2,8 +2,8 @@
 
 ![The Send menu](images/send.png){.screen}
 
-You can send with a paddle or straight key on the Grove port (see
-**Connecting a key or paddle**), or with keyboard keying (see **Keys at a
+You can send with a paddle or straight key on the Grove port or the key cap
+(see **Connecting a key or paddle**), or with keyboard keying (see **Keys at a
 glance**).
 
 ## Free keying
@@ -16,6 +16,11 @@ shows the keyer mode, your measured sending speed and the paddle status.
 
 Type on the keyboard to hear a character played instead. <kbd>Tab</kbd>
 clears the screen.
+
+Free keying follows your own sending: it learns your speed and your gap
+between letters from what you key, and a gap about halfway between a letter
+gap and a word gap starts a new word. The speed and spacing settings don't
+change that here, so you can key at any speed.
 
 Free keying is the place to check a new paddle, try keyer modes, and
 practise your fist. If what you send decodes cleanly here, your spacing
