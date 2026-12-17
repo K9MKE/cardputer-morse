@@ -199,6 +199,24 @@ static void test_decoder() {
         d.poll(now + 5000);
         CHECK_EQ_STR(trim(d.take()), "E E E E E E E E E E E E");
     }
+    // Free keying (no hint) with wide Farnsworth 20/12 spacing: after a few
+    // gaps it learns that the long letter gaps are letter gaps.
+    {
+        TimingParams fw;
+        fw.char_wpm = 20;
+        fw.effective_wpm = 12;
+        KeyDecoder d(20);
+        double now = 1000.0;
+        for (const auto &el : render_text("EE EE EE EE EE EE EE EE", compute_timing(fw))) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        const std::string out = trim(d.take());
+        CHECK(out.size() >= 14);
+        CHECK_EQ_STR(out.substr(out.size() - 14), "EE EE EE EE EE");
+    }
     // Free keying: standard spacing keyed while the settings use
     // Farnsworth 20/12 gives a space at a normal 7-dit word gap. Drills
     // (spacing from settings) still take Farnsworth letter gaps as letters.

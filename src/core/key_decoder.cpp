@@ -2,6 +2,7 @@
 #include "key_decoder.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "morse_table.h"
 
@@ -16,20 +17,18 @@ void KeyDecoder::reset(double wpm) {
     out_.clear();
     word_done_ = true;
     seen_mark_ = false;
+    gap_count_ = 0;
+    gap_next_ = 0;
 }
 
 void KeyDecoder::key(bool down, double now_ms) {
     if (down == down_) return;
     const double len = now_ms - edge_ms_;
     if (down) {
-        // Key went down. Learn the operator's character spacing (in dits,
-        // so it follows speed changes) from gaps between characters: longer
-        // than an element gap, shorter than a word gap. Word gaps are left
-        // out so they can't drag the threshold up past themselves.
+        // Key went down: the gap that just ended (in dits, so it follows
+        // speed changes) helps learn the operator's spacing.
         const double dits = len / dit_ms_;
-        if (seen_mark_ && dits > 2.0 && len <= word_gap_threshold()) {
-            char_gap_dits_ = std::clamp(0.8 * char_gap_dits_ + 0.2 * dits, 2.5, 30.0);
-        }
+        if (seen_mark_ && dits > 2.0 && dits < 60.0) learn_gap(dits);
         // The gap that just ended may close a character.
         poll(now_ms);
     } else {
@@ -54,6 +53,35 @@ void KeyDecoder::finish_char() {
     out_ += c ? c->symbol : "*";
     last_pattern_ = pattern_;
     pattern_.clear();
+}
+
+void KeyDecoder::learn_gap(double dits) {
+    // Keep the last few gaps longer than an element gap. Once they fall
+    // into two groups (the longest at least 1.8 times the shortest), the
+    // shorter group is the character gap, whatever its size: 3 dits for
+    // standard spacing, much more for Farnsworth. Until then (all gaps alike,
+    // which can't tell "E E E" from wide-spaced "EEE") keep the estimate,
+    // which starts at standard spacing.
+    gaps_[gap_next_] = dits;
+    gap_next_ = (gap_next_ + 1) % kGapWindow;
+    if (gap_count_ < kGapWindow) ++gap_count_;
+    if (gap_count_ < 4) return;
+    double lo = gaps_[0], hi = gaps_[0];
+    for (int i = 1; i < gap_count_; ++i) {
+        lo = std::min(lo, gaps_[i]);
+        hi = std::max(hi, gaps_[i]);
+    }
+    if (hi < 1.8 * lo) return;
+    const double split = std::sqrt(lo * hi);
+    double sum = 0.0;
+    int n = 0;
+    for (int i = 0; i < gap_count_; ++i) {
+        if (gaps_[i] < split) {
+            sum += gaps_[i];
+            ++n;
+        }
+    }
+    if (n > 0) char_gap_dits_ = std::clamp(sum / n, 2.5, 30.0);
 }
 
 double KeyDecoder::word_gap_threshold() const {

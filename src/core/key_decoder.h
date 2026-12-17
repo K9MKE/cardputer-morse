@@ -42,6 +42,7 @@ public:
 private:
     void finish_char();
     double word_gap_threshold() const;
+    void learn_gap(double dits);
 
     double dit_ms_ = 60.0;
     double char_gap_dits_ = 3.0;
@@ -53,6 +54,9 @@ private:
     std::string out_;
     bool word_done_ = true;
     bool seen_mark_ = false;
+    static constexpr int kGapWindow = 8;
+    double gaps_[kGapWindow] = {};
+    int gap_count_ = 0, gap_next_ = 0;
 };
 
 }  // namespace morse
