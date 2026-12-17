@@ -266,6 +266,37 @@ static void test_decoder() {
         CHECK(out.size() >= 14);
         CHECK_EQ_STR(out.substr(out.size() - 14), "EE EE EE EE EE");
     }
+    // After learning 20/12 Farnsworth, one short (standard) letter gap
+    // doesn't pull the threshold down.
+    {
+        TimingParams fw;
+        fw.char_wpm = 20;
+        fw.effective_wpm = 12;
+        const Timing ft = compute_timing(fw);
+        KeyDecoder d(20);
+        double now = 1000.0;
+        auto run = [&](const std::vector<Element> &els) {
+            for (const auto &el : els) {
+                d.key(el.on, now);
+                for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+            }
+        };
+        run(render_text("EE EE EE EE EE", ft));
+        // One letter gap of 180 ms, then wide spacing again.
+        d.key(false, now);
+        for (double end = now + ft.word_gap_ms; now < end; now += 1.0) d.poll(now);
+        TimingParams tight;
+        tight.effective_wpm = 20;
+        run(render_text("EE", compute_timing(tight)));  // one 180 ms letter gap
+        d.key(false, now);
+        for (double end = now + ft.word_gap_ms; now < end; now += 1.0) d.poll(now);
+        run(render_text("EE EE EE", ft));
+        d.key(false, now);
+        d.poll(now + 5000);
+        const std::string out = trim(d.take());
+        CHECK(out.size() >= 8);
+        CHECK_EQ_STR(out.substr(out.size() - 8), "EE EE EE");
+    }
     // Long words (eight letters, so few word gaps) at 20/12 Farnsworth.
     {
         TimingParams fw;

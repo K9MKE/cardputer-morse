@@ -89,7 +89,7 @@ void KeyDecoder::learn_gap(double dits) {
         }
     }
     // Both groups must recur: a single long pause is a pause, not spacing.
-    if (n > 0 && gap_count_ - n >= 2) char_gap_dits_ = std::clamp(sum / n, 2.5, 30.0);
+    if (n >= 2 && gap_count_ - n >= 2) char_gap_dits_ = std::clamp(sum / n, 2.5, 30.0);
 }
 
 double KeyDecoder::word_gap_threshold() const {
