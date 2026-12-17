@@ -57,8 +57,8 @@ void KeyDecoder::finish_char() {
 
 void KeyDecoder::learn_gap(double dits) {
     // Keep the last few gaps longer than an element gap. Once they fall
-    // into two groups (the longest at least 1.8 times the shortest), the
-    // shorter group is the character gap, whatever its size: 3 dits for
+    // into two groups (the longest at least 1.8 times the shortest, and
+    // each group seen at least twice), the shorter group is the character gap, whatever its size: 3 dits for
     // standard spacing, much more for Farnsworth. Until then (all gaps alike,
     // which can't tell "E E E" from wide-spaced "EEE") keep the estimate,
     // which starts at standard spacing.
@@ -71,7 +71,14 @@ void KeyDecoder::learn_gap(double dits) {
         lo = std::min(lo, gaps_[i]);
         hi = std::max(hi, gaps_[i]);
     }
-    if (hi < 1.8 * lo) return;
+    if (hi < 1.8 * lo) {
+        // All alike. Eight letter gaps in a row with no word gap would be a
+        // nine-letter word, so a full window of alike gaps is taken as
+        // standard spacing (they are word gaps, or letter gaps already
+        // under 5 dits). This undoes a wrong estimate after a pause.
+        if (gap_count_ == kGapWindow && lo > char_gap_dits_ * 1.5) char_gap_dits_ = 3.0;
+        return;
+    }
     const double split = std::sqrt(lo * hi);
     double sum = 0.0;
     int n = 0;
@@ -81,7 +88,8 @@ void KeyDecoder::learn_gap(double dits) {
             ++n;
         }
     }
-    if (n > 0) char_gap_dits_ = std::clamp(sum / n, 2.5, 30.0);
+    // Both groups must recur: a single long pause is a pause, not spacing.
+    if (n > 0 && gap_count_ - n >= 2) char_gap_dits_ = std::clamp(sum / n, 2.5, 30.0);
 }
 
 double KeyDecoder::word_gap_threshold() const {

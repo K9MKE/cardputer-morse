@@ -217,6 +217,37 @@ static void test_decoder() {
         d.poll(now + 5000);
         CHECK_EQ_STR(trim(d.take()), "PARIS PARIS PARIS PARIS");
     }
+    // Free keying: a single long pause among words doesn't change the
+    // spacing it has learned.
+    {
+        auto key_with_pause = [](const std::string &text, size_t pause_after_word) {
+            TimingParams p20;
+            p20.char_wpm = p20.effective_wpm = 20;
+            const Timing t20 = compute_timing(p20);
+            KeyDecoder d(20);
+            double now = 1000.0;
+            size_t word = 0;
+            for (const auto &w : tokenize(text)) {
+                if (w == " ") {
+                    // The letter gap is already in; make it up to a word gap.
+                    const double extra = (++word == pause_after_word ? 1000.0 : t20.word_gap_ms) - t20.char_gap_ms;
+                    for (double end = now + extra; now < end; now += 1.0) d.poll(now);
+                    continue;
+                }
+                const auto els = render_pattern(pattern_for(w), t20);
+                for (const auto &el : els) {
+                    d.key(el.on, now);
+                    for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+                }
+                d.key(false, now);
+                for (double end = now + t20.char_gap_ms; now < end; now += 1.0) d.poll(now);
+            }
+            d.poll(now + 5000);
+            return trim(d.take());
+        };
+        CHECK_EQ_STR(key_with_pause("E E E E E E E E E E E E E E", 4), "E E E E E E E E E E E E E E");
+        CHECK_EQ_STR(key_with_pause("PARIS PARIS PARIS PARIS PARIS", 2), "PARIS PARIS PARIS PARIS PARIS");
+    }
     // Free keying (no hint) with wide Farnsworth 20/12 spacing: after a few
     // gaps it learns that the long letter gaps are letter gaps.
     {
