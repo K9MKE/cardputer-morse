@@ -101,7 +101,11 @@ clipping or wire from each leg to its hole.
 4. Push the two 7-pin strips, long ends down, through the plate's slot into
    the header socket.
 5. Lay the board over them with the header at columns L to R, rows 2 and 3,
-   and the A end at the jack end. Row 1 is the screen side.
+   and the A end at the jack end. Row 1 is the screen side. What matters is
+   that the header's middle pin sits 14 holes in from the hole column nearest
+   the cut edge (O here). If your board is lettered the other way, count from
+   the cut end: on a 28-column A to Z, A, B board cut at the B end, that puts
+   the header at K to Q.
 6. Tack one pin at each end, lift the board off, and solder the rest away
    from the device.
 

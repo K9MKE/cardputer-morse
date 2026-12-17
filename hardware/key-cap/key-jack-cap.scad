@@ -36,7 +36,6 @@ jack_side = "left";
 
 /* [Measure these] */
 board_l     = 76.4;  // board length after trimming the A end (measured 76.41)
-z_margin    = 8.25;  // untouched Z end: edge to the centre of the Z holes
 board_w     = 19.0;  // measured 18.96
 board_t     = 1.6;
 header_gap  = 2.5;   // board underside above the device's top edge: the header spacer
@@ -71,11 +70,14 @@ root_d     = 6.0;    // fillet at the root, sits in the hole's chamfered mouth
 
 /* [Board placement] */
 pitch = 2.54;
-A_hole_from_edge    = board_l - 25*pitch - z_margin;   // 4.25 mm on a 76 mm board
+// A 2 x 8 cm board has 28 hole columns with about 5.7 mm of margin at each end. After
+// trimming the jack end to 76.4 mm overall, the nearest hole column sits about 2.1 mm
+// from the cut edge (measured build: header in the 14th column from it, K to Q).
+A_hole_from_edge    = 2.1;
 hdr_from_A_edge     = A_hole_from_edge + 14*pitch;
 row6_from_back_edge = (board_w - 5*pitch)/2;
 hdr_from_back_edge  = row6_from_back_edge + 3.5*pitch;
-board_x0 = hdr_x - hdr_from_A_edge;               // about 2.2 from the device end
+board_x0 = hdr_x - hdr_from_A_edge;               // about 4.3 from the device end
 board_y0 = hdr_y - hdr_from_back_edge;            // about 0.8 from the back face
 
 /* [Shell] */
@@ -126,7 +128,9 @@ z_btop  = header_gap + board_t;
 cov_h   = z_btop + parts_h + top;
 // cover outline and inside
 jack_x = board_x0 + jack_front;       // jack front face
-cx0 = jack_x + jack_proud;            cx1 = dev_l;
+// The board's far end reaches about 80.7 mm, so the far end of the cover runs a little past
+// the device's end to make room for the two screw bosses.
+cx0 = jack_x + jack_proud;            cx1 = max(dev_l, end_screws()[0][0] + boss_d/2);
 cy0 = -back_out;    cy1 = dev_t;
 ix0 = cx0 + end_wall;  ix1 = cx1 - wall;
 iy0 = board_y0 - fit;  iy1 = cy1 - wall;
