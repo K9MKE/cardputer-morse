@@ -57,7 +57,7 @@ The full header, as M5Stack documents it:
 - C1, C2: 1 nF ceramic (1 to 10 nF; not 100 nF, which slows the edges)
 - Hookup wire, and a bare wire for the ground bus
 - The two printed parts
-- 2 x M2 x 8 flat-head (countersunk) screws and 2 x M2 x 5 pan-head screws
+- 2 M2 heat-set inserts (M2 x 3, 3.2 mm outside), 2 x M2 x 5 flat-head (countersunk) screws and 2 x M2 x 5 pan-head screws
 
 The circuit is the same as a Grove key adapter: 1 k in series with each
 contact and 1 nF to ground at the jack end. The app turns on the internal
@@ -156,32 +156,34 @@ With the cap off the device and nothing in the jack:
 
 ## 5. Print and assemble the case
 
-Print both parts top face down, without supports. PETG works best, because
-the posts and clips need to flex a little.
+Print both parts top face down, without supports, in PETG or PLA.
 
 - **Plate:** a 2.4 mm floor that sits flat on the device's top edge, no
   thicker than the header's plastic spacer. It thins to 1 mm under the
-  board to clear the joints. Two Technic-style posts on its underside fit
-  the device's LEGO holes as a sliding fit (4.6 mm in a 4.85 mm hole) with
-  a gentle click bead, so they don't break when you pull the cap off.
+  board to clear the joints. Two plain locating pins on its underside fit
+  the device's LEGO holes closely (4.72 mm in a 4.85 mm hole), with no
+  bead or split, so they stop the wobble but have nothing to snap off.
 - **Cover:** a shell over the board that comes down to the device on three
   sides. The jack end is open just enough for the board edge and the jack,
   which stand 0.5 mm proud. Four posts inside press the board onto the
-  plate.
+  plate. Two bosses at the far end take M2 heat-set inserts. There are no
+  clips: the plate and cover just sit together until they're screwed.
 
 ![Plate](images/07-plate-posts.png)
 ![Cover](images/08-cover-inside.png)
 
 To assemble:
 
-1. Set the board in the plate with the header through the slot, and snap
-   the cover on.
-2. Turn it over and drive the two M2 x 8 screws up through the plate into
-   the cover. Plate, board and cover are now one unit.
-3. With the device off, push the cap straight down. The header goes into
+1. Press the two heat-set inserts into the cover's bosses with a soldering
+   iron, flush with the end of the boss.
+2. Set the board in the plate with the header through the slot, and lay
+   the cover over it.
+3. Turn it over and drive the two M2 x 5 flat-head screws up through the
+   plate into the inserts. Plate, board and cover are now one unit.
+4. With the device off, push the cap straight down. The header goes into
    the socket and the posts click into the LEGO holes.
-4. Fit the two M2 x 5 screws through the cover's back tabs into the
-   device's brass inserts.
+5. Fit the two M2 x 5 pan-head screws through the cover's back tabs into
+   the device's brass inserts.
 
 To take it off, undo the two back screws and lift the cap straight up in
 one piece.
@@ -190,10 +192,11 @@ one piece.
 ![Finished cap](images/11-cover-on.png)
 
 If your parts differ, adjust the numbers at the top of `key-jack-cap.scad`
-and export again: `header_gap`, `board_l` (76), `jack_front`, `jack_proud`,
+and export again: `header_gap`, `board_l` (76.4), `board_w` (19.0),
+`jack_front` (-2.0, the jack overhangs the board edge by 2 mm), `jack_proud`,
 `jack_body_w`/`jack_body_h`, `jack_axis_h`, `parts_h` (raise to 8 if your
-disc caps are taller than 5 mm), `post_d`/`bead_d` for the post fit,
-`slip` for the plate-to-cover fit, and `jack_side` to mirror it.
+disc caps are taller than 5 mm), `post_d`/`post_flats` for the pin fit (lower them if the pins are
+tight), `insert_hole` for your inserts, `slip` for the plate-to-cover fit, and `jack_side` to mirror it.
 
 ## 6. Use it
 
