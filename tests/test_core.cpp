@@ -181,7 +181,165 @@ static void test_decoder() {
     p.char_wpm = 20;
     p.effective_wpm = 8;
     t = compute_timing(p);
+    // With a hint from the settings it is right from the first word.
     CHECK_EQ_STR(decode_elements(render_text("HI OM", t), 20, (t.char_gap_ms + t.word_gap_ms) / 2), "HI OM");
+    // Repeated short words at standard spacing, polled continuously as on
+    // the device: word gaps must not creep into the character-gap estimate.
+    {
+        TimingParams p20;
+        p20.char_wpm = p20.effective_wpm = 20;
+        KeyDecoder d(20);
+        double now = 1000.0;
+        std::string out;
+        for (const auto &el : render_text("E E E E E E E E E E E E", compute_timing(p20))) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        CHECK_EQ_STR(trim(d.take()), "E E E E E E E E E E E E");
+    }
+    // A settings hint stays in charge: 20 WPM with a 100 ms extra letter
+    // gap (letter 280 ms, word 420 ms, hint 350 ms).
+    {
+        TimingParams xp;
+        xp.char_wpm = xp.effective_wpm = 20;
+        xp.extra_char_gap_ms = 100;
+        const Timing xt = compute_timing(xp);
+        KeyDecoder d(20);
+        d.set_word_gap_ms((xt.char_gap_ms + xt.word_gap_ms) / 2.0);
+        double now = 1000.0;
+        for (const auto &el : render_text("PARIS PARIS PARIS PARIS", xt)) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        CHECK_EQ_STR(trim(d.take()), "PARIS PARIS PARIS PARIS");
+    }
+    // Free keying: a single long pause among words doesn't change the
+    // spacing it has learned.
+    {
+        auto key_with_pause = [](const std::string &text, size_t pause_after_word) {
+            TimingParams p20;
+            p20.char_wpm = p20.effective_wpm = 20;
+            const Timing t20 = compute_timing(p20);
+            KeyDecoder d(20);
+            double now = 1000.0;
+            size_t word = 0;
+            for (const auto &w : tokenize(text)) {
+                if (w == " ") {
+                    // The letter gap is already in; make it up to a word gap.
+                    const double extra = (++word == pause_after_word ? 1000.0 : t20.word_gap_ms) - t20.char_gap_ms;
+                    for (double end = now + extra; now < end; now += 1.0) d.poll(now);
+                    continue;
+                }
+                const auto els = render_pattern(pattern_for(w), t20);
+                for (const auto &el : els) {
+                    d.key(el.on, now);
+                    for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+                }
+                d.key(false, now);
+                for (double end = now + t20.char_gap_ms; now < end; now += 1.0) d.poll(now);
+            }
+            d.poll(now + 5000);
+            return trim(d.take());
+        };
+        CHECK_EQ_STR(key_with_pause("E E E E E E E E E E E E E E", 4), "E E E E E E E E E E E E E E");
+        CHECK_EQ_STR(key_with_pause("PARIS PARIS PARIS PARIS PARIS", 2), "PARIS PARIS PARIS PARIS PARIS");
+    }
+    // Free keying (no hint) with wide Farnsworth 20/12 spacing: after a few
+    // gaps it learns that the long letter gaps are letter gaps.
+    {
+        TimingParams fw;
+        fw.char_wpm = 20;
+        fw.effective_wpm = 12;
+        KeyDecoder d(20);
+        double now = 1000.0;
+        for (const auto &el : render_text("EE EE EE EE EE EE EE EE", compute_timing(fw))) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        const std::string out = trim(d.take());
+        CHECK(out.size() >= 14);
+        CHECK_EQ_STR(out.substr(out.size() - 14), "EE EE EE EE EE");
+    }
+    // After learning 20/12 Farnsworth, one short (standard) letter gap
+    // doesn't pull the threshold down.
+    {
+        TimingParams fw;
+        fw.char_wpm = 20;
+        fw.effective_wpm = 12;
+        const Timing ft = compute_timing(fw);
+        KeyDecoder d(20);
+        double now = 1000.0;
+        auto run = [&](const std::vector<Element> &els) {
+            for (const auto &el : els) {
+                d.key(el.on, now);
+                for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+            }
+        };
+        run(render_text("EE EE EE EE EE", ft));
+        // One letter gap of 180 ms, then wide spacing again.
+        d.key(false, now);
+        for (double end = now + ft.word_gap_ms; now < end; now += 1.0) d.poll(now);
+        TimingParams tight;
+        tight.effective_wpm = 20;
+        run(render_text("EE", compute_timing(tight)));  // one 180 ms letter gap
+        d.key(false, now);
+        for (double end = now + ft.word_gap_ms; now < end; now += 1.0) d.poll(now);
+        run(render_text("EE EE EE", ft));
+        d.key(false, now);
+        d.poll(now + 5000);
+        const std::string out = trim(d.take());
+        CHECK(out.size() >= 8);
+        CHECK_EQ_STR(out.substr(out.size() - 8), "EE EE EE");
+    }
+    // Long words (eight letters, so few word gaps) at 20/12 Farnsworth.
+    {
+        TimingParams fw;
+        fw.char_wpm = 20;
+        fw.effective_wpm = 12;
+        KeyDecoder d(20);
+        double now = 1000.0;
+        for (const auto &el : render_text("LANGUAGE LANGUAGE LANGUAGE LANGUAGE LANGUAGE", compute_timing(fw))) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        const std::string out = trim(d.take());
+        CHECK(out.size() >= 17);
+        CHECK_EQ_STR(out.substr(out.size() - 17), "LANGUAGE LANGUAGE");
+    }
+    // Free keying: standard spacing keyed while the settings use
+    // Farnsworth 20/12 gives a space at a normal 7-dit word gap. Drills
+    // (spacing from settings) still take Farnsworth letter gaps as letters.
+    {
+        auto key_into = [](AudioEngine &e, const std::vector<Element> &els) {
+            std::vector<int16_t> buf(8);  // 1 ms at 8 kHz
+            for (const auto &el : els) {
+                e.set_straight(el.on);
+                for (double ms = 0; ms < el.ms; ms += 1.0) e.render(buf.data(), buf.size());
+            }
+            e.set_straight(false);
+            for (int i = 0; i < 3000; ++i) e.render(buf.data(), buf.size());
+            return trim(e.take_decoded());
+        };
+        Settings s;  // 20/12 Farnsworth
+        TimingParams std20;
+        std20.char_wpm = std20.effective_wpm = 20;
+        AudioEngine free_keying(8000);
+        free_keying.apply(s);
+        free_keying.reset_decoder(false);
+        CHECK_EQ_STR(key_into(free_keying, render_text("CQ DE K9MKE", compute_timing(std20))), "CQ DE K9MKE");
+        AudioEngine drill(8000);
+        drill.apply(s);
+        drill.reset_decoder();
+        CHECK_EQ_STR(key_into(drill, render_text("CQ DE K9MKE", compute_timing(s.timing_params()))), "CQ DE K9MKE");
+    }
     // Unknown pattern.
     std::vector<Element> bad = {{true, 60}, {false, 60}, {true, 180}, {false, 60},
                                 {true, 180}, {false, 60}, {true, 180}, {false, 60},
@@ -249,6 +407,7 @@ static void test_settings() {
     a.keyer = KeyerMode::Ultimatic;
     a.spacing = SpacingStyle::Wordsworth;
     a.swap_paddles = true;
+    a.key_input = 1;
     a.speech = SpeechStyle::LetterName;
     Settings b;
     CHECK(b.from_json(a.to_json()));
@@ -257,6 +416,7 @@ static void test_settings() {
     CHECK(b.keyer == KeyerMode::Ultimatic);
     CHECK(b.spacing == SpacingStyle::Wordsworth);
     CHECK(b.swap_paddles);
+    CHECK(b.key_input == 1);
     CHECK(b.speech == SpeechStyle::LetterName);
     Settings c;
     CHECK(c.from_json("{\"char_wpm\": 999, \"effective_wpm\": 50, \"bogus\": 3}"));

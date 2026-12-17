@@ -36,6 +36,10 @@ struct Settings {
     // Keying from the built-in keyboard, on keying screens.
     // 0 off, 1 paddle on Q and P, 2 paddle on A and L, 3 straight key on Space.
     int keyboard_keying = 1;
+    // Where the paddle is wired: 0 the Grove port (G14/G15), 1 a key cap on
+    // the top header (G26/G23). Some CardputerZero units don't pass G14/G15
+    // through to the top header, so caps use G26/G23 instead.
+    int key_input = 0;
 
     // Log key codes and paddle edges to the log file.
     bool debug_logging = false;
@@ -92,5 +96,8 @@ const char *to_string(KeyerMode m);
 const char *to_string(SpacingStyle s);
 const char *to_string(SpeechStyle s);
 const char *keyboard_keying_name(int mode);
+// "Grove port" or "Key cap", and the GPIO lines (dit, dah) for each.
+const char *key_input_name(int input);
+void key_input_lines(int input, int &dit, int &dah);
 
 }  // namespace morse

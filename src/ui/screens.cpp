@@ -134,7 +134,7 @@ const Tile kTiles[] = {
 class HomeScreen : public Screen {
 public:
     std::string title() const override { return "Cardputer Morse"; }
-    std::string hints() const override { return "Arrows move  Enter open  Fn+Q/W speed"; }
+    std::string hints() const override { return "Arrows move  Enter open  Fn+1-4 speed"; }
 
     void build(lv_obj_t *c) override {
         tiles_.clear();
@@ -249,6 +249,8 @@ std::vector<Setting> all_settings() {
                  }});
     v.push_back(flag("Swap paddles", &Settings::swap_paddles));
     v.push_back(flag("Paddle memory", &Settings::paddle_memory));
+    v.push_back({"Key input", [](const Settings &s) { return std::string(morse::key_input_name(s.key_input)); },
+                 [](Settings &s, int) { s.key_input = 1 - s.key_input; }});
     v.push_back({"Keyboard keying",
                  [](const Settings &s) { return std::string(morse::keyboard_keying_name(s.keyboard_keying)); },
                  [](Settings &s, int d) { s.keyboard_keying = (s.keyboard_keying + d + 4) % 4; }});
@@ -295,7 +297,7 @@ std::vector<Setting> all_settings() {
          {"Character speed", "Effective speed", "Spacing style", "Extra character gap", "Extra word gap",
           "Weight (dah:dit)"}},
         {"Sound", {"Tone", "Rise and fall", "Volume", "Sidetone while keying", "Audio buffer", "Speak answers"}},
-        {"Keyer and keys", {"Keyer mode", "Swap paddles", "Paddle memory", "Keyboard keying"}},
+        {"Keyer and keys", {"Keyer mode", "Swap paddles", "Paddle memory", "Key input", "Keyboard keying"}},
         {"Training",
          {"Answer timeout", "Repeat on miss", "Koch pass mark", "Show character", "New char: plays",
           "New char: pause", "Focus review"}},
@@ -440,7 +442,7 @@ public:
         lv_obj_align(text_, LV_ALIGN_TOP_LEFT, 8, 22);
         pattern_ = label(c, "", font::xlarge(), color::accent());
         lv_obj_align(pattern_, LV_ALIGN_BOTTOM_MID, 0, -4);
-        app->engine().reset_decoder();
+        app->engine().reset_decoder(false);
         update_info();
         lv_label_set_text(text_, shown().c_str());
     }

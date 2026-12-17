@@ -20,10 +20,7 @@ void AudioEngine::apply(const Settings &s) {
     keyer_.set_params(s.keyer_params());
     sidetone_ = s.sidetone;
     timing_ = s.timing_params();
-    {
-        const Timing t = compute_timing(timing_);
-        decoder_.set_word_gap_ms((t.char_gap_ms + t.word_gap_ms) / 2.0);
-    }
+    apply_word_gap_hint();
     if (s.char_wpm != char_wpm_) {
         char_wpm_ = s.char_wpm;
         decoder_.reset(char_wpm_);
@@ -148,8 +145,22 @@ std::vector<AudioEngine::KeyEdge> AudioEngine::take_key_edges() {
     return out;
 }
 
-void AudioEngine::reset_decoder() {
+void AudioEngine::apply_word_gap_hint() {
+    // Drills expect you to key with the spacing you hear, so the word gap
+    // comes from the Farnsworth/effective timing. Free keying goes by your
+    // own keyed speed and spacing instead.
+    if (spacing_from_settings_) {
+        const Timing t = compute_timing(timing_);
+        decoder_.set_word_gap_ms((t.char_gap_ms + t.word_gap_ms) / 2.0);
+    } else {
+        decoder_.set_word_gap_ms(0.0);
+    }
+}
+
+void AudioEngine::reset_decoder(bool spacing_from_settings) {
     std::lock_guard<std::mutex> lk(mu_);
+    spacing_from_settings_ = spacing_from_settings;
+    apply_word_gap_hint();
     decoder_.reset(char_wpm_);
     decoded_.clear();
 }
