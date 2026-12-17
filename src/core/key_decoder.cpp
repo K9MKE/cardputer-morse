@@ -56,7 +56,7 @@ void KeyDecoder::finish_char() {
 }
 
 void KeyDecoder::learn_gap(double dits) {
-    // Keep the last few gaps longer than an element gap. Once they fall
+    // Keep the last 16 gaps longer than an element gap. Once they fall
     // into two groups (the longest at least 1.8 times the shortest, and
     // each group seen at least twice), the shorter group is the character gap, whatever its size: 3 dits for
     // standard spacing, much more for Farnsworth. Until then (all gaps alike,
@@ -72,8 +72,8 @@ void KeyDecoder::learn_gap(double dits) {
         hi = std::max(hi, gaps_[i]);
     }
     if (hi < 1.8 * lo) {
-        // All alike. Eight letter gaps in a row with no word gap would be a
-        // nine-letter word, so a full window of alike gaps is taken as
+        // All alike. Sixteen letter gaps in a row with no word gap would be a
+        // 17-letter word, so a full window of alike gaps is taken as
         // standard spacing (they are word gaps, or letter gaps already
         // under 5 dits). This undoes a wrong estimate after a pause.
         if (gap_count_ == kGapWindow && lo > char_gap_dits_ * 1.5) char_gap_dits_ = 3.0;

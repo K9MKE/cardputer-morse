@@ -266,6 +266,23 @@ static void test_decoder() {
         CHECK(out.size() >= 14);
         CHECK_EQ_STR(out.substr(out.size() - 14), "EE EE EE EE EE");
     }
+    // Long words (eight letters, so few word gaps) at 20/12 Farnsworth.
+    {
+        TimingParams fw;
+        fw.char_wpm = 20;
+        fw.effective_wpm = 12;
+        KeyDecoder d(20);
+        double now = 1000.0;
+        for (const auto &el : render_text("LANGUAGE LANGUAGE LANGUAGE LANGUAGE LANGUAGE", compute_timing(fw))) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        const std::string out = trim(d.take());
+        CHECK(out.size() >= 17);
+        CHECK_EQ_STR(out.substr(out.size() - 17), "LANGUAGE LANGUAGE");
+    }
     // Free keying: standard spacing keyed while the settings use
     // Farnsworth 20/12 gives a space at a normal 7-dit word gap. Drills
     // (spacing from settings) still take Farnsworth letter gaps as letters.

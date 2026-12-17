@@ -54,7 +54,7 @@ private:
     std::string out_;
     bool word_done_ = true;
     bool seen_mark_ = false;
-    static constexpr int kGapWindow = 8;
+    static constexpr int kGapWindow = 16;
     double gaps_[kGapWindow] = {};
     int gap_count_ = 0, gap_next_ = 0;
 };
