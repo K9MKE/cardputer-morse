@@ -151,6 +151,8 @@ Order these too:
 ![Assembled boards, screen side](images/boards-assembled-front.png)
 ![Assembled boards, back](images/boards-assembled-back.png)
 
+![Each touch pad board slides straight into its socket](images/touch-pads-assembly.gif)
+
 ![Main board, underside](images/main-bottom.png)
 
 1. **Check the boards.** The main board's 2x7 header should be on the
