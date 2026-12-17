@@ -49,8 +49,15 @@ static void cfg_load(void) {
 static void flash_wait(void) { while (FLASH_SR & FLASH_SR_BSY) {} }
 
 static void cfg_save(void) {
-    cfg.magic = CFG_MAGIC;
-    cfg.check = cfg_sum(&cfg);
+    // Snapshot the settings with interrupts off for a moment, so an I2C write
+    // can't change them between the checksum and the programming. Erase and
+    // program run with interrupts on: the I2C slave doesn't stretch the clock.
+    static cfg_t snap;
+    __asm volatile ("cpsid i" ::: "memory");
+    snap = cfg;
+    __asm volatile ("cpsie i" ::: "memory");
+    snap.magic = CFG_MAGIC;
+    snap.check = cfg_sum(&snap);
     FLASH_KEYR = 0x45670123u;
     FLASH_KEYR = 0xCDEF89ABu;
     flash_wait();
@@ -60,7 +67,7 @@ static void cfg_save(void) {
     flash_wait();
     FLASH_SR = FLASH_SR_EOP;
     FLASH_CR = FLASH_CR_PG;
-    const uint16_t *src = (const uint16_t *)&cfg;
+    const uint16_t *src = (const uint16_t *)&snap;
     volatile uint16_t *dst = (volatile uint16_t *)CFG_ADDR;
     for (unsigned i = 0; i < sizeof cfg / 2; i++) {
         dst[i] = src[i];
@@ -209,6 +216,7 @@ void I2C1_IRQHandler(void) {
         } else {
             reg_write(i2c_wptr, b);
             i2c_wptr++;
+            i2c_preload();                  // a repeated-start read sees the new value
         }
     }
     if (isr & I2C_ISR_TXIS) I2C1_TXDR = reg_read(i2c_tx_ptr++);
