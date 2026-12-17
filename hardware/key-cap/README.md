@@ -57,7 +57,7 @@ The full header, as M5Stack documents it:
 - C1, C2: 1 nF ceramic (1 to 10 nF; not 100 nF, which slows the edges)
 - Hookup wire, and a bare wire for the ground bus
 - The two printed parts
-- 2 M2 heat-set inserts (M2 x 3, 3.2 mm outside), 2 x M2 x 5 flat-head (countersunk) screws and 2 x M2 x 5 pan-head screws
+- 2 M2 heat-set inserts (M2 x 3, 3.2 mm outside), 2 x M2 x 5 flat-head (countersunk) screws and 2 small screws to fit the device's own cap inserts (the ones the official caps use)
 
 The circuit is the same as a Grove key adapter: 1 k in series with each
 contact and 1 nF to ground at the jack end. The app turns on the internal
@@ -167,6 +167,7 @@ Print both parts top face down, without supports, in PETG or PLA.
   M5Stack's own caps have no posts and rely on the header and the two
   back screws. `key-jack-cap-plate-noposts.stl` is that version
   (`use_posts = false`).
+  Two thin tabs hang from its underside into the device's cap pockets.
 - **Cover:** a shell over the board that comes down to the device on three
   sides. The jack end is open just enough for the board edge and the jack,
   which stand 0.5 mm proud. Four posts inside press the board onto the
@@ -186,8 +187,13 @@ To assemble:
    plate into the inserts. Plate, board and cover are now one unit.
 4. With the device off, push the cap straight down. The header goes into
    the socket and the posts click into the LEGO holes.
-5. Fit the two M2 x 5 pan-head screws through the cover's back tabs into
-   the device's brass inserts.
+5. The plate's two thin tabs drop into the pockets in the device's top
+   edge, 14 mm in from each end. From the back, put a small screw through
+   each pocket and tab into the insert at the bottom of the pocket. This
+   is how M5Stack's own caps are held. The tab positions come from
+   M5Stack's Cap LoRa-1262 model. Set `pocket_tabs = false` to leave them
+   off, or `back_tabs = true` to put the older cover tabs back on the
+   large brass inserts.
 
 To take it off, undo the two back screws and lift the cap straight up in
 one piece.

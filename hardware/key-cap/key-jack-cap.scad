@@ -89,6 +89,23 @@ fit      = 0.2;      // board to cover
 web_t    = 1.0;      // floor under the board is thinner, to clear the solder joints underneath
 ledge    = 1.2;      // the board's edges rest on the full-thickness floor this far in
 /* [Screws] */
+// M5Stack's caps fix to the device with two thin tabs that drop from the cap's underside
+// into pockets in the top edge, 14 mm in from each end, set into the depth of the case.
+// A small screw goes in from the back, through the pocket and the tab, into the small
+// insert at the bottom of the pocket. These numbers come from M5Stack's Cap LoRa-1262
+// model; the hole is a short slot so a little error in height doesn't matter.
+pocket_tabs   = true;
+pocket_tab_x  = [14, 70];   // tab centres along the device
+pocket_tab_y  = 5.3;        // back face to the tab's back face
+pocket_tab_t  = 1.8;        // tab thickness (front to back)
+pocket_tab_w  = 4.5;        // tab width along the device
+pocket_tab_drop = 6.5;      // how far it reaches below the top edge
+pocket_tab_hole_z = -4.0;   // hole centre below the top edge
+pocket_tab_hole = 2.2;      // clears M2 or M1.6
+pocket_tab_slot = 1.0;      // extra hole height, up and down
+// The device also has two large M2 brass inserts on the back face. Older versions of
+// this cap screwed tabs on the cover into those; set back_tabs = true to keep them.
+back_tabs   = false;
 dev_screw_x = [28, 56];   // the device's back-face M2 inserts, 4 mm below the top edge
 dev_screw_z = -4.0;
 tab_w       = 8.0;
@@ -121,6 +138,8 @@ module plate() {
     difference() {
       translate([max(board_x0, cx0) + ledge, board_y0 + ledge, web_t]) cube([board_x0 + board_l - max(board_x0, cx0) - 2*ledge, board_w - 2*ledge, floor_t]);
       for (x = lego_x) translate([x, lego_y, 0]) cylinder(d=6.2, h=floor_t);   // solid round the posts
+      if (pocket_tabs) for (x = pocket_tab_x)                                  // and round the tab roots
+        translate([x - pocket_tab_w/2 - 1, pocket_tab_y - 1, 0]) cube([pocket_tab_w + 2, pocket_tab_t + 2, floor_t]);
     }
     // header slot
     translate([hdr_x - 9.3, hdr_y - 2.95, -1]) cube([18.6, 5.9, floor_t + 2]);
@@ -131,6 +150,20 @@ module plate() {
     }
   }
   if (use_posts) for (x = lego_x) translate([x, lego_y, 0]) post();
+  if (pocket_tabs) for (x = pocket_tab_x) pocket_tab(x);
+}
+
+module pocket_tab(x) {
+  r = pocket_tab_w/2;
+  translate([x, pocket_tab_y, 0]) difference() {
+    hull() {
+      translate([-r, 0, -0.01]) cube([pocket_tab_w, pocket_tab_t, 0.02]);
+      translate([0, 0, -pocket_tab_drop + r]) rotate([-90, 0, 0]) cylinder(r=r, h=pocket_tab_t);
+    }
+    // slotted hole, front to back
+    hull() for (dz = [-pocket_tab_slot/2, pocket_tab_slot/2])
+      translate([0, -1, pocket_tab_hole_z + dz]) rotate([-90, 0, 0]) cylinder(d=pocket_tab_hole, h=pocket_tab_t + 2);
+  }
 }
 // Far end, between the board's end and the end wall; the bosses merge into the wall.
 function end_screws() = let(x = board_x0 + board_l + fit + boss_d/2) [[x, 5], [x, 17.5]];
@@ -155,7 +188,7 @@ module cover() {
       // short lip down the back face
       translate([cx0, cy0, -back_drop]) cube([cx1 - cx0, back_out, back_drop + 0.01]);
       // screw tabs down the back face, into the device's brass inserts
-      for (x = dev_screw_x) translate([x - tab_w/2, -2.0, -tab_drop]) cube([tab_w, 2.0 + 0.01, tab_drop + 0.01]);
+      if (back_tabs) for (x = dev_screw_x) translate([x - tab_w/2, -2.0, -tab_drop]) cube([tab_w, 2.0 + 0.01, tab_drop + 0.01]);
     }
     // inside, open at the bottom
     translate([ix0, iy0, -1]) cube([ix1 - ix0, iy1 - iy0, cov_h - top + 1]);
