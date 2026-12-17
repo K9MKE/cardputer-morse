@@ -162,6 +162,8 @@ module cover() {
     // jack end: open for the board's end and the plate, and for the jack body above them
     translate([cx0 - 1, iy0, -1]) cube([end_wall + 2, iy1 - iy0, z_btop + 0.3 + 1]);
     translate([cx0 - 1, jack_y - jack_body_w/2 - 0.3, -1]) cube([end_wall + 2, jack_body_w + 0.6, win_top + 1]);
+    // room in the end wall for the flat heads, which reach past the plate's end
+    for (p = end_screws()) translate([p[0], p[1], -1]) cylinder(d=m2_csk + 0.4, h=floor_t + 1);
     // screw holes in the tabs, with a seat for the pan head
     for (x = dev_screw_x) translate([x, 0, dev_screw_z]) rotate([90, 0, 0]) {
       translate([0, 0, -1]) cylinder(d=m2_clear, h=4);

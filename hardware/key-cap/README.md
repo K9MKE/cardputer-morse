@@ -121,7 +121,8 @@ to the USB-C shell. That one is ground.
 
 1. **Header** at columns L to R, rows 2 and 3. Leave rows 1 and 4 empty
    from L to R so nothing sits next to the 5 V pins.
-2. **Jack** at columns A to E, rows 2 to 5, front flush with the cut edge.
+2. **Jack** at columns A to E, rows 2 to 5, its front sticking out 2 mm
+   past the cut edge (the case expects this; see `jack_front`).
    Its legs go to T at E1, S at H3, R at F5 and TS at E6.
 3. **Ground bus:** bare wire on the underside along row 3, from F to J. S
    joins it at H3.
