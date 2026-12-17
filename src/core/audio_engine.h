@@ -68,7 +68,10 @@ public:
     // Pattern of the character being keyed right now.
     std::string current_pattern();
     double keyed_wpm();
-    void reset_decoder();
+    // Clear the decoder. With spacing_from_settings, a word gap is judged
+    // against the Farnsworth/effective spacing in Settings (for drills);
+    // without, against the operator's own keyed speed and spacing.
+    void reset_decoder(bool spacing_from_settings = true);
     // Key down/up changes since the last call (time in engine ms), for
     // fist analysis. Up to the last 4000 are kept.
     struct KeyEdge {
@@ -94,6 +97,8 @@ private:
     std::mutex mu_;  // guards everything below
     ToneSynth synth_;
     Keyer keyer_;
+    void apply_word_gap_hint();
+    bool spacing_from_settings_ = true;
     KeyDecoder decoder_;
     bool sidetone_ = true;
     double char_wpm_ = 20.0;

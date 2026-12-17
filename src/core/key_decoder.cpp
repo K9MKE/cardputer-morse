@@ -23,14 +23,12 @@ void KeyDecoder::key(bool down, double now_ms) {
     const double len = now_ms - edge_ms_;
     if (down) {
         // Key went down. Learn the operator's character spacing (in dits,
-        // so it follows speed changes) from each gap longer than an element
-        // gap. Gaps taken as word spaces count less, so standard spacing
-        // stays near 3 dits while wide Farnsworth spacing is picked up after
-        // a few characters. Pauses of over 60 dits are just breaks.
+        // so it follows speed changes) from gaps between characters: longer
+        // than an element gap, shorter than a word gap. Word gaps are left
+        // out so they can't drag the threshold up past themselves.
         const double dits = len / dit_ms_;
-        if (seen_mark_ && dits > 2.0 && dits < 60.0) {
-            const double w = len <= word_gap_threshold() ? 0.2 : 0.1;
-            char_gap_dits_ = std::clamp((1.0 - w) * char_gap_dits_ + w * dits, 2.5, 30.0);
+        if (seen_mark_ && dits > 2.0 && len <= word_gap_threshold()) {
+            char_gap_dits_ = std::clamp(0.8 * char_gap_dits_ + 0.2 * dits, 2.5, 30.0);
         }
         // The gap that just ended may close a character.
         poll(now_ms);

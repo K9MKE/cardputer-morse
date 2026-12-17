@@ -183,29 +183,47 @@ static void test_decoder() {
     t = compute_timing(p);
     // With a hint from the settings it is right from the first word.
     CHECK_EQ_STR(decode_elements(render_text("HI OM", t), 20, (t.char_gap_ms + t.word_gap_ms) / 2), "HI OM");
-    // Without one, it learns the operator's wide spacing within a few
-    // characters, as it learns their speed.
+    // Repeated short words at standard spacing, polled continuously as on
+    // the device: word gaps must not creep into the character-gap estimate.
     {
-        std::string out = decode_elements(render_text("VVV VVV CQ CQ DE K9MKE K9MKE", t), 20);
-        CHECK(out.size() >= 14);
-        CHECK_EQ_STR(out.substr(out.size() - 14), "DE K9MKE K9MKE");
+        TimingParams p20;
+        p20.char_wpm = p20.effective_wpm = 20;
+        KeyDecoder d(20);
+        double now = 1000.0;
+        std::string out;
+        for (const auto &el : render_text("E E E E E E E E E E E E", compute_timing(p20))) {
+            d.key(el.on, now);
+            for (double end = now + el.ms; now < end; now += 1.0) d.poll(now);
+        }
+        d.key(false, now);
+        d.poll(now + 5000);
+        CHECK_EQ_STR(trim(d.take()), "E E E E E E E E E E E E");
     }
-    // Standard spacing keyed while the settings use Farnsworth 20/12:
-    // a normal 7-dit word gap must give a space.
+    // Free keying: standard spacing keyed while the settings use
+    // Farnsworth 20/12 gives a space at a normal 7-dit word gap. Drills
+    // (spacing from settings) still take Farnsworth letter gaps as letters.
     {
-        AudioEngine e(8000);
-        Settings s;
-        e.apply(s);
+        auto key_into = [](AudioEngine &e, const std::vector<Element> &els) {
+            std::vector<int16_t> buf(8);  // 1 ms at 8 kHz
+            for (const auto &el : els) {
+                e.set_straight(el.on);
+                for (double ms = 0; ms < el.ms; ms += 1.0) e.render(buf.data(), buf.size());
+            }
+            e.set_straight(false);
+            for (int i = 0; i < 3000; ++i) e.render(buf.data(), buf.size());
+            return trim(e.take_decoded());
+        };
+        Settings s;  // 20/12 Farnsworth
         TimingParams std20;
         std20.char_wpm = std20.effective_wpm = 20;
-        std::vector<int16_t> buf(8);
-        for (const auto &el : render_text("CQ DE K9MKE", compute_timing(std20))) {
-            e.set_straight(el.on);
-            for (double ms = 0; ms < el.ms; ms += 1.0) e.render(buf.data(), buf.size());
-        }
-        e.set_straight(false);
-        for (int i = 0; i < 2000; ++i) e.render(buf.data(), buf.size());
-        CHECK_EQ_STR(trim(e.take_decoded()), "CQ DE K9MKE");
+        AudioEngine free_keying(8000);
+        free_keying.apply(s);
+        free_keying.reset_decoder(false);
+        CHECK_EQ_STR(key_into(free_keying, render_text("CQ DE K9MKE", compute_timing(std20))), "CQ DE K9MKE");
+        AudioEngine drill(8000);
+        drill.apply(s);
+        drill.reset_decoder();
+        CHECK_EQ_STR(key_into(drill, render_text("CQ DE K9MKE", compute_timing(s.timing_params()))), "CQ DE K9MKE");
     }
     // Unknown pattern.
     std::vector<Element> bad = {{true, 60}, {false, 60}, {true, 180}, {false, 60},

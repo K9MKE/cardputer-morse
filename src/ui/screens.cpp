@@ -442,7 +442,7 @@ public:
         lv_obj_align(text_, LV_ALIGN_TOP_LEFT, 8, 22);
         pattern_ = label(c, "", font::xlarge(), color::accent());
         lv_obj_align(pattern_, LV_ALIGN_BOTTOM_MID, 0, -4);
-        app->engine().reset_decoder();
+        app->engine().reset_decoder(false);
         update_info();
         lv_label_set_text(text_, shown().c_str());
     }
