@@ -1471,7 +1471,7 @@
     (at 18 11.5 90)
     (descr "SOT, 6 Pin (https://www.jedec.org/sites/default/files/docs/Mo-178c.PDF variant AB), generated with kicad-footprint-generator ipc_gullwing_generator.py")
     (tags "SOT TO_SOT_SMD")
-    (attr smd)
+    (attr smd exclude_from_pos_files exclude_from_bom)
     (fp_text reference "U3" (at 0 -2.4 90) (layer "F.SilkS")
         (effects (font (size 0.7 0.7) (thickness 0.12)))
       (tstamp a7f3c754-2699-4851-9366-ba26a02dc83f)

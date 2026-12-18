@@ -54,8 +54,9 @@ Key cap**, as for the protoboard cap.
 | `schematic.pdf` | Main board schematic |
 | `fab/touch-key-cap-gerbers.zip` | Main board gerbers and drill files |
 | `fab/touch-pad-gerbers.zip` | Touch pad board gerbers and drill files |
-| `fab/touch-key-cap-bom-jlc.csv`, `-cpl-jlc.csv` | JLCPCB assembly files for the main board (every part) |
-| `fab/touch-pad-bom-jlc.csv`, `-cpl-jlc.csv` | JLCPCB assembly files for a touch pad board (its plug) |
+| `fab/touch-key-cap-bom-jlc.csv`, `-cpl-jlc.csv` | JLCPCB assembly files for the main board (SMD parts) |
+| `fab/touch-key-cap-hand-solder.csv` | The through-hole parts and pad-board plugs you solder, with LCSC numbers |
+| `fab/touch-pad-bom-jlc.csv`, `-cpl-jlc.csv` | Optional: JLCPCB assembly files for a touch pad board's plug |
 | `case/touch-key-cap-case.scad` | Case source (OpenSCAD) |
 | `case/touch-key-cap-plate.stl`, `-cover.stl` | Case parts, ready to print |
 | `firmware/` | MCU firmware (C, no libraries), with `prebuilt/keycap-v1.hex` |
@@ -64,18 +65,21 @@ Key cap**, as for the protoboard cap.
 
 ## Ordering the boards
 
-**JLCPCB fits every part, so you don't solder anything.** The small SMD parts
-go on by machine. The jack, the 2x7 header and the two sockets go on by JLC's
-hand-soldering service, and each touch pad board gets its plug the same way.
-All you do is flash the chip and put the case together.
+**JLCPCB fits the small surface-mount parts. You solder the rest with an
+ordinary iron:** the jack, the 2x7 header, the two sockets (all through-hole)
+and one large 2.54 mm header on each touch pad board. Nothing fine-pitch.
 
-JLCPCB is the cheaper choice for this. Its Economic assembly costs about $8 to
-set up plus $1.50 for the stencil, every passive here is one of its "basic"
-parts (no loading fee), and the through-hole parts add about $4 of labour plus
-about $3 to load each "extended" part. PCBWay quotes assembly per job and
-usually comes out well above that for boards this small. Expect roughly $50
-to $70 at JLC for 5 main boards (2 assembled) and 5 touch pad boards (4
-assembled), before shipping and import duty. Check the live quote; prices move.
+JLCPCB is the cheaper choice. Its Economic assembly costs about $8 to set up
+plus $1.50 for the stencil. Every part on the board is a "basic" part (no
+loading fee) except the chip, which adds about $3. The through-hole parts are
+left to you because JLC charges about $3 to load each one plus hand-soldering
+labour, which would add about $15. PCBWay quotes assembly per job and usually
+comes out well above this for boards this small.
+
+Rough cost for one order: about $25 at JLC for 5 main boards (2 assembled)
+and 5 touch pad boards, plus shipping and duty (often $10 to $20 to the US),
+plus about $5 of parts from LCSC, Digi-Key or Mouser. That makes about $40 to
+$45 for two keyers. Check the live quote; prices move.
 
 ### Main board (JLCPCB)
 
@@ -89,58 +93,49 @@ assembled), before shipping and import duty. Check the live quote; prices move.
    fine. Click **Next**.
 4. Upload `fab/touch-key-cap-bom-jlc.csv` as the BOM and
    `fab/touch-key-cap-cpl-jlc.csv` as the CPL. Click **Process BOM & CPL**.
-5. The parts list: all 31 parts across 17 lines should be matched and ticked.
-   U1 (STM32F042K6T6), U3 (SRV05-4), the jack and the headers are "extended"
-   parts, at about $3 each to load. If a part shows as out of stock, see
-   "If a part is out of stock" below. Ask me first if it's U1.
-   Ignore a warning that JP1 and JP2 aren't in the BOM: they're jumper pads,
-   copper only.
+5. The parts list: all 26 parts across 12 lines should be matched and ticked.
+   Only U1 (STM32F042K6T6) is an "extended" part. If it shows as out of
+   stock, ask me before picking a substitute. Ignore warnings that J1, J2,
+   J3, J4, J5, U3, JP1, JP2 or TP1 aren't in the BOM: you fit J1, J2, J4 and
+   J5 yourself, U3 is optional, and the rest are bare pads.
 6. **The placement preview: check this one carefully.** For each part, the
    pin 1 marker on the part should line up with the pin 1 dot on the silk:
    - U1 (LQFP-32): the dot on the chip goes to the silk dot by pin 1.
-   - U2 and U3 (SOT-23, SOT-23-6): the single-pin side faces as the silk shows.
+   - U2 (SOT-23): the single-pin side faces as the silk shows.
    - D1 (LED): the cathode mark faces the silk bar.
-   - J2 (jack): its opening faces the left edge of the board.
-   - J4, J5 (sockets): J4's opening faces the screen-side long edge, J5's
-     the back edge. They point in opposite directions.
-   - J1 (2x7 header): on the **bottom** side, body against the board.
    If one is off, click it and rotate it by 90 or 180 degrees. Passives can
-   go either way round. Through-hole parts drop into their holes anyway, so
-   for them the preview only has to show the right side and direction.
-7. If JLC says Economic assembly can't fit J1 on the bottom, either switch
-   that order to Standard assembly (dearer), or delete the J1 line from the
-   BOM and solder that one header yourself: 14 ordinary through-hole joints.
-8. Add to cart. For product description choose something like "DIY /
+   go either way round.
+7. Add to cart. For product description choose something like "DIY /
    Hobby > Electronic module".
 
-### Touch pad boards (same cart)
+### Touch pad boards (same cart, no assembly)
 
 1. **Order now** again, drop in `fab/touch-pad-gerbers.zip` (25 x 11 mm,
    2 layers).
 2. Change **PCB thickness to 1.0 mm**. That matters: the case slots and the
-   socket height assume 1.0 mm. Quantity 5.
-3. Switch on **PCB Assembly**: Economic, **Top side**, PCBA quantity **4**
-   (two builds) or 2. Upload `fab/touch-pad-bom-jlc.csv` and
-   `fab/touch-pad-cpl-jlc.csv`.
-4. In the preview the plug sits near one end of the side with the "plug side
-   faces in" text, pins standing straight up. It's ground, pad, ground, so
-   it can't be the wrong way round.
-5. Add to the same cart, so both ship together, and check out. JLC can take
+   socket height assume 1.0 mm. Quantity 5. No assembly.
+3. Add to the same cart, so both ship together, and check out. JLC can take
    shipping and US duties at checkout ("DDP"), which avoids a bill at the
    door.
 
+(If you'd rather JLC fitted the pad boards' plugs too, turn on assembly for
+that order and upload `fab/touch-pad-bom-jlc.csv` and `-cpl-jlc.csv`. It adds
+about $13.)
+
 A build uses one main board and two pad boards.
 
-### If a part is out of stock
+### Parts you solder
 
-| Part | Where | LCSC | Substitute |
+Order these while the boards are made (a week or two). One build needs:
+
+| Part | Where | LCSC | Alternatives |
 | --- | --- | --- | --- |
-| CUI SJ1-3525N 3.5 mm stereo jack, with tip and ring switches | J2 | C20182915 | Must match the footprint; ask me before swapping |
-| 2x7 male header, 2.54 mm, 2.5 mm plastic spacer | J1 | C71397 | Any 2x7 straight male header, 2.54 mm |
-| Right-angle 1x3 female socket, 2.54 mm, 2.5 mm body | J4, J5 | C22373927 | Any right-angle 1x3 female with a 2.5 mm body, 8.5 mm long |
-| 1x3 male header, 2.54 mm, **SMD vertical** | J1 on each pad board | C41432921 | Samtec TSM-103-01-L-SV (C6886650) |
+| CUI SJ1-3525N 3.5 mm stereo jack, with tip and ring switches | J2 | C20182915 | Digi-Key and Mouser stock it too; must match the footprint |
+| 2x7 male header, 2.54 mm, 2.5 mm plastic spacer | J1 | C71397 | Any 2x7 straight male header, or cut one from a 2x20 strip |
+| Right-angle 1x3 female socket, 2.54 mm, 2.5 mm body | J4, J5 (2) | C22373927 | Any right-angle 1x3 female with a 2.5 mm body, 8.5 mm long |
+| 1x3 male header, 2.54 mm, **SMD vertical** | One per pad board (2) | C41432921 | Samtec TSM-103-01-L-SV (C6886650) |
 
-Order these too:
+Also:
 
 - An ST-Link V2 clone and four jumper wires, to flash the chip once.
 - For the case: 2 M2 heat-set inserts (M2 x 3, 3.2 mm outside), 2 M2 x 8
@@ -155,13 +150,15 @@ Order these too:
 
 ![Main board, underside](images/main-bottom.png)
 
-1. **Check the boards.** The main board's 2x7 header should be on the
-   underside, long pins down. The jack and the two sockets are on top; trim
-   their leads short on the underside if JLC left them long, so they clear
-   the plate. Each touch pad board has its plug on the side marked "plug
-   side faces in". The other side is the touch electrode, under solder mask.
-2. **Touch pad boards.** The pinout is ground, pad, ground, so a board can't
-   go in the wrong way round, and the same board fits front and back.
+1. **Main board.** Fit the 2x7 header on the underside: long pins down,
+   plastic spacer against the board, solder from the top. Then the jack (J2)
+   and the two right-angle sockets (J4, J5) on top, sitting flat, soldered
+   from the underside. Trim the leads short so they clear the plate.
+2. **Touch pad boards.** Solder the SMD 1x3 header on the side marked "plug
+   side faces in": tack one end pad, check the header is square, then
+   solder the other two. The other side is the touch electrode, under solder
+   mask. The pinout is ground, pad, ground, so a board can't go in the wrong
+   way round, and the same board fits front and back.
 3. **Flash the firmware** (next section) before you close the case.
 4. **Case.** Press the two heat-set inserts into the cover's bosses. Put the
    plate on the device (power off: caps aren't hot-swappable), with the tabs
@@ -242,7 +239,7 @@ the pads of JP1 and JP2 to take it off the bus. Keying still works.
 | PA1 | Dah out, open drain | Header pin 3, G23, through 100 R |
 | PA2 | Key plugged in, open drain | Header pin 5, G22, through 100 R |
 | PB6 / PB7 | I2C1 SCL / SDA | Header pins 10 / 8 (G3 / G2), through JP2 / JP1 |
-| PB5, PB4, PB3 | Jack tip, ring, sleeve | Through 330 R, with an SRV05-4 ESD clamp and 1 nF at the jack |
+| PB5, PB4, PB3 | Jack tip, ring, sleeve | Through 330 R, with 1 nF at the jack. U3 (SRV05-4 ESD clamp) is optional and left off by default |
 | PA15, PF0 | Jack tip and ring switches | Through 1 k |
 | PA12 / PA11 | Front pad / its sampling cap (TSC group 4) | 10 k in series, 22 nF |
 | PA7 / PA6 | Back pad / its sampling cap (TSC group 2) | 10 k in series, 22 nF |

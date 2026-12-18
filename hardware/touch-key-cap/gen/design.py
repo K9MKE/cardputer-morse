@@ -115,7 +115,8 @@ part("J2", "Connector_Audio:AudioJack3_SwitchTR", "Connector_Audio:Jack_3.5mm_CU
      (JX, JY, 270), lcsc="C20182915", note="CUI SJ1-3525N stereo jack with tip and ring switches")
 part("U3", "Power_Protection:SRV05-4", "Package_TO_SOT_SMD:SOT-23-6", "SRV05-4",
      {"1": "JACK_T", "2": "GND", "3": "JACK_R", "4": "JACK_S", "5": "+3V3", "6": "JACK_TN"},
-     (18.0, 11.5, 90), lcsc="C85364")
+     (18.0, 11.5, 90), lcsc="C85364", dnp=True,
+     note="Optional ESD array; left off to save JLC's extended-part fee. The 330R/1nF on each jack line protect the MCU")
 part("C9", "Device:C", C0603, "1n", {"1": "JACK_T", "2": "GND"}, (15.8, 16.6, 0), lcsc="C1588", note="C0G or X7R")
 part("C10", "Device:C", C0603, "1n", {"1": "JACK_R", "2": "GND"}, (15.8, 6.5, 0), lcsc="C1588", note="C0G or X7R")
 part("C11", "Device:C", C0603, "1n", {"1": "JACK_S", "2": "GND"}, (15.0, 11.5, 90), lcsc="C1588", note="C0G or X7R")

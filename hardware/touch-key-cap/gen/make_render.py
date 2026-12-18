@@ -72,6 +72,8 @@ for f in B.GetFootprints():
     q = f.GetPosition()
     x, y, rot = mm(q.x), mm(q.y), f.GetOrientationDegrees()
     name = str(f.GetFPID().GetLibItemName())
+    if ref in D.P and D.P[ref]["dnp"]:
+        continue
     if "0603" in name and ref.startswith(("R", "C")):
         col = "[0.15,0.15,0.15]" if ref[0] == "R" else "[0.72,0.58,0.40]"
         cbox(col, x, y, 1.0, 0.8, Z1 + 0.04, Z1 + 0.5, rot)
