@@ -1,0 +1,15 @@
+Part,Designator,Footprint,Qty,LCSC Part #,Note
+XC6206P332MR,U2,SOT-23,1,C5446,
+CH32V003A4M6,U1,SOP-16_3.9x9.9mm_P1.27mm,1,C5346357,
+100n,C1,C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,1,C24497,"MCU decoupling, next to VDD/VSS"
+1u,"C7,C8",C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,2,C1848,
+1n,"C9,C10,C11",C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,3,C153290,C0G or X7R
+1k,"R2,R3,R4,R11",R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,4,C4410,
+100,"R5,R6,R7",R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,3,C17901,
+330,"R8,R9,R10",R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,3,C17930,
+green,D1,LED_1206_3216Metric_Pad1.42x1.75mm_HandSolder,1,C14641,
+Front pad (dit),J4,PinSocket_1x03_P2.54mm_Horizontal,1,C22373927,"Right-angle female 1x3, 2.54 mm, 2.5 mm body"
+Back pad (dah),J5,PinSocket_1x03_P2.54mm_Horizontal,1,C22373927,"Right-angle female 1x3, 2.54 mm, 2.5 mm body"
+SJ1-3525N,J2,Jack_3.5mm_CUI_SJ1-3525N_Horizontal,1,C20182915,CUI SJ1-3525N stereo jack with tip and ring switches
+EXT 2x7,J1,PinHeader_2x07_P2.54mm_Vertical,1,C71397,"Male 2x7, 2.54 mm, standard 2.5 mm spacer, on the underside"
+"1x3 male header, 2.54 mm, SMD vertical",J1 on each touch pad board,PinHeader_1x03_P2.54mm_Vertical_SMD_Pin1Left,2,C41432921,One per touch pad board

@@ -1,0 +1,7 @@
+main/*.dsn
+main/*.ses
+*/drc.rpt
+firmware/build/
+*-backups/
+fp-info-cache
+*.kicad_prl
