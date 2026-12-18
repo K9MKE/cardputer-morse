@@ -53,12 +53,14 @@ static void cfg_load(void) {
 
 static void flash_wait(void) { while (FLASH_STATR & FLASH_STATR_BSY) {} }
 
-static void cfg_save(void) {
+// Returns the save request the snapshot covers.
+static uint8_t cfg_save(void) {
     // Snapshot the settings with interrupts off for a moment, so an I2C write
     // can't change them between the checksum and the programming.
     static union { cfg_t c; uint32_t w[16]; } snap;
     irq_off();
     snap.c = cfg;
+    uint8_t req = save_req;
     irq_on();
     for (unsigned i = sizeof(cfg_t) / 4; i < 16; i++) snap.w[i] = 0xFFFFFFFFu;
     snap.c.magic = CFG_MAGIC;
@@ -86,6 +88,7 @@ static void cfg_save(void) {
     flash_wait();
     FLASH_STATR = FLASH_STATR_EOP;
     FLASH_CTLR = FLASH_CTLR_LOCK | FLASH_CTLR_FLOCK;
+    return req;
 }
 
 // ------------------------------------------------------------------ time
@@ -133,7 +136,9 @@ static jack_t jack;
 static touch_t touch_front, touch_back;
 static bool out_dit, out_dah;
 static volatile uint8_t cmd_pending;
-static volatile bool save_pending;      // 0x1F reads 0xA5 until the save is done
+// Save requests are counted: 0x1F reads 0xA5 until a save has covered the
+// latest request, so one that arrives during a save isn't lost.
+static volatile uint8_t save_req, save_done;
 
 // ------------------------------------------------------------------ I2C registers
 // 0x00 ID 'K'          0x01 firmware version   0x02 status          0x03 wiring
@@ -170,7 +175,7 @@ static uint8_t reg_read(uint8_t r) {
     case 0x11: return cfg.flags;
     case 0x12: return cfg.thr_on;
     case 0x13: return cfg.thr_off;
-    case 0x1F: return save_pending ? 0xA5 : 0;
+    case 0x1F: return save_req != save_done ? 0xA5 : 0;
     default: return 0;
     }
     if (r & 1) {
@@ -190,7 +195,7 @@ static void reg_write(uint8_t r, uint8_t v) {
     case 0x12: if (v) cfg.thr_on = v; break;
     case 0x13: if (v) cfg.thr_off = v; break;
     case 0x1F:
-        if (v == 0xA5) save_pending = true;     // busy from the moment it's accepted
+        if (v == 0xA5) save_req++;              // busy from the moment it's accepted
         else cmd_pending = v;
         break;
     default: break;
@@ -409,14 +414,13 @@ int main(void) {
         // Erasing and programming flash stalls the CPU for about 6 ms (code
         // runs from flash), so I2C and keying pause. Save only once nothing
         // has been keyed for 300 ms; the host polls 0x1F until it reads 0.
-        if (save_pending && (uint32_t)(ms - last_active) >= 300u) {
-            cfg_save();
-            save_pending = false;
-        }
+        if (save_req != save_done && (uint32_t)(ms - last_active) >= 300u) save_done = cfg_save();
 
+        irq_off();                          // take the command and clear it in one step
         uint8_t cmd = cmd_pending;
+        cmd_pending = 0;
+        irq_on();
         if (cmd) {
-            cmd_pending = 0;
             if (cmd == 0x5A) cfg = cfg_default;
             else if (cmd == 0xC1) {
                 touch_recalibrate(&touch_front);
