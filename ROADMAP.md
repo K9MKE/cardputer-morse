@@ -40,22 +40,14 @@ POTA activators with no radio.
 
 ### GPIO touch-keyer cap
 
-A small board that plugs onto the CardputerZero's top GPIO header and adds
-a built-in touch paddle plus a key jack, so no Grove adapter is needed.
+Designed in `hardware/touch-key-cap` (not yet built): a custom PCB with an
+STM32F042 that reads the key jack (any wiring, plug detect) and two touch
+pads on plug-in boards, and drives G26/G23 like a paddle, so the app needs
+no changes. Next: build and test it, then a Settings screen for its I2C
+options (wiring, touch sensitivity) and plug detect in the app.
 
-- Two touch pads (dit and dah) on the top edge, read by a capacitive touch
-  controller (for example an AT42QT1012 per pad, or one MPR121 on I2C), so
-  the pads act as plain contacts to the app.
-- A 3.5 mm key jack wired the same way as the Grove key adapter
-  ([PR 2](https://github.com/K9MKE/cardputer-morse/pull/2),
-  `hardware/key-adapter`): Tip is dit, Ring is dah, Sleeve is ground,
-  1 kΩ series resistors, 1 nF C0G to ground and an ESD clamp at the jack.
-  Contacts pull the GPIO to ground and the app turns on the pull-ups.
-- Touch and jack inputs are wired-OR onto the same two GPIO lines, so the
-  app needs no new code beyond choosing the GPIO numbers in Settings.
 - Optional: an opto-isolated keying output (for example a PC817 or a small
   MOSFET) on a second jack to key a radio, which the roadmap also lists.
-- Low profile, printed cover, no extra power beyond 3.3 V from the header.
 
 ### Other ideas
 
