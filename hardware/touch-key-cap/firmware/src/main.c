@@ -191,7 +191,10 @@ static void reg_write(uint8_t r, uint8_t v) {
     case 0x11: cfg.flags = v; break;
     case 0x12: if (v) cfg.thr_on = v; break;
     case 0x13: if (v) cfg.thr_off = v; break;
-    case 0x1F: cmd_pending = v; break;
+    case 0x1F:
+        if (v == 0xA5) save_pending = true;     // busy from the moment it's accepted
+        else cmd_pending = v;
+        break;
     default: break;
     }
 }
@@ -429,8 +432,7 @@ int main(void) {
         uint8_t cmd = cmd_pending;
         if (cmd) {
             cmd_pending = 0;
-            if (cmd == 0xA5) save_pending = true;
-            else if (cmd == 0x5A) cfg = cfg_default;
+            if (cmd == 0x5A) cfg = cfg_default;
             else if (cmd == 0xC1) {
                 touch_recalibrate(&touch_front);
                 touch_recalibrate(&touch_back);
