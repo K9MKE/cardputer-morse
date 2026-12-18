@@ -281,8 +281,12 @@ static void tsc_init(void) {
     TSC_IOHCR &= ~used;
     TSC_IOSCR = TSC_BIT(2, 3) | TSC_BIT(4, 3);
     TSC_IOCCR = TSC_BIT(2, 4) | TSC_BIT(4, 4);
-    TSC_IOGCSR = (1u << 1) | (1u << 3);
+    TSC_IOGCSR = (1u << 1) | (1u << 3);   // groups 2 (back) and 4 (front)
 }
+
+#define G_BACK  (1u << 1)     // TSC group 2
+#define G_FRONT (1u << 3)     // TSC group 4
+#define TSC_MAX 16383u
 
 static void tsc_start(void) {
     TSC_ICR = TSC_EOAF | TSC_MCEF;
@@ -383,7 +387,8 @@ int main(void) {
     phase_begin(PH_PLUG);
     tsc_start();
 
-    uint32_t last_refresh = 0, last_active = 0;
+    uint32_t last_refresh = 0, last_active = 0, last_probe = 0;
+    bool front_missing = false, back_missing = false;
     for (;;) {
         IWDG_KR = 0xAAAA;
         uint32_t ms = now_ms();
@@ -396,11 +401,37 @@ int main(void) {
             jack_init(&jack, cfg.common, cfg.flags & FLAG_JACK_SWAP);   // re-learns the plug
         jack_poll();
 
+        // A missing pad runs its group to the max count (about 11 ms). So a
+        // group that came back missing is left out of the acquisitions and only
+        // probed every 500 ms; the working pad keeps its fast updates.
         uint32_t tisr = TSC_ISR;
         if (tisr & TSC_EOAF) {
             bool err = tisr & TSC_MCEF;
-            touch_update(&touch_front, (uint16_t)TSC_IOGCR(4), err && TSC_IOGCR(4) >= 16383, ms, cfg.thr_on, cfg.thr_off);
-            touch_update(&touch_back, (uint16_t)TSC_IOGCR(2), err && TSC_IOGCR(2) >= 16383, ms, cfg.thr_on, cfg.thr_off);
+            uint32_t gm = TSC_IOGCSR & 0xFFu;
+            if (gm & G_FRONT) {
+                bool miss = err && TSC_IOGCR(4) >= TSC_MAX;
+                touch_update(&touch_front, (uint16_t)TSC_IOGCR(4), miss, ms, cfg.thr_on, cfg.thr_off);
+                front_missing = miss;
+            }
+            if (gm & G_BACK) {
+                bool miss = err && TSC_IOGCR(2) >= TSC_MAX;
+                touch_update(&touch_back, (uint16_t)TSC_IOGCR(2), miss, ms, cfg.thr_on, cfg.thr_off);
+                back_missing = miss;
+            }
+            uint32_t next = (front_missing ? 0 : G_FRONT) | (back_missing ? 0 : G_BACK);
+            if ((front_missing || back_missing) && (uint32_t)(ms - last_probe) >= 500u) {
+                next = G_FRONT | G_BACK;
+                last_probe = ms;
+            }
+            if (next) {
+                TSC_IOGCSR = next;
+                tsc_start();
+            } else {
+                TSC_ICR = TSC_EOAF | TSC_MCEF;   // both missing: idle until the next probe
+            }
+        } else if (!(TSC_CR & 2u) && (uint32_t)(ms - last_probe) >= 500u) {
+            last_probe = ms;                // idle with both pads missing: probe
+            TSC_IOGCSR = G_FRONT | G_BACK;
             tsc_start();
         }
 
