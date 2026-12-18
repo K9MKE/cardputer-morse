@@ -160,14 +160,16 @@ Also:
    mask. The pinout is ground, pad, ground, so a board can't go in the wrong
    way round, and the same board fits front and back.
 3. **Flash the firmware** (next section) before you close the case.
-4. **Case.** Press the two heat-set inserts into the cover's bosses. Put the
-   plate on the device (power off: caps aren't hot-swappable), with the tabs
-   in the top-edge slots and the header through the slot. Push the main
-   board's header into the socket. Plug a touch pad board into each socket,
-   with its lower edge in the plate's groove, against the wall. Lower the
-   cover over everything, then drive the two M2 x 8 screws up through the
-   plate and board into the inserts. Last, the two M2 x 6 screws from the
-   back through the tabs into the device.
+4. **Case.** Assemble the cap off the device first, because the M2 x 8
+   screw heads go under the plate. Press the two heat-set inserts into the
+   cover's bosses. Lay the main board on the plate with its header through
+   the slot. Plug a touch pad board into each socket, with its lower edge in
+   the plate's groove. Lower the cover over everything, then drive the two
+   M2 x 8 screws up through the plate and board into the inserts.
+5. **Fit it.** With the device off (caps aren't hot-swappable), push the
+   finished cap onto the top edge: tabs into the slots, header into the
+   socket. Last, drive the two M2 x 6 screws from the back through the tabs
+   into the device.
 
 Print both case parts top face down, without supports, in PETG or PLA. The
 walls over the touch pads are 0.8 mm thick, with a shallow recess so you can
