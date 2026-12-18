@@ -36,6 +36,9 @@ typedef struct {
     uint16_t pad;
 } cfg_t;
 static cfg_t cfg;
+// Save requests are counted: 0x1F reads 0xA5 until a save has covered the
+// latest request, so one that arrives during a save isn't lost.
+static volatile uint8_t save_req, save_done;
 static const cfg_t cfg_default = {CFG_MAGIC, COMMON_AUTO, FLAG_TOUCH_ON | FLAG_JACK_ON | FLAG_LED_ON, 25, 15, {0, 0}, 0, 0};
 
 static uint16_t cfg_sum(const cfg_t *c) {
@@ -136,9 +139,6 @@ static jack_t jack;
 static touch_t touch_front, touch_back;
 static bool out_dit, out_dah;
 static volatile uint8_t cmd_pending;
-// Save requests are counted: 0x1F reads 0xA5 until a save has covered the
-// latest request, so one that arrives during a save isn't lost.
-static volatile uint8_t save_req, save_done;
 
 // ------------------------------------------------------------------ I2C registers
 // 0x00 ID 'K'          0x01 firmware version   0x02 status          0x03 wiring
