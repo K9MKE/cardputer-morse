@@ -140,13 +140,17 @@ module cover() {
     // jack hole, with a shallow recess for the plug's shoulder
     translate([-1, jack_y, jz]) rotate([0, 90, 0]) cylinder(d=jack_d, h=end_wall + 2);
     translate([-0.01, jack_y, jz]) rotate([0, 90, 0]) cylinder(d=plug_recess_d, h=plug_recess);
-    // thin the walls over the touch pads (from outside)
+    // thin the walls over the touch pads (from outside): a flat recess, and
+    // with pad_dish a finger dish in it whose deepest point leaves pad_wall
     for (side = [0, 1]) {
-      y = side == 0 ? -1 : dev_t - (wall - pad_wall);
-      translate([pad_x0 + 0.5, y, pad_z0 + 0.8]) cube([pad_x1 - pad_x0 - 1.0, wall - pad_wall + 1, pad_z1 - pad_z0 - 1.6]);
+      cut  = wall - pad_wall;
+      flat = pad_dish ? cut / 2 : cut;
+      y = side == 0 ? -1 : dev_t - flat;
+      translate([pad_x0 + 0.5, y, pad_z0 + 0.8]) cube([pad_x1 - pad_x0 - 1.0, flat + 1, pad_z1 - pad_z0 - 1.6]);
       if (pad_dish) {
-        yc = side == 0 ? -6 : dev_t + 6;
-        translate([(pad_x0 + pad_x1)/2, yc, (pad_z0 + pad_z1)/2]) scale([2.4, 1, 1]) sphere(r=6.15, $fn=64);
+        r = 6.15;
+        yc = side == 0 ? -(r - cut) : dev_t + (r - cut);
+        translate([(pad_x0 + pad_x1)/2, yc, (pad_z0 + pad_z1)/2]) scale([2.4, 1, 1]) sphere(r=r, $fn=64);
       }
     }
     // status LED
