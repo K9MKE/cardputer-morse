@@ -292,6 +292,10 @@ static void i2c_init(void) {
 }
 
 static void watchdog_init(void) {
+    // The watchdog runs from the LSI, and its prescaler and reload only take
+    // (and their busy flags only clear) once the LSI is running.
+    RCC_RSTSCKR |= RCC_LSION;
+    while (!(RCC_RSTSCKR & RCC_LSIRDY)) {}
     IWDG_CTLR = 0x5555;
     IWDG_PSCR = 3;        // LSI 128 kHz / 32
     IWDG_RLDR = 1000;     // 250 ms
