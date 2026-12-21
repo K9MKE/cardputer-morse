@@ -39,7 +39,7 @@ All timing uses the standard PARIS word: 50 dit units per word.
 | Rise and fall | 5 ms | 2 to 10 | Shapes each element so it starts and stops without clicks |
 | Volume | 70% | 0 to 100, steps of 5 | Also <kbd>Fn</kbd>+<kbd>S</kbd> and <kbd>Fn</kbd>+<kbd>D</kbd>; <kbd>Fn</kbd>+<kbd>A</kbd> mutes |
 | Sidetone while keying | On | On, Off | The tone you hear as you key |
-| Audio buffer | Auto | Auto, 10, 20, 40, 80, 160 ms | How much sound is queued for the speaker. Auto uses 20 ms straight to the speaker, 60 ms through the sound server, 120 ms for Bluetooth, and doubles it by itself if the sound breaks up. Shorter keeps sidetone tight; longer is smoother. |
+| Audio buffer | Auto | Auto, 10, 20, 40, 80, 160 ms | How much sound is queued for the speaker. Auto uses 40 ms straight to the speaker, 100 ms through the sound server, 150 ms for Bluetooth, and doubles it by itself if the sound breaks up, keeping the larger size until the app closes. Shorter keeps sidetone tight; longer is smoother. |
 
 ![Settings > Sound](images/settingsound.png){.screen}
 

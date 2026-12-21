@@ -130,9 +130,9 @@ covers every mode, key and setting. Its source is in
   Training, then Bluetooth audio, My station, Exchanges and About. Every
   list wraps around at the ends.
 - **Audio buffer** (Settings > Sound): Auto picks the shortest safe buffer
-  (20 ms straight to the speaker, 60 ms through PipeWire or PulseAudio,
-  120 ms for Bluetooth) and doubles it by itself if the sound starts
-  breaking up. If the tone ever sounds raspy, set it to 40 or 80 ms.
+  (40 ms straight to the speaker, 100 ms through PipeWire or PulseAudio,
+  150 ms for Bluetooth) and doubles it by itself if the sound starts
+  breaking up. If the tone ever sounds raspy, set it to 80 or 160 ms.
 - **Bluetooth headphones** for silent practice: Settings > Bluetooth audio
   scans, pairs and connects, and the app reconnects them at start. It needs
   BlueALSA (or PipeWire); if it is missing, press I on that screen to

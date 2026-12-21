@@ -5,6 +5,8 @@
 #include <pthread.h>
 #include <sched.h>
 
+#include <algorithm>
+
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -45,10 +47,14 @@ public:
         const snd_pcm_type_t type = snd_pcm_type(pcm_);
         plugin_ = type == SND_PCM_TYPE_IOPLUG || type == SND_PCM_TYPE_EXTPLUG ||
                   device_.rfind("bluealsa", 0) == 0 || device_ == "pulse";
+        // Auto: generous enough for a busy Pi Zero class CPU (voice clips,
+        // network fetches, the sound server), and never below what this
+        // run has already learned it needs.
         latency_ms_ = buffer_ms_ > 0                         ? buffer_ms_
-                      : device_.rfind("bluealsa", 0) == 0 ? 120
-                      : plugin_                             ? 60
-                                                            : 20;
+                      : device_.rfind("bluealsa", 0) == 0 ? 150
+                      : plugin_                             ? 100
+                                                            : 40;
+        if (buffer_ms_ == 0) latency_ms_ = std::max(latency_ms_, learned_ms_);
         if (!configure()) {
             snd_pcm_close(pcm_);
             pcm_ = nullptr;
@@ -126,12 +132,13 @@ private:
                 // Underrun: the sound broke up. Several close together mean
                 // the buffer is too short for this system: double it.
                 ++underruns_;
-                if (now() - window > std::chrono::seconds(5)) {
+                if (now() - window > std::chrono::seconds(10)) {
                     window = now();
                     recent = 0;
                 }
-                if (++recent >= 3 && buffer_ms_ == 0 && latency_ms_ < 160) {
-                    latency_ms_ *= 2;
+                if (++recent >= 2 && buffer_ms_ == 0 && latency_ms_ < 320) {
+                    latency_ms_ = std::min(latency_ms_ * 2, 320);
+                    learned_ms_ = latency_ms_;
                     recent = 0;
                     morse::log::info("audio: %d underruns, raising the buffer to %d ms", underruns_, latency_ms_);
                     snd_pcm_drop(pcm_);
@@ -154,6 +161,7 @@ private:
     int buffer_ms_ = 0;   // from Settings; 0 = automatic
     int latency_ms_ = 20;  // in use
     int underruns_ = 0;
+    int learned_ms_ = 0;  // raised by underruns; kept across device switches
     bool plugin_ = false;
     snd_pcm_uframes_t period_ = 128;
     std::atomic<bool> running_{false};
