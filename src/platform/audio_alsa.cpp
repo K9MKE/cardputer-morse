@@ -128,6 +128,15 @@ private:
             if (buf.size() != period_) buf.resize(period_);
             engine_.render(buf.data(), buf.size());
             snd_pcm_sframes_t n = snd_pcm_writei(pcm_, buf.data(), buf.size());
+            if (n >= 0 && static_cast<size_t>(n) < buf.size() && short_logs_ < 20) {
+                ++short_logs_;
+                morse::log::info("audio: short write %ld of %zu frames", static_cast<long>(n), buf.size());
+            }
+            if (n < 0 && n != -EPIPE && err_logs_ < 20) {
+                ++err_logs_;
+                morse::log::info("audio: write error: %s", snd_strerror(static_cast<int>(n)));
+            }
+            if (n == -EPIPE && underruns_ < 50) morse::log::info("audio: underrun %d at %d ms buffer", underruns_ + 1, latency_ms_);
             if (n == -EPIPE) {
                 // Underrun: the sound broke up. Several close together mean
                 // the buffer is too short for this system: double it.
@@ -161,7 +170,8 @@ private:
     int buffer_ms_ = 0;   // from Settings; 0 = automatic
     int latency_ms_ = 20;  // in use
     int underruns_ = 0;
-    int learned_ms_ = 0;  // raised by underruns; kept across device switches
+    int learned_ms_ = 0;
+    int short_logs_ = 0, err_logs_ = 0;  // raised by underruns; kept across device switches
     bool plugin_ = false;
     snd_pcm_uframes_t period_ = 128;
     std::atomic<bool> running_{false};

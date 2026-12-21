@@ -388,7 +388,7 @@ void App::tick() {
         }
     }
     if (morse::valid_bt_addr(settings_.bt_addr) && !bt_watch_.busy() && !bt_job_.busy() && now >= bt_watch_ms_) {
-        bt_watch_ms_ = now + (audio_name_ == "Bluetooth" ? 3000 : 10000);
+        bt_watch_ms_ = now + (audio_name_ == "Bluetooth" ? 3000 : 30000);
         bt_watch_.start("bluetoothctl info " + settings_.bt_addr +
                         " 2>/dev/null | grep -q 'Connected: yes' && echo UP || echo DOWN");
     }
