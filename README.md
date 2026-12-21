@@ -5,7 +5,7 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v1.1.0, in the CardputerZero app store as Morse (share code
+**Status: v1.1.1, in the CardputerZero app store as Morse (share code
 DITS).** Koch training, a keyer, a decoder, news and books in Morse, POTA
 and contest practice, and a QSO simulator.
 
@@ -166,15 +166,15 @@ Or, on the device with a
 network connection, install a release by hand:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v1.1.0/cardputer-morse_1.1.0-1_arm64.deb
-sudo dpkg -i cardputer-morse_1.1.0-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v1.1.1/cardputer-morse_1.1.1-1_arm64.deb
+sudo dpkg -i cardputer-morse_1.1.1-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_1.1.0-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_1.1.0-1_arm64.deb'
+scp cardputer-morse_1.1.1-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_1.1.1-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.
