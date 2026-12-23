@@ -151,7 +151,14 @@ std::string bt_disconnect_script(const std::string &addr) {
 
 std::string bt_forget_script(const std::string &addr) {
     if (!valid_bt_addr(addr)) return "echo FAIL";
-    return "timeout 10 bluetoothctl remove " + addr + " >/dev/null 2>&1 && echo OK || echo FAIL";
+    // Disconnect first, remove (twice if needed: a one-shot bluetoothctl
+    // can exit before it has loaded the device), then check it is gone.
+    const std::string a = addr;
+    return "timeout 10 bluetoothctl disconnect " + a + " >/dev/null 2>&1; sleep 1; "
+           "timeout 10 bluetoothctl remove " + a + " 2>&1 | tail -n 1 | sed 's/^/LOG /'; "
+           "bluetoothctl devices 2>/dev/null | grep -qi '" + a + "' && { sleep 2; "
+           "timeout 10 bluetoothctl remove " + a + " 2>&1 | tail -n 1 | sed 's/^/LOG /'; }; "
+           "bluetoothctl devices 2>/dev/null | grep -qi '" + a + "' && echo FAIL || echo OK";
 }
 
 std::vector<BtDevice> parse_bt_status(const std::string &text, bool *missing) {

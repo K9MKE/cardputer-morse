@@ -114,8 +114,14 @@ public:
                            : "Install failed. Check Wi-Fi, or run: sudo apt install bluez-alsa-utils");
                 keep_message_ = true;
                 break;
-            case Job::Disconnect:
             case Job::Forget:
+                morse::log::info("bluetooth: forget %s: %s", target_.c_str(), ok ? "ok" : out.c_str());
+                run(morse::bt_status_script(), Job::List, "");
+                message(ok ? "Forgotten. To use them again, put them in pairing mode and press Tab."
+                           : "Could not forget them. Turn the headphones off and press Del again.");
+                keep_message_ = true;
+                break;
+            case Job::Disconnect:
                 run(morse::bt_status_script(), Job::List, "");
                 break;
         }
