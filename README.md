@@ -5,7 +5,7 @@ An open source Morse code trainer, keyer and decoder for the
 
 ![Home screen](docs/screenshots/home.png)
 
-**Status: v1.1.1, in the CardputerZero app store as Morse (share code
+**Status: v1.1.2, in the CardputerZero app store as Morse (share code
 DITS).** Koch training, a keyer, a decoder, news and books in Morse, POTA
 and contest practice, and a QSO simulator.
 
@@ -134,9 +134,11 @@ covers every mode, key and setting. Its source is in
   150 ms for Bluetooth) and doubles it by itself if the sound starts
   breaking up. If the tone ever sounds raspy, set it to 80 or 160 ms.
 - **Bluetooth headphones** for silent practice: Settings > Bluetooth audio
-  scans, pairs and connects, and the app reconnects them at start. It needs
-  BlueALSA (or PipeWire); if it is missing, press I on that screen to
-  install it (`bluez-alsa-utils`, needs Wi-Fi). The app only switches to
+  scans, pairs and connects, and the app reconnects them at start. It uses
+  PipeWire's Bluetooth support (on current CardputerZero images), or
+  BlueALSA where there is no PipeWire; press I on that screen to set it up.
+  Don't run BlueALSA and PipeWire together: they fight over the headphones
+  (`sudo systemctl disable --now bluealsa` fixes it). The app only switches to
   Bluetooth once the headphones have a real audio link. Sidetone lags a little over
   Bluetooth, so use the speaker or wired headphones for fast keying.
 - Every setting is adjustable and saved. Spoken answers as letter names,
@@ -166,15 +168,15 @@ Or, on the device with a
 network connection, install a release by hand:
 
 ```sh
-wget https://github.com/K9MKE/cardputer-morse/releases/download/v1.1.1/cardputer-morse_1.1.1-1_arm64.deb
-sudo dpkg -i cardputer-morse_1.1.1-1_arm64.deb
+wget https://github.com/K9MKE/cardputer-morse/releases/download/v1.1.2/cardputer-morse_1.1.2-1_arm64.deb
+sudo dpkg -i cardputer-morse_1.1.2-1_arm64.deb
 ```
 
 Or download the `.deb` on a computer and copy it over:
 
 ```sh
-scp cardputer-morse_1.1.1-1_arm64.deb pi@<device-ip>:/tmp/
-ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_1.1.1-1_arm64.deb'
+scp cardputer-morse_1.1.2-1_arm64.deb pi@<device-ip>:/tmp/
+ssh pi@<device-ip> 'sudo dpkg -i /tmp/cardputer-morse_1.1.2-1_arm64.deb'
 ```
 
 It appears in the launcher as **Morse**.

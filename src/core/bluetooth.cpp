@@ -82,9 +82,10 @@ std::string bt_connect_script(const std::string &addr) {
            "timeout 20 bluetoothctl --timeout 15 connect " + a + " 2>&1 | tail -n 3 | sed 's/^/LOG /'; "
            "sleep 3; "
            "bluetoothctl info " + a + " | grep -q 'Connected: yes' && echo CONNECTED; "
-           "bluealsa-aplay -L 2>/dev/null | grep -qi '" + a + "' && echo ROUTE bluealsa; "
+           // PipeWire first: when it runs, it is the system's sound server.
            "S=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -i 'bluez.*" + u + "' | head -n 1); "
            "[ -n \"$S\" ] && echo \"ROUTE pulse $S\"; "
+           "bluealsa-aplay -L 2>/dev/null | grep -qi '" + a + "' && echo ROUTE bluealsa; "
            "echo RESULT";
 }
 
@@ -138,10 +139,19 @@ BtSupport parse_bt_support(const std::string &text) {
 }
 
 std::string bt_install_script() {
+    // With PipeWire running, its own Bluetooth module does the job, and
+    // BlueALSA alongside it fights over the headphones: use PipeWire's and
+    // stop BlueALSA. Without PipeWire, install BlueALSA.
     return "export DEBIAN_FRONTEND=noninteractive; S=''; [ \"$(id -u)\" = 0 ] || S='sudo -n'; "
+           "if pactl info >/dev/null 2>&1; then "
+           "{ $S apt-get install -y -qq bluez libspa-0.2-bluetooth; "
+           "$S systemctl disable --now bluealsa 2>/dev/null; "
+           "systemctl --user restart wireplumber; sleep 3; } 2>&1 | tail -n 4 | sed 's/^/LOG /'; "
+           "(pgrep -x bluealsa || pgrep -x bluealsad) >/dev/null 2>&1 && echo FAIL || echo OK; "
+           "else "
            "{ $S apt-get update -qq && $S apt-get install -y -qq bluez bluez-alsa-utils && "
            "$S systemctl enable --now bluealsa && sleep 2; } 2>&1 | tail -n 4 | sed 's/^/LOG /'; "
-           "(pgrep -x bluealsa || pgrep -x bluealsad) >/dev/null 2>&1 && echo OK || echo FAIL";
+           "(pgrep -x bluealsa || pgrep -x bluealsad) >/dev/null 2>&1 && echo OK || echo FAIL; fi";
 }
 
 std::string bt_disconnect_script(const std::string &addr) {

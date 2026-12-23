@@ -78,6 +78,9 @@ public:
                 fill();
                 if (keep_message_) {
                     keep_message_ = false;
+                } else if (support_.bluealsa && support_.pulse) {
+                    message("Two Bluetooth audio services are running and fight over the headphones. Press I to "
+                            "stop BlueALSA, or run: sudo systemctl disable --now bluealsa");
                 } else if (missing || !support_.ready()) {
                     message("Bluetooth audio isn't set up on this device yet. Press I to install it (needs Wi-Fi).");
                 } else if (devices_.empty()) {
@@ -110,8 +113,9 @@ public:
             case Job::Install:
                 morse::log::info("bluetooth: install: %s", out.c_str());
                 run(morse::bt_status_script(), Job::List, "");
-                message(ok ? "Bluetooth audio installed. Pick your headphones (Tab to scan)."
-                           : "Install failed. Check Wi-Fi, or run: sudo apt install bluez-alsa-utils");
+                message(ok ? "Bluetooth audio is set up. Pick your headphones (Tab to scan)."
+                           : support_.pulse ? "Needs a password: run  sudo systemctl disable --now bluealsa  then try again."
+                                            : "Install failed. Check Wi-Fi, or run: sudo apt install bluez-alsa-utils");
                 keep_message_ = true;
                 break;
             case Job::Forget:
