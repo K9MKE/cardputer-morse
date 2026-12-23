@@ -121,6 +121,7 @@ private:
     bool last_key_ = false;
     std::string decoded_;
     std::vector<KeyEdge> edges_;
+    uint32_t dither_ = 22222u;
 };
 
 }  // namespace morse

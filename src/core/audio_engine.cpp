@@ -230,6 +230,16 @@ void AudioEngine::render(int16_t *out, size_t frames) {
         done += n;
     }
     now_ms_.store(now);
+
+    // A faint noise floor (about -84 dBFS, inaudible), so the output is
+    // never exact digital silence. Some speaker amplifiers and codecs mute
+    // themselves on silence and wake a few milliseconds late, which clips
+    // the start of each dit and dah between the gaps of Morse.
+    for (size_t i = 0; i < frames; ++i) {
+        dither_ = dither_ * 1664525u + 1013904223u;
+        const int d = static_cast<int>((dither_ >> 30) & 3u) - 1;  // -1, 0, 1, 2
+        out[i] = static_cast<int16_t>(std::clamp(out[i] + d, -32768, 32767));
+    }
 }
 
 }  // namespace morse
