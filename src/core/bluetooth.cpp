@@ -116,6 +116,12 @@ BtConnectResult parse_bt_connect(const std::string &text) {
     return r;
 }
 
+std::string speaker_sink_script() {
+    return "case \"$(pactl get-default-sink 2>/dev/null)\" in bluez*) "
+           "S=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -vi 'bluez\\|hdmi' | head -n 1); "
+           "[ -n \"$S\" ] && pactl set-default-sink \"$S\" >/dev/null 2>&1;; esac";
+}
+
 std::string bt_support_script() {
     return "command -v bluetoothctl >/dev/null 2>&1 && echo HAVE bluez; "
            "command -v bluealsa >/dev/null 2>&1 && echo HAVE bluealsa-installed; "

@@ -110,6 +110,8 @@ public:
     platform::AudioIn *audio_in() { return audio_in_; }
     const std::string &paddle_status() const { return paddle_status_; }
     const std::string &audio_name() const { return audio_name_; }
+    // Why there is no sound; empty if there is.
+    std::string audio_problem() const { return audio_out_ ? audio_out_->problem() : ""; }
     std::string key_status() const { return keys_ ? keys_->describe() : "none"; }
     const std::string &settings_path() const { return settings_path_; }
 
@@ -150,6 +152,13 @@ private:
     uint32_t save_due_ms_ = 0;
     uint32_t battery_next_ms_ = 0;
     uint32_t vol_shown_until_ = 0;
+    // No sound: keep trying to open the speaker, and say why if it lasts.
+    void watch_audio(uint32_t now);
+    void show_audio_notice(const std::string &why);
+    void hide_audio_notice();
+    lv_obj_t *audio_box_ = nullptr;
+    uint32_t audio_retry_ms_ = 0, audio_lost_ms_ = 0, audio_box_until_ = 0;
+    bool audio_lost_ = false, audio_told_ = false;
     // "Hold Esc to leave" pop-up.
     void update_esc_hold();
     lv_obj_t *esc_box_ = nullptr, *esc_bar_ = nullptr, *esc_lbl_ = nullptr;

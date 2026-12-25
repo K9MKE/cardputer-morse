@@ -98,6 +98,12 @@ public:
         (void)name;
         return false;
     }
+    // Try again to open an output that would not open (the card may have
+    // been busy). True if there is sound now.
+    virtual bool retry() { return false; }
+    // Why there is no sound, in plain words; empty if there is, or if the
+    // reason is not known.
+    virtual std::string problem() const { return ""; }
 };
 
 std::unique_ptr<AudioOut> make_audio_out(morse::AudioEngine &engine);

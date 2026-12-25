@@ -3,6 +3,7 @@
 | Problem | What to try |
 | --- | --- |
 | No sound | Press <kbd>Fn</kbd>+<kbd>A</kbd> in case it is muted, then <kbd>Fn</kbd>+<kbd>D</kbd> to raise the volume. Check **Settings > About and log** for the audio device. |
+| "No sound, still trying" or a warning sign in the top bar | Another program is using the speaker. The app tries again every 2 seconds, so close the other program and wait. If it keeps happening, run `sudo apt install pipewire-alsa` and restart the app, so programs can share the speaker. |
 | Clicks on the tone | Raise **Settings > Sound > Rise and fall** to 6 to 8 ms. |
 | Tone sounds raspy or breaks up | Set **Settings > Sound > Audio buffer** to 40 or 80 ms. On Auto the app raises it by itself after a few breaks; the log shows `audio:` lines when it does. |
 | Speed keys do nothing | Hold <kbd>Fn</kbd> while you press 1, 2, 3 or 4, or tap Fn first and watch for **Fn** at the top right. Outside typing screens, <kbd>-</kbd> and <kbd>=</kbd> also work. |

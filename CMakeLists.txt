@@ -24,6 +24,7 @@ message(STATUS "Cardputer Morse target: ${CM_TARGET}")
 # ---------------------------------------------------------------- core
 add_library(morse_core STATIC
     src/core/audio_engine.cpp
+    src/core/audio_problem.cpp
     src/core/clips.cpp
     src/core/cw_decoder.cpp
     src/core/decode_log.cpp

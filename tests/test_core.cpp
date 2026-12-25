@@ -2,6 +2,7 @@
 // Unit tests for the Morse engine. No framework needed: run the binary,
 // it prints failures and exits non-zero if any check fails.
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "core/audio_engine.h"
+#include "core/audio_problem.h"
 #include "core/clips.h"
 #include "core/trainer.h"
 #include "core/text_source.h"
@@ -963,6 +965,17 @@ static void test_qso_sim() {
     }
 }
 
+static void test_audio_problem() {
+    // A busy card: only point at pipewire-alsa where PipeWire is running.
+    std::string t = audio_problem_text(-EBUSY, "Device or resource busy", true);
+    CHECK(t.find("Another program") == 0 && t.find("pipewire-alsa") != std::string::npos);
+    t = audio_problem_text(-EBUSY, "Device or resource busy", false);
+    CHECK(t.find("Another program") == 0 && t.find("pipewire") == std::string::npos);
+    // Anything else gives ALSA's own reason.
+    CHECK_EQ_STR(audio_problem_text(-ENOENT, "No such file or directory", true),
+                 "The speaker would not open: No such file or directory.");
+}
+
 int main() {
     test_table();
     test_timing();
@@ -972,6 +985,7 @@ int main() {
     test_koch();
     test_tone();
     test_engine();
+    test_audio_problem();
     test_clips();
     test_trainer();
     test_text_sources();
