@@ -133,6 +133,12 @@ covers every mode, key and setting. Its source is in
   (40 ms straight to the speaker, 100 ms through PipeWire or PulseAudio,
   150 ms for Bluetooth) and doubles it by itself if the sound starts
   breaking up. If the tone ever sounds raspy, set it to 80 or 160 ms.
+- **If the speaker is busy** (another program has it), the app keeps trying
+  and the sound starts once it is free; after a few seconds it says why there
+  is none. Where PipeWire runs but the `pipewire-alsa` package is missing,
+  ALSA programs like this one bypass it and compete for the sound card:
+  `sudo apt install pipewire-alsa`, then restart the app. Sound then goes
+  through PipeWire, with its longer buffer (see above).
 - **Bluetooth headphones** for silent practice: Settings > Bluetooth audio
   scans, pairs and connects, and the app reconnects them at start. It uses
   PipeWire's Bluetooth support (on current CardputerZero images), or

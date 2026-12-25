@@ -196,6 +196,11 @@ void App::settings_changed() {
 
 void App::handle_key(const KeyEvent &in) {
     KeyEvent ev = in;
+    if (audio_box_) {
+        // Any key closes the notice; Esc and Enter do nothing else.
+        hide_audio_notice();
+        if (ev.key == platform::K_ESC || ev.key == platform::K_ENTER) return;
+    }
     Screen *s = top();
 
     // Speed shortcuts work everywhere. Fn+1 and Fn+2: character speed down
@@ -291,6 +296,59 @@ void App::handle_key(const KeyEvent &in) {
     if (ev.key == platform::K_ESC) pop();
 }
 
+void App::watch_audio(uint32_t now) {
+    if (!audio_out_ || now < audio_retry_ms_) return;
+    audio_retry_ms_ = now + 2000;
+    const bool ok = audio_out_->name() != "No audio" || audio_out_->retry();
+    if (audio_name_ != audio_out_->name()) {
+        audio_name_ = audio_out_->name();
+        refresh_status();
+    }
+    if (ok) {
+        audio_lost_ = audio_told_ = false;
+        hide_audio_notice();
+        return;
+    }
+    if (!audio_lost_) {
+        audio_lost_ = true;
+        audio_lost_ms_ = now;
+    }
+    // A sound server lets go of an idle card after about 5 s, so wait a
+    // little longer than that before bothering anyone.
+    if (!audio_told_ && now - audio_lost_ms_ >= 8000) {
+        const std::string why = audio_out_->problem();
+        if (!why.empty()) show_audio_notice(why);
+        audio_told_ = true;
+    }
+}
+
+void App::show_audio_notice(const std::string &why) {
+    hide_audio_notice();
+    audio_box_ = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(audio_box_);
+    lv_obj_set_size(audio_box_, 280, 96);
+    lv_obj_center(audio_box_);
+    lv_obj_set_style_bg_color(audio_box_, color::panel(), 0);
+    lv_obj_set_style_bg_opa(audio_box_, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(audio_box_, color::accent(), 0);
+    lv_obj_set_style_border_width(audio_box_, 2, 0);
+    lv_obj_set_style_radius(audio_box_, 8, 0);
+    lv_obj_t *head = label(audio_box_, LV_SYMBOL_WARNING " No sound, still trying", font::body(), color::accent());
+    lv_obj_align(head, LV_ALIGN_TOP_MID, 0, 8);
+    lv_obj_t *text = label(audio_box_, why.c_str(), font::small(), color::text());
+    lv_label_set_long_mode(text, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(text, 256);
+    lv_obj_set_style_text_align(text, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(text, LV_ALIGN_TOP_MID, 0, 32);
+    // Goes by itself too: with keyboard keying on, keys may not reach us.
+    audio_box_until_ = millis() + 12000;
+}
+
+void App::hide_audio_notice() {
+    if (audio_box_) lv_obj_delete(audio_box_);
+    audio_box_ = nullptr;
+}
+
 void App::update_esc_hold() {
     if (!esc_box_) {
         esc_box_ = lv_obj_create(lv_layer_top());
@@ -362,6 +420,8 @@ void App::reconnect_bluetooth() {
 void App::tick() {
     const uint32_t now = millis();
     update_esc_hold();
+    watch_audio(now);
+    if (audio_box_ && now >= audio_box_until_) hide_audio_notice();
     static const bool check = [] {
         const char *e = std::getenv("CM_CHECK_LAYOUT");
         return e && *e == '1';

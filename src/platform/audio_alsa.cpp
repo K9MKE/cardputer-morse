@@ -4,6 +4,7 @@
 #include <alsa/asoundlib.h>
 #include <pthread.h>
 #include <sched.h>
+#include <unistd.h>
 
 #include <algorithm>
 
@@ -17,11 +18,18 @@
 #include <vector>
 
 #include "core/audio_engine.h"
+#include "core/audio_problem.h"
 #include "core/log.h"
 #include "platform/platform.h"
 
 namespace platform {
 namespace {
+
+// True if a PipeWire server is running for this user.
+bool pipewire_running() {
+    const char *dir = std::getenv("XDG_RUNTIME_DIR");
+    return dir && *dir && access((std::string(dir) + "/pipewire-0").c_str(), F_OK) == 0;
+}
 
 class AlsaAudio : public AudioOut {
 public:
@@ -37,9 +45,8 @@ public:
         const char *dev = device_.c_str();
         int err = snd_pcm_open(&pcm_, dev, SND_PCM_STREAM_PLAYBACK, 0);
         if (err < 0) {
-            morse::log::info("audio: cannot open %s: %s", dev, snd_strerror(err));
             pcm_ = nullptr;
-            return false;
+            return failed("cannot open", err);
         }
         // The buffer: as short as is safe, so sidetone follows the paddle.
         // A sound server (PipeWire, PulseAudio) or Bluetooth in the path
@@ -62,6 +69,7 @@ public:
         }
         morse::log::info("audio: %s (%s), %d ms buffer%s", dev, snd_pcm_type_name(type), latency_ms_,
                          buffer_ms_ > 0 ? " (set in Settings)" : "");
+        last_err_ = 0;
         underruns_ = 0;
         running_ = true;
         thread_ = std::thread([this] { loop(); });
@@ -82,7 +90,7 @@ public:
         buffer_ms_ = ms;
         if (pcm_) {
             stop();
-            start();
+            if (!start()) forget_device();
         }
     }
 
@@ -94,18 +102,38 @@ public:
         if (start()) return true;
         device_ = old_dev;
         name_ = old_name;
-        start();
+        if (!start()) forget_device();
         return false;
     }
 
+    bool retry() override { return pcm_ || start(); }
+
+    std::string problem() const override {
+        const int err = last_err_;
+        if (pcm_ || !err) return "";
+        return morse::audio_problem_text(err, snd_strerror(err), pipewire_running());
+    }
+
 private:
+    // The device in use would not reopen. Retries should go for the
+    // speaker, not for headphones that may be gone.
+    void forget_device() {
+        device_ = default_;
+        name_ = "Speaker";
+    }
+
+    // Note why the device is not usable. Retries fail the same way every
+    // few seconds, so each reason is logged once. Returns false.
+    bool failed(const char *what, int err) {
+        if (err != last_err_) morse::log::info("audio: %s %s: %s", what, device_.c_str(), snd_strerror(err));
+        last_err_ = err;
+        return false;
+    }
+
     bool configure() {
         int err = snd_pcm_set_params(pcm_, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1,
                                      engine_.sample_rate(), 1, static_cast<unsigned>(latency_ms_) * 1000u);
-        if (err < 0) {
-            morse::log::info("audio: set_params: %s", snd_strerror(err));
-            return false;
-        }
+        if (err < 0) return failed("cannot set up", err);
         snd_pcm_uframes_t buffer = 0, period = 0;
         snd_pcm_get_params(pcm_, &buffer, &period);
         period_ = period ? period : 128;
@@ -172,6 +200,7 @@ private:
     int underruns_ = 0;
     int learned_ms_ = 0;
     int short_logs_ = 0, err_logs_ = 0;  // raised by underruns; kept across device switches
+    std::atomic<int> last_err_{0};  // why the last open failed; 0 = it did not
     bool plugin_ = false;
     snd_pcm_uframes_t period_ = 128;
     std::atomic<bool> running_{false};

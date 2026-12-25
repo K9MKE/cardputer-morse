@@ -546,6 +546,8 @@ private:
         line(std::string("Revision ") + CM_GIT_REV + "   built " + CM_BUILD_DATE, font::small(), color::text());
         line("GPL-3.0  github.com/K9MKE/cardputer-morse", font::small(), color::muted());
         line("Audio: " + app->audio_name(), font::small(), color::text());
+        const std::string problem = app->audio_problem();
+        if (!problem.empty()) line(problem, font::small(), color::accent());
         line("Paddle: " + app->paddle_status(), font::small(), color::text());
         line("Decoder input: " + std::string(app->audio_in() ? app->audio_in()->describe() : "none"), font::small(),
              color::text());
