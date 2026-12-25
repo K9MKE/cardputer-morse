@@ -394,6 +394,9 @@ bool App::route_audio(const std::string &addr, const morse::BtConnectResult &rou
     if (!audio_out_) return false;
     bool ok = false;
     if (addr.empty()) {
+        // With pipewire-alsa, "default" follows the default sink, which is
+        // still the headphones if we routed to them.
+        if (std::system(morse::speaker_sink_script().c_str()) != 0) morse::log::info("audio: speaker sink not set");
         ok = audio_out_->switch_to("", "Speaker");
     } else if (route.route == "bluealsa" && morse::valid_bt_addr(addr)) {
         ok = audio_out_->switch_to("bluealsa:DEV=" + addr + ",PROFILE=a2dp", "Bluetooth");

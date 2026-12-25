@@ -56,6 +56,9 @@ struct BtConnectResult {
     std::string detail;      // last lines of bluetoothctl output, for the log
 };
 BtConnectResult parse_bt_connect(const std::string &text);
+// Script to make the speaker PulseAudio/PipeWire's default sink again, if
+// Bluetooth headphones are. Does nothing where there is no sound server.
+std::string speaker_sink_script();
 
 // True if `addr` looks like AA:BB:CC:DD:EE:FF.
 bool valid_bt_addr(const std::string &addr);
